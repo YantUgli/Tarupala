@@ -1,0 +1,36 @@
+{
+  "name": "tarupala_alert_catch",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – PERINGATAN KUNING. Rata-rata tangkapan kumbang minggu ini {{rata_rata}} ekor per perangkap (ambang {{ambang}}). Tertinggi di {{titik}} dengan {{jumlah}} ekor. Mohon cek pucuk tanaman di sekitar titik itu minggu ini dan catat hasilnya di Tarupala. Sumber data: {{sumber}}. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "rata_rata",
+            "example": "10,3"
+          },
+          {
+            "param_name": "ambang",
+            "example": "10"
+          },
+          {
+            "param_name": "titik",
+            "example": "sentinel S1 blok B3"
+          },
+          {
+            "param_name": "jumlah",
+            "example": "13"
+          },
+          {
+            "param_name": "sumber",
+            "example": "sensor lapangan"
+          }
+        ]
+      }
+    }
+  ]
+}

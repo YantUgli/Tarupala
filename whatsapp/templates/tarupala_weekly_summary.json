@@ -1,0 +1,40 @@
+{
+  "name": "tarupala_weekly_summary",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – REKAP MINGGUAN {{minggu}}. Rata-rata tangkapan {{rata_rata}} ekor per perangkap (minggu sebelumnya {{sebelumnya}}, ambang {{ambang}}). Tertinggi: {{tertinggi}}. Peringatan yang belum ditindaklanjuti: {{terbuka}}. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "minggu",
+            "example": "14–20 Des 2026"
+          },
+          {
+            "param_name": "rata_rata",
+            "example": "10,3"
+          },
+          {
+            "param_name": "sebelumnya",
+            "example": "12,5"
+          },
+          {
+            "param_name": "ambang",
+            "example": "10"
+          },
+          {
+            "param_name": "tertinggi",
+            "example": "S1 blok B3 (13 ekor)"
+          },
+          {
+            "param_name": "terbuka",
+            "example": "3 (1 merah, 2 kuning)"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "tarupala_risk_period",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – MASA RAWAN. Blok {{blok}} memasuki bulan ke-{{bulan}} setelah tumbang. Serangan kumbang tanduk biasanya memuncak sampai {{sampai}}. Mohon pastikan ferotrap dicek setiap minggu dan sensus bulan ini tidak terlewat. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "blok",
+            "example": "B3"
+          },
+          {
+            "param_name": "bulan",
+            "example": "14"
+          },
+          {
+            "param_name": "sampai",
+            "example": "14 Apr 2027"
+          }
+        ]
+      }
+    }
+  ]
+}

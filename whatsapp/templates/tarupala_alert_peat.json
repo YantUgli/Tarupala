@@ -1,0 +1,32 @@
+{
+  "name": "tarupala_alert_peat",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – PERINGATAN {{level}}. Muka air gambut di sumur pantau {{titik}} berada {{kedalaman}} cm di bawah permukaan, {{keterangan}} 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "level",
+            "example": "KUNING"
+          },
+          {
+            "param_name": "titik",
+            "example": "G1 blok B3"
+          },
+          {
+            "param_name": "kedalaman",
+            "example": "37"
+          },
+          {
+            "param_name": "keterangan",
+            "example": "mendekati batas"
+          }
+        ]
+      }
+    }
+  ]
+}

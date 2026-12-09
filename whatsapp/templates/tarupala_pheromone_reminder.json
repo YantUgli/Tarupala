@@ -1,0 +1,24 @@
+{
+  "name": "tarupala_pheromone_reminder",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – PENGINGAT FEROMON. Feromon di ferotrap {{daftar_blok}} perlu diganti paling lambat {{tanggal}}, 8 minggu sejak penggantian terakhir. Mohon siapkan feromon pengganti dan catat penggantiannya di Tarupala. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "daftar_blok",
+            "example": "semua blok"
+          },
+          {
+            "param_name": "tanggal",
+            "example": "15 Des 2026"
+          }
+        ]
+      }
+    }
+  ]
+}

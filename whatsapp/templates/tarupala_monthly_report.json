@@ -1,0 +1,32 @@
+{
+  "name": "tarupala_monthly_report",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – REKAP BULANAN PHT {{bulan}}. Peringatan: {{peringatan}}. Tindakan tercatat: {{tindakan}}. Sensus: {{sensus}}. Dokumen rekap untuk ICS ISPO dapat diunduh sebagai PDF dari dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "bulan",
+            "example": "Desember 2026"
+          },
+          {
+            "param_name": "peringatan",
+            "example": "4 (1 sudah ditindaklanjuti, 3 belum)"
+          },
+          {
+            "param_name": "tindakan",
+            "example": "2 kegiatan"
+          },
+          {
+            "param_name": "sensus",
+            "example": "1 kali"
+          }
+        ]
+      }
+    }
+  ]
+}

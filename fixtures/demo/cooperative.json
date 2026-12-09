@@ -1,0 +1,1255 @@
+{
+  "fixture": "demo-cooperative",
+  "version": 1,
+  "description": "Koperasi contoh untuk peragaan, data awal backend, dan tes. Semua waktu relatif terhadap saat dimuat (T). Aturan lengkap di fixtures/README.md.",
+  "cooperative": {
+    "id": "c0000000-0000-4000-8000-000000000001",
+    "name": "KUD Percontohan Tarupala",
+    "district": "Kampar",
+    "province": "Riau",
+    "timezone": "Asia/Jakarta",
+    "total_area_ha": 100
+  },
+  "settings": {
+    "catch_yellow_per_trap_week": 10,
+    "catch_rising_weeks": 2,
+    "catch_rising_min_growth_pct": 50,
+    "catch_rising_min_avg": 5,
+    "census_red_frond_pct": 5,
+    "census_red_palms_per_ha": 5,
+    "peat_max_depth_cm": 40,
+    "peat_warning_margin_cm": 5,
+    "peat_confirm_readings": 2,
+    "wet_week_min_mm": null,
+    "pheromone_interval_weeks": 8,
+    "pheromone_lead_days": 7,
+    "census_interval_days": 30,
+    "device_offline_factor": 2,
+    "device_offline_min_s": 30,
+    "report_interval_s": 86400,
+    "demo_mode": true
+  },
+  "users": [
+    {
+      "id": "f0000000-0000-4000-8000-000000000001",
+      "cooperative_id": null,
+      "name": "Admin Tarupala",
+      "phone_e164": "+6281200000001",
+      "role": "tarupala_admin",
+      "password": "admin-peragaan",
+      "is_active": true
+    },
+    {
+      "id": "f0000000-0000-4000-8000-000000000002",
+      "cooperative_id": "c0000000-0000-4000-8000-000000000001",
+      "name": "Pengurus Contoh",
+      "phone_e164": "+6281200000002",
+      "role": "manager",
+      "password": "pengurus-peragaan",
+      "is_active": true
+    },
+    {
+      "id": "f0000000-0000-4000-8000-000000000003",
+      "cooperative_id": "c0000000-0000-4000-8000-000000000001",
+      "name": "Petugas ICS Contoh",
+      "phone_e164": "+6281200000003",
+      "role": "ics_officer",
+      "password": "ics-peragaan",
+      "is_active": true
+    },
+    {
+      "id": "f0000000-0000-4000-8000-000000000004",
+      "cooperative_id": "c0000000-0000-4000-8000-000000000001",
+      "name": "Petugas Lapangan Contoh",
+      "phone_e164": "+6281200000004",
+      "role": "field_officer",
+      "password": "petugas-peragaan",
+      "is_active": true
+    }
+  ],
+  "recipients": [
+    {
+      "id": "9a000000-0000-4000-8000-000000000001",
+      "user_id": "f0000000-0000-4000-8000-000000000002",
+      "name": "Pengurus Contoh",
+      "phone_e164": "+6281200000002",
+      "role_label": "Pengurus",
+      "subscribed_types": [
+        "alert_yellow_red",
+        "weekly_catch_summary",
+        "monthly_ipm_report",
+        "risk_period_notice"
+      ],
+      "wa_opt_in_at": {
+        "$at": {
+          "days_ago": 30,
+          "time": "10:00"
+        }
+      },
+      "is_active": true
+    },
+    {
+      "id": "9a000000-0000-4000-8000-000000000002",
+      "user_id": "f0000000-0000-4000-8000-000000000003",
+      "name": "Petugas ICS Contoh",
+      "phone_e164": "+6281200000003",
+      "role_label": "ICS",
+      "subscribed_types": [
+        "alert_yellow_red",
+        "weekly_catch_summary",
+        "monthly_ipm_report",
+        "census_reminder",
+        "pheromone_reminder",
+        "risk_period_notice"
+      ],
+      "wa_opt_in_at": {
+        "$at": {
+          "days_ago": 30,
+          "time": "10:00"
+        }
+      },
+      "is_active": true
+    },
+    {
+      "id": "9a000000-0000-4000-8000-000000000003",
+      "user_id": null,
+      "name": "Pendamping Dinas Contoh",
+      "phone_e164": "+6281200000005",
+      "role_label": "Pendamping",
+      "subscribed_types": [
+        "alert_yellow_red",
+        "weekly_catch_summary",
+        "monthly_ipm_report",
+        "risk_period_notice"
+      ],
+      "wa_opt_in_at": {
+        "$at": {
+          "days_ago": 30,
+          "time": "10:00"
+        }
+      },
+      "is_active": true
+    },
+    {
+      "id": "9a000000-0000-4000-8000-000000000004",
+      "user_id": "f0000000-0000-4000-8000-000000000004",
+      "name": "Petugas Lapangan Contoh",
+      "phone_e164": "+6281200000004",
+      "role_label": "Petugas",
+      "subscribed_types": [
+        "census_reminder",
+        "pheromone_reminder"
+      ],
+      "wa_opt_in_at": {
+        "$at": {
+          "days_ago": 30,
+          "time": "10:00"
+        }
+      },
+      "is_active": true
+    }
+  ],
+  "blocks": [
+    {
+      "id": "b0000000-0000-4000-8000-000000000003",
+      "code": "B3",
+      "name": "Blok 3 (berbatasan kebun tua)",
+      "area_ha": 25,
+      "land_type": "peat",
+      "felling_date": {
+        "$date": {
+          "months_ago": 14
+        }
+      },
+      "planting_date": {
+        "$date": {
+          "months_ago": 11
+        }
+      },
+      "centroid_lat": null,
+      "centroid_lng": null
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000004",
+      "code": "B4",
+      "name": "Blok 4",
+      "area_ha": 25,
+      "land_type": "mineral",
+      "felling_date": {
+        "$date": {
+          "months_ago": 11
+        }
+      },
+      "planting_date": {
+        "$date": {
+          "months_ago": 8
+        }
+      },
+      "centroid_lat": null,
+      "centroid_lng": null
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000005",
+      "code": "B5",
+      "name": "Blok 5",
+      "area_ha": 25,
+      "land_type": "mineral",
+      "felling_date": {
+        "$date": {
+          "months_ago": 20
+        }
+      },
+      "planting_date": {
+        "$date": {
+          "months_ago": 17
+        }
+      },
+      "centroid_lat": null,
+      "centroid_lng": null
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000006",
+      "code": "B6",
+      "name": "Blok 6",
+      "area_ha": 25,
+      "land_type": "mineral",
+      "felling_date": {
+        "$date": {
+          "months_ago": 8
+        }
+      },
+      "planting_date": {
+        "$date": {
+          "months_ago": 5
+        }
+      },
+      "centroid_lat": null,
+      "centroid_lng": null
+    }
+  ],
+  "monitoring_points": [
+    {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "kind": "sentinel",
+      "code": "S1",
+      "name": "Sentinel 1",
+      "lat": null,
+      "lng": null,
+      "mm_per_tip": null,
+      "sensor_offset_cm": null,
+      "is_active": true
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000002",
+      "block_id": "b0000000-0000-4000-8000-000000000004",
+      "kind": "sentinel",
+      "code": "S2",
+      "name": "Sentinel 2",
+      "lat": null,
+      "lng": null,
+      "mm_per_tip": null,
+      "sensor_offset_cm": null,
+      "is_active": true
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000003",
+      "block_id": "b0000000-0000-4000-8000-000000000005",
+      "kind": "sentinel",
+      "code": "S3",
+      "name": "Sentinel 3",
+      "lat": null,
+      "lng": null,
+      "mm_per_tip": null,
+      "sensor_offset_cm": null,
+      "is_active": true
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000004",
+      "block_id": "b0000000-0000-4000-8000-000000000006",
+      "kind": "sentinel",
+      "code": "S4",
+      "name": "Sentinel 4",
+      "lat": null,
+      "lng": null,
+      "mm_per_tip": null,
+      "sensor_offset_cm": null,
+      "is_active": true
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000011",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "kind": "rain_gauge",
+      "code": "H1",
+      "name": "Penakar hujan 1",
+      "lat": null,
+      "lng": null,
+      "mm_per_tip": 0.2,
+      "sensor_offset_cm": null,
+      "is_active": true
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000021",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "kind": "peat_well",
+      "code": "G1",
+      "name": "Sumur pantau gambut 1",
+      "lat": null,
+      "lng": null,
+      "mm_per_tip": null,
+      "sensor_offset_cm": 25.0,
+      "is_active": true
+    }
+  ],
+  "devices": [
+    {
+      "id": "d0000000-0000-4000-8000-000000000001",
+      "device_uid": "TRP-D01",
+      "hardware": "esp32_devkit",
+      "is_simulated": false,
+      "report_interval_s": null,
+      "api_key": "trp-demo-key-d01",
+      "is_active": true,
+      "last_seen_at": null
+    },
+    {
+      "id": "d0000000-0000-4000-8000-000000000010",
+      "device_uid": "TRP-SIM-01",
+      "hardware": "simulator",
+      "is_simulated": true,
+      "report_interval_s": 31536000,
+      "api_key": "trp-demo-key-sim01",
+      "is_active": true,
+      "last_seen_at": {
+        "$at": "now"
+      }
+    },
+    {
+      "id": "d0000000-0000-4000-8000-000000000012",
+      "device_uid": "TRP-SIM-02",
+      "hardware": "simulator",
+      "is_simulated": true,
+      "report_interval_s": null,
+      "api_key": "trp-demo-key-sim02",
+      "is_active": true,
+      "last_seen_at": {
+        "$at": "now"
+      }
+    },
+    {
+      "id": "d0000000-0000-4000-8000-000000000013",
+      "device_uid": "TRP-SIM-03",
+      "hardware": "simulator",
+      "is_simulated": true,
+      "report_interval_s": null,
+      "api_key": "trp-demo-key-sim03",
+      "is_active": true,
+      "last_seen_at": {
+        "$at": "now"
+      }
+    },
+    {
+      "id": "d0000000-0000-4000-8000-000000000014",
+      "device_uid": "TRP-SIM-04",
+      "hardware": "simulator",
+      "is_simulated": true,
+      "report_interval_s": null,
+      "api_key": "trp-demo-key-sim04",
+      "is_active": true,
+      "last_seen_at": {
+        "$at": "now"
+      }
+    }
+  ],
+  "device_sensors": {
+    "note": "Setiap titik punya dua pemetaan: riwayat [awal riwayat, T) lewat TRP-SIM-01 (riwayat berlabel simulasi) dan langsung [T, -). Kiriman pertama pemetaan langsung menjadi titik awal penghitung (K29).",
+    "history": [
+      {
+        "id": "5d000000-0000-4000-8000-000000000101",
+        "point": "S1",
+        "device_uid": "TRP-SIM-01",
+        "sensor_key": "ir1",
+        "reading_kind": "catch_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000111",
+        "point": "H1",
+        "device_uid": "TRP-SIM-01",
+        "sensor_key": "btn1",
+        "reading_kind": "rain_tips_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000121",
+        "point": "G1",
+        "device_uid": "TRP-SIM-01",
+        "sensor_key": "us1",
+        "reading_kind": "water_distance_cm"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000102",
+        "point": "S2",
+        "device_uid": "TRP-SIM-01",
+        "sensor_key": "ir2",
+        "reading_kind": "catch_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000103",
+        "point": "S3",
+        "device_uid": "TRP-SIM-01",
+        "sensor_key": "ir3",
+        "reading_kind": "catch_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000104",
+        "point": "S4",
+        "device_uid": "TRP-SIM-01",
+        "sensor_key": "ir4",
+        "reading_kind": "catch_total"
+      }
+    ],
+    "live": [
+      {
+        "id": "5d000000-0000-4000-8000-000000000201",
+        "point": "S1",
+        "device_uid": "TRP-D01",
+        "sensor_key": "ir1",
+        "reading_kind": "catch_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000211",
+        "point": "H1",
+        "device_uid": "TRP-D01",
+        "sensor_key": "btn1",
+        "reading_kind": "rain_tips_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000221",
+        "point": "G1",
+        "device_uid": "TRP-D01",
+        "sensor_key": "us1",
+        "reading_kind": "water_distance_cm"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000202",
+        "point": "S2",
+        "device_uid": "TRP-SIM-02",
+        "sensor_key": "ir1",
+        "reading_kind": "catch_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000203",
+        "point": "S3",
+        "device_uid": "TRP-SIM-03",
+        "sensor_key": "ir1",
+        "reading_kind": "catch_total"
+      },
+      {
+        "id": "5d000000-0000-4000-8000-000000000204",
+        "point": "S4",
+        "device_uid": "TRP-SIM-04",
+        "sensor_key": "ir1",
+        "reading_kind": "catch_total"
+      }
+    ]
+  },
+  "history": {
+    "start": {
+      "$at": {
+        "week": -8,
+        "weekday": 1,
+        "time": "06:00"
+      }
+    },
+    "catch_weekly": {
+      "points": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "message_at": {
+        "weekday": 3,
+        "time": "09:00"
+      },
+      "weeks": [
+        {
+          "week": -8,
+          "values": [
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "week": -7,
+          "values": [
+            2,
+            2,
+            3,
+            1
+          ]
+        },
+        {
+          "week": -6,
+          "values": [
+            3,
+            2,
+            4,
+            3
+          ]
+        },
+        {
+          "week": -5,
+          "values": [
+            5,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "week": -4,
+          "values": [
+            4,
+            5,
+            3,
+            4
+          ]
+        },
+        {
+          "week": -3,
+          "values": [
+            7,
+            6,
+            5,
+            6
+          ]
+        },
+        {
+          "week": -2,
+          "values": [
+            6,
+            5,
+            5,
+            6
+          ]
+        },
+        {
+          "week": -1,
+          "values": [
+            17,
+            11,
+            12,
+            10
+          ]
+        },
+        {
+          "week": 0,
+          "values": [
+            0,
+            9,
+            10,
+            9
+          ],
+          "at": "just_before"
+        }
+      ]
+    },
+    "rain_daily": {
+      "point": "H1",
+      "message_time": "15:00",
+      "days": [
+        {
+          "days_ago": 14,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 13,
+          "mm": 12.4
+        },
+        {
+          "days_ago": 12,
+          "mm": 3.2
+        },
+        {
+          "days_ago": 11,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 10,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 9,
+          "mm": 25.6
+        },
+        {
+          "days_ago": 8,
+          "mm": 8.0
+        },
+        {
+          "days_ago": 7,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 6,
+          "mm": 1.4
+        },
+        {
+          "days_ago": 5,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 4,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 3,
+          "mm": 4.6
+        },
+        {
+          "days_ago": 2,
+          "mm": 0.0
+        },
+        {
+          "days_ago": 1,
+          "mm": 2.4
+        }
+      ]
+    },
+    "peat": {
+      "point": "G1",
+      "readings": [
+        {
+          "hours_ago": 48,
+          "depth_cm": 26.0
+        },
+        {
+          "hours_ago": 42,
+          "depth_cm": 26.5
+        },
+        {
+          "hours_ago": 36,
+          "depth_cm": 27.0
+        },
+        {
+          "hours_ago": 30,
+          "depth_cm": 27.5
+        },
+        {
+          "hours_ago": 24,
+          "depth_cm": 28.0
+        },
+        {
+          "hours_ago": 18,
+          "depth_cm": 28.5
+        },
+        {
+          "hours_ago": 12,
+          "depth_cm": 29.0
+        },
+        {
+          "hours_ago": 6,
+          "depth_cm": 29.5
+        }
+      ]
+    }
+  },
+  "census_surveys": [
+    {
+      "id": "e0000000-0000-4000-8000-000000000103",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "surveyed_at": {
+        "$date": {
+          "days_ago": 20
+        }
+      },
+      "palms_observed": 136,
+      "palms_attacked": 1,
+      "area_observed_ha": 1,
+      "fronds_observed": 200,
+      "fronds_damaged": 4,
+      "notes": null,
+      "surveyor_user_id": "f0000000-0000-4000-8000-000000000004",
+      "client_created_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "08:30"
+        }
+      },
+      "received_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "08:31"
+        }
+      }
+    },
+    {
+      "id": "e0000000-0000-4000-8000-000000000104",
+      "block_id": "b0000000-0000-4000-8000-000000000004",
+      "surveyed_at": {
+        "$date": {
+          "days_ago": 20
+        }
+      },
+      "palms_observed": 120,
+      "palms_attacked": 0,
+      "area_observed_ha": 1,
+      "fronds_observed": 180,
+      "fronds_damaged": 2,
+      "notes": null,
+      "surveyor_user_id": "f0000000-0000-4000-8000-000000000004",
+      "client_created_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "09:30"
+        }
+      },
+      "received_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "09:31"
+        }
+      }
+    },
+    {
+      "id": "e0000000-0000-4000-8000-000000000105",
+      "block_id": "b0000000-0000-4000-8000-000000000005",
+      "surveyed_at": {
+        "$date": {
+          "days_ago": 20
+        }
+      },
+      "palms_observed": 128,
+      "palms_attacked": 1,
+      "area_observed_ha": 1,
+      "fronds_observed": 190,
+      "fronds_damaged": 5,
+      "notes": null,
+      "surveyor_user_id": "f0000000-0000-4000-8000-000000000004",
+      "client_created_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "10:30"
+        }
+      },
+      "received_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "10:31"
+        }
+      }
+    },
+    {
+      "id": "e0000000-0000-4000-8000-000000000106",
+      "block_id": "b0000000-0000-4000-8000-000000000006",
+      "surveyed_at": {
+        "$date": {
+          "days_ago": 20
+        }
+      },
+      "palms_observed": 110,
+      "palms_attacked": 0,
+      "area_observed_ha": 1,
+      "fronds_observed": 160,
+      "fronds_damaged": 1,
+      "notes": null,
+      "surveyor_user_id": "f0000000-0000-4000-8000-000000000004",
+      "client_created_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "11:30"
+        }
+      },
+      "received_at": {
+        "$at": {
+          "days_ago": 20,
+          "time": "11:31"
+        }
+      }
+    }
+  ],
+  "alerts": [
+    {
+      "id": "a0000000-0000-4000-8000-0000000000f1",
+      "type": "catch_yellow",
+      "level": "yellow",
+      "status": "resolved",
+      "block_id": null,
+      "monitoring_point_id": null,
+      "device_id": null,
+      "dedupe_key": "catch_yellow:c0000000-0000-4000-8000-000000000001",
+      "period_key": {
+        "$week": -1
+      },
+      "title": "Rata-rata tangkapan 12,5 ekor/perangkap; tertinggi S1 blok B3 (17)",
+      "evidence": {
+        "trigger": [
+          "level"
+        ],
+        "week": {
+          "$week": -1
+        },
+        "avg_per_trap": 12.5,
+        "thresholds": {
+          "catch_yellow_per_trap_week": 10
+        },
+        "points": [
+          {
+            "code": "S1",
+            "block": "B3",
+            "catch": 17,
+            "simulated": true
+          },
+          {
+            "code": "S2",
+            "block": "B4",
+            "catch": 11,
+            "simulated": true
+          },
+          {
+            "code": "S3",
+            "block": "B5",
+            "catch": 12,
+            "simulated": true
+          },
+          {
+            "code": "S4",
+            "block": "B6",
+            "catch": 10,
+            "simulated": true
+          }
+        ],
+        "top_point": "S1",
+        "simulated_points": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "offline_points": [],
+        "low_coverage": false
+      },
+      "latest_evidence": {
+        "$same_as": "evidence"
+      },
+      "trigger_count": 1,
+      "opened_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "last_triggered_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "escalated_at": null,
+      "acknowledged_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "10:30"
+        }
+      },
+      "acknowledged_by": "f0000000-0000-4000-8000-000000000002",
+      "resolved_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 4,
+          "time": "11:00"
+        }
+      },
+      "resolved_by": "f0000000-0000-4000-8000-000000000002",
+      "resolution_note": "Tanaman di sekitar S1 dicek: 4 pokok berlubang di pucuk. Larva dikumpulkan dari tumpukan batang tua di perbatasan blok B3."
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000f2",
+      "type": "high_risk_period",
+      "level": "info",
+      "status": "open",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "monitoring_point_id": null,
+      "device_id": null,
+      "dedupe_key": "high_risk_period:b0000000-0000-4000-8000-000000000003",
+      "period_key": "14-18",
+      "title": "Blok B3 masuk masa rawan kumbang (bulan ke-14 setelah tumbang)",
+      "evidence": {
+        "window": "14-18",
+        "month_no": 14,
+        "felling_date": {
+          "$date": {
+            "months_ago": 14
+          }
+        },
+        "starts_on": {
+          "$date": {
+            "months_ago": 14,
+            "add_months": 13
+          }
+        },
+        "ends_on": {
+          "$date": {
+            "months_ago": 14,
+            "add_months": 18,
+            "add_days": -1
+          }
+        }
+      },
+      "latest_evidence": {
+        "$same_as": "evidence"
+      },
+      "trigger_count": 1,
+      "opened_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "last_triggered_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "escalated_at": null,
+      "acknowledged_at": null,
+      "acknowledged_by": null,
+      "resolved_at": null,
+      "resolved_by": null,
+      "resolution_note": null
+    }
+  ],
+  "actions": [
+    {
+      "id": "7c000000-0000-4000-8000-000000000001",
+      "alert_id": null,
+      "block_id": null,
+      "monitoring_point_id": null,
+      "action_type": "pheromone_replaced",
+      "performed_at": {
+        "$at": {
+          "days_ago": 30,
+          "time": "07:00"
+        }
+      },
+      "performed_by": "f0000000-0000-4000-8000-000000000004",
+      "quantity": 100,
+      "unit": "sachet",
+      "description": "Feromon semua ferotrap diganti (Feromonas)."
+    },
+    {
+      "id": "7c000000-0000-4000-8000-000000000002",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f1",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "monitoring_point_id": "50000000-0000-4000-8000-000000000001",
+      "action_type": "inspection",
+      "performed_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 4,
+          "time": "08:00"
+        }
+      },
+      "performed_by": "f0000000-0000-4000-8000-000000000004",
+      "quantity": 4,
+      "unit": "pokok berlubang",
+      "description": "Cek pucuk tanaman di sekitar sentinel S1."
+    },
+    {
+      "id": "7c000000-0000-4000-8000-000000000003",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f1",
+      "block_id": "b0000000-0000-4000-8000-000000000003",
+      "monitoring_point_id": null,
+      "action_type": "larvae_collection",
+      "performed_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 4,
+          "time": "10:00"
+        }
+      },
+      "performed_by": "f0000000-0000-4000-8000-000000000004",
+      "quantity": 37,
+      "unit": "larva",
+      "description": "Larva dikumpulkan dari tumpukan batang tua di perbatasan blok B3."
+    }
+  ],
+  "notifications": [
+    {
+      "id": "90000000-0000-4000-8000-0000000000f1",
+      "recipient_id": "9a000000-0000-4000-8000-000000000001",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f1",
+      "message_type": "alert_yellow_red",
+      "template_name": "tarupala_alert_catch",
+      "variables": {
+        "rata_rata": "12,5",
+        "ambang": "10",
+        "titik": "sentinel S1 blok B3",
+        "jumlah": "17",
+        "sumber": "simulasi (peragaan)"
+      },
+      "channel": "preview",
+      "status": "sent",
+      "attempt_count": 1,
+      "error": null,
+      "created_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "sent_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "status_updated_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      }
+    },
+    {
+      "id": "90000000-0000-4000-8000-0000000000f2",
+      "recipient_id": "9a000000-0000-4000-8000-000000000002",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f1",
+      "message_type": "alert_yellow_red",
+      "template_name": "tarupala_alert_catch",
+      "variables": {
+        "rata_rata": "12,5",
+        "ambang": "10",
+        "titik": "sentinel S1 blok B3",
+        "jumlah": "17",
+        "sumber": "simulasi (peragaan)"
+      },
+      "channel": "preview",
+      "status": "sent",
+      "attempt_count": 1,
+      "error": null,
+      "created_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "sent_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "status_updated_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      }
+    },
+    {
+      "id": "90000000-0000-4000-8000-0000000000f3",
+      "recipient_id": "9a000000-0000-4000-8000-000000000003",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f1",
+      "message_type": "alert_yellow_red",
+      "template_name": "tarupala_alert_catch",
+      "variables": {
+        "rata_rata": "12,5",
+        "ambang": "10",
+        "titik": "sentinel S1 blok B3",
+        "jumlah": "17",
+        "sumber": "simulasi (peragaan)"
+      },
+      "channel": "preview",
+      "status": "sent",
+      "attempt_count": 1,
+      "error": null,
+      "created_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "sent_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      },
+      "status_updated_at": {
+        "$at": {
+          "week": -1,
+          "weekday": 3,
+          "time": "09:00"
+        }
+      }
+    },
+    {
+      "id": "90000000-0000-4000-8000-0000000000f4",
+      "recipient_id": "9a000000-0000-4000-8000-000000000001",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f2",
+      "message_type": "risk_period_notice",
+      "template_name": "tarupala_risk_period",
+      "variables": {
+        "blok": "B3",
+        "bulan": "14",
+        "sampai": {
+          "$date_id": {
+            "months_ago": 14,
+            "add_months": 18,
+            "add_days": -1
+          }
+        }
+      },
+      "channel": "preview",
+      "status": "sent",
+      "attempt_count": 1,
+      "error": null,
+      "created_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "sent_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "status_updated_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      }
+    },
+    {
+      "id": "90000000-0000-4000-8000-0000000000f5",
+      "recipient_id": "9a000000-0000-4000-8000-000000000002",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f2",
+      "message_type": "risk_period_notice",
+      "template_name": "tarupala_risk_period",
+      "variables": {
+        "blok": "B3",
+        "bulan": "14",
+        "sampai": {
+          "$date_id": {
+            "months_ago": 14,
+            "add_months": 18,
+            "add_days": -1
+          }
+        }
+      },
+      "channel": "preview",
+      "status": "sent",
+      "attempt_count": 1,
+      "error": null,
+      "created_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "sent_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "status_updated_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      }
+    },
+    {
+      "id": "90000000-0000-4000-8000-0000000000f6",
+      "recipient_id": "9a000000-0000-4000-8000-000000000003",
+      "alert_id": "a0000000-0000-4000-8000-0000000000f2",
+      "message_type": "risk_period_notice",
+      "template_name": "tarupala_risk_period",
+      "variables": {
+        "blok": "B3",
+        "bulan": "14",
+        "sampai": {
+          "$date_id": {
+            "months_ago": 14,
+            "add_months": 18,
+            "add_days": -1
+          }
+        }
+      },
+      "channel": "preview",
+      "status": "sent",
+      "attempt_count": 1,
+      "error": null,
+      "created_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "sent_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      },
+      "status_updated_at": {
+        "$at": {
+          "date": {
+            "months_ago": 14,
+            "add_months": 13
+          },
+          "time": "06:00"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+# Perintah Tarupala (docs/01-arsitektur.md Bagian 5e). Jalankan dari akar repo.
+set shell := ["bash", "-o", "pipefail", "-uc"]
+
+py := "uv run --quiet --no-project --python 3.12 --with pyyaml --with jsonschema --with openapi-spec-validator --with python-dateutil --with tzdata python"
+coop := "c0000000-0000-4000-8000-000000000001"
+
+default:
+    @just --list
+
+# Cek semua alat terpasang
+doctor:
+    @bash scripts/doctor.sh
+
+# Pemeriksa spesifikasi: kontrak, aturan, fixtures, template WhatsApp (K40)
+check-spec:
+    @{{py}} contracts/check_contract.py contracts/openapi.yaml docs/02-payload-perangkat.md docs/03-model-data.md
+    @{{py}} fixtures/tools/rules_ref.py > /dev/null && echo "OK  rules_ref: semua kasus 04 cocok"
+    @{{py}} fixtures/tools/verify_fixtures.py fixtures/demo/cooperative.json | tail -1
+    @{{py}} whatsapp/build_templates.py | tail -1
+    @git diff --quiet -- whatsapp/templates/ 2>/dev/null || (echo "GAGAL: whatsapp/templates/*.json berubah — teks template harus sama dengan yang diajukan ke Meta (K40)"; exit 1)
+
+# Tes api dan web (yang sudah ada)
+test:
+    @if [ -f apps/api/pyproject.toml ]; then cd apps/api && uv run pytest -q && uv run ruff check .; else echo "apps/api belum dibuat (tiket A01)"; fi
+    @if [ -f apps/web/package.json ]; then cd apps/web && pnpm lint && pnpm typecheck && pnpm test; else echo "apps/web belum dibuat (tiket W01)"; fi
+
+# Compose untuk pengembangan
+dev:
+    docker compose -f compose.yaml -f compose.dev.yaml up --build
+
+# Compose profil demo untuk gladi/peragaan, lalu tampilkan IP laptop untuk ESP32 dan HP
+demo:
+    docker compose --profile demo up -d --build --wait
+    @echo "Dasbor: http://localhost/dasbor"
+    @echo -n "IP Wi-Fi laptop (pakai untuk 'url http://<IP>' di ESP32 dan untuk HP): "
+    @powershell.exe -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi*' -ErrorAction SilentlyContinue).IPAddress" 2>/dev/null | tr -d '\r' || echo "(jalankan ipconfig di Windows)"
+
+# Reset peragaan (04 §8c) — masuk sebagai admin contoh lalu panggil endpoint reset
+reset-demo:
+    @c=$(mktemp); curl -sf -c $c -H 'Content-Type: application/json' -d '{"phone_e164":"+6281200000001","password":"admin-peragaan"}' http://localhost/api/v1/auth/login > /dev/null \
+      && curl -sf -b $c -X POST -H 'Content-Type: application/json' http://localhost/api/v1/cooperatives/{{coop}}/demo/reset && echo; rm -f $c
+
+# Cadangan basis data
+backup:
+    @mkdir -p infra/backups
+    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > infra/backups/$(date +%Y%m%d-%H%M).sql
+    @ls -1t infra/backups/*.sql | head -1
+
+# Worktree terpisah untuk satu agent: just agent api|web|design
+agent name:
+    @test -d ../tarupala-{{name}} || git worktree add ../tarupala-{{name}} -b agent/{{name}}
+    @cp -n .env ../tarupala-{{name}}/.env 2>/dev/null || true
+    @bash scripts/write-mcp.sh ../tarupala-{{name}} || echo "(FigCraft belum terpasang: .mcp.json dilewati)"
+    @echo "Siap: cd ../tarupala-{{name}} && claude"
+
+# Mulai sesi desain (tiket D01) dengan FigCraft MCP di repo ini
+design:
+    @bash scripts/write-mcp.sh .
+    claude "Baca CLAUDE.md, design/CLAUDE.md, dan docs/tickets/D01-eksplorasi-desain.md, lalu kerjakan D01 sampai definition of done terpenuhi."
+
+# Buka aplikasi FigCraft (WSLg) yang boleh dikendalikan agent, dibatasi ke design/
+design-app:
+    @test -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" || (echo "Tidak ada GUI (WSLg). Desain tetap jalan headless lewat 'just design'."; exit 1)
+    @nohup figcraft --automation-read-root "$PWD/design" --automation-write-root "$PWD/design" > /tmp/figcraft.log 2>&1 &
+    @echo "FigCraft dibuka. Sekali saja: Preferences › AI agents… → centang 'Let AI agents use this window'."
+    @echo "Setelah itu mulai ulang sesi Claude Code (atau /mcp → reconnect) supaya agent memakai jendela ini."

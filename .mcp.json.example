@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "figcraft": {
+      "command": "/usr/bin/figcraft-cli",
+      "args": ["mcp", "--automation-read-root", "/home/bryant/project/tarupala/design",
+               "--automation-write-root", "/home/bryant/project/tarupala/design", "--when-closed", "headless"]
+    }
+  }
+}

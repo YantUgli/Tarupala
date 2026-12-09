@@ -1,0 +1,37 @@
+# Kerangka sesuai docs/01-arsitektur.md Bagian 5b (K39: api dibangun dari akar repo).
+# Isi lengkap (healthcheck, Dockerfile) dibuat Agent 1 di tiket A01.
+services:
+  caddy:
+    image: caddy:2
+    ports: ["80:80"]
+    environment: [SITE_ADDRESS]
+    volumes: ["./infra/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
+    depends_on: [web, api]
+  web:
+    build: apps/web
+  api:
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    image: tarupala-api
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    env_file: .env
+    volumes: ["reports:/data/reports"]
+    depends_on: {db: {condition: service_healthy}}
+  worker:
+    image: tarupala-api
+    command: python -m app.worker
+    env_file: .env
+    volumes: ["reports:/data/reports"]
+    depends_on: {api: {condition: service_healthy}}
+  db:
+    image: postgres:16
+    env_file: .env
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+  simulator:
+    build: tools/simulator
+    profiles: [demo]
+    depends_on: [caddy]
+volumes: {pgdata: {}, reports: {}, caddy_data: {}}

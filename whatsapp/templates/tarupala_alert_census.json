@@ -1,0 +1,28 @@
+{
+  "name": "tarupala_alert_census",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – PERINGATAN MERAH. Sensus {{tanggal}} di blok {{blok}} mencatat {{temuan}}, melewati ambang pengendalian. Mohon segera lakukan pengendalian kumbang tanduk di blok tersebut dan catat tindakannya di Tarupala. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "tanggal",
+            "example": "16 Des 2026"
+          },
+          {
+            "param_name": "blok",
+            "example": "B3"
+          },
+          {
+            "param_name": "temuan",
+            "example": "6,0 pokok terserang per ha (ambang 5)"
+          }
+        ]
+      }
+    }
+  ]
+}

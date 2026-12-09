@@ -1,0 +1,24 @@
+{
+  "name": "tarupala_census_reminder",
+  "language": "id",
+  "category": "utility",
+  "parameter_format": "named",
+  "components": [
+    {
+      "type": "body",
+      "text": "Tarupala – PENGINGAT SENSUS. Sensus kerusakan bulanan untuk {{daftar_blok}} sudah jatuh tempo (sensus terakhir {{terakhir}}). Mohon lakukan sensus dan isi formulirnya di aplikasi Tarupala. Rincian di dasbor Tarupala.",
+      "example": {
+        "body_text_named_params": [
+          {
+            "param_name": "daftar_blok",
+            "example": "blok B3, B4 dan B5"
+          },
+          {
+            "param_name": "terakhir",
+            "example": "20 Nov 2026"
+          }
+        ]
+      }
+    }
+  ]
+}
