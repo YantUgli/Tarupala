@@ -60,7 +60,6 @@ design:
 
 # Buka aplikasi FigCraft (WSLg) yang boleh dikendalikan agent, dibatasi ke design/
 design-app:
-    @test -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" || (echo "Tidak ada GUI (WSLg). Desain tetap jalan headless lewat 'just design'."; exit 1)
-    @nohup figcraft --automation-read-root "$PWD/design" --automation-write-root "$PWD/design" > /tmp/figcraft.log 2>&1 &
-    @echo "FigCraft dibuka. Sekali saja: Preferences › AI agents… → centang 'Let AI agents use this window'."
-    @echo "Setelah itu mulai ulang sesi Claude Code (atau /mcp → reconnect) supaya agent memakai jendela ini."
+    @test -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" || (echo "Tidak ada GUI (WSLg). Lihat PNG: explorer.exe design/exports"; exit 1)
+    @files=$(ls design/*.figcraft 2>/dev/null || true); nohup figcraft --automation-read-root "$PWD/design" --automation-write-root "$PWD/design" $files > /tmp/figcraft.log 2>&1 &
+    @echo "FigCraft dibuka dengan berkas di design/. Agar agent bisa memakai jendela ini: Preferences › AI agents… → centang 'Let AI agents use this window' (sekali saja), lalu mulai 'just design'."
