@@ -1,0 +1,211 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Tarupala theme — palette B (DESIGN.md frontmatter, K44, approved 10 Dec 2026).
+ * Every hex value below must exist in DESIGN.md `colors:`; `pnpm check:colors` enforces it.
+ * Yellow/red are only for alert levels (alert-yellow*, alert-red*). shadcn's `destructive`
+ * is mapped to a neutral colour on purpose (docs/04 principle 6).
+ * Stage mode (`stage-*`, `data-stage`) is ticket W02.
+ */
+
+:root {
+  /* brand */
+  --primary: #1f4d3a;
+  --primary-foreground: #ffffff;
+  --primary-raised: #2e6a4e;
+  --primary-muted-foreground: #d3e6da;
+  --primary-subtle: #e3ede6;
+  --accent-sprout: #8dbf5a; /* only inside bg-primary (logo, motif) */
+  --earth: #7a5a3a;
+
+  /* surfaces and text */
+  --background: #f3ede2;
+  --foreground: #1b2420;
+  --card: #ffffff;
+  --card-foreground: #1b2420;
+  --popover: #ffffff;
+  --popover-foreground: #1b2420;
+  --muted: #f7f3ec;
+  --muted-foreground: #5c574e;
+  --placeholder: #6b655b;
+  --border: #ddd3c3;
+  --input: #7a7266;
+  --scrim: #0b1f15;
+
+  /* shadcn roles mapped onto palette B */
+  --secondary: #e3ede6; /* primary-subtle */
+  --secondary-foreground: #1f4d3a; /* primary */
+  --accent: #f7f3ec; /* muted (hover surface), not accent-sprout */
+  --accent-foreground: #1b2420; /* foreground */
+  --destructive: #1b2420; /* neutral: red is reserved for alerts */
+  --ring: #2e6a4e; /* primary-raised */
+
+  /* simulation and neutral status */
+  --sim: #e3e7ea;
+  --sim-foreground: #2b333b;
+
+  /* modules and charts */
+  --chart-mid: #3e7a57;
+  --module-rain: #2f6fa8;
+  --module-peat: #7a5a3a;
+  --chart-1: #1f4d3a; /* primary: current week */
+  --chart-2: #3e7a57; /* chart-mid: past weeks */
+  --chart-3: #2f6fa8; /* module-rain */
+  --chart-4: #7a5a3a; /* earth */
+  --chart-5: #5c574e; /* muted-foreground */
+
+  /* peat scale */
+  --peat-near: #efe4d4;
+  --peat-near-foreground: #5a4127;
+  --peat-track: #e8decf;
+
+  /* alert levels — only for level: yellow | red */
+  --alert-yellow: #ffd54a;
+  --alert-yellow-foreground: #3b2f00;
+  --alert-yellow-text: #5c4a00;
+  --alert-red: #b3261e;
+  --alert-red-foreground: #ffffff;
+
+  /* sidebar (shadcn) */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1b2420;
+  --sidebar-primary: #1f4d3a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f7f3ec;
+  --sidebar-accent-foreground: #1b2420;
+  --sidebar-border: #ddd3c3;
+  --sidebar-ring: #2e6a4e;
+}
+
+@theme inline {
+  /* Drop Tailwind's default palette so only palette B colours exist as utilities. */
+  --color-*: initial;
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-raised: var(--primary-raised);
+  --color-primary-muted-foreground: var(--primary-muted-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-accent-sprout: var(--accent-sprout);
+  --color-earth: var(--earth);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-placeholder: var(--placeholder);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-scrim: var(--scrim);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+
+  --color-sim: var(--sim);
+  --color-sim-foreground: var(--sim-foreground);
+
+  --color-chart-mid: var(--chart-mid);
+  --color-module-rain: var(--module-rain);
+  --color-module-peat: var(--module-peat);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-peat-near: var(--peat-near);
+  --color-peat-near-foreground: var(--peat-near-foreground);
+  --color-peat-track: var(--peat-track);
+
+  --color-alert-yellow: var(--alert-yellow);
+  --color-alert-yellow-foreground: var(--alert-yellow-foreground);
+  --color-alert-yellow-text: var(--alert-yellow-text);
+  --color-alert-red: var(--alert-red);
+  --color-alert-red-foreground: var(--alert-red-foreground);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* typography: Plus Jakarta Sans via next/font (layout.tsx) */
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), system-ui, sans-serif;
+
+  /* radius (DESIGN.md rounded) */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+
+  /* type scale (DESIGN.md typography) */
+  --text-display: 64px;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 800;
+  --text-metric: 48px;
+  --text-metric--line-height: 1.15;
+  --text-metric--font-weight: 800;
+  --text-metric-sm: 36px;
+  --text-metric-sm--line-height: 1.1;
+  --text-metric-sm--font-weight: 800;
+  --text-message-lg: 32px;
+  --text-message-lg--line-height: 1.42;
+  --text-message-lg--font-weight: 500;
+  --text-title: 28px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 700;
+  --text-title-mobile: 24px;
+  --text-title-mobile--line-height: 1.25;
+  --text-title-mobile--font-weight: 700;
+  --text-heading: 22px;
+  --text-heading--line-height: 1.3;
+  --text-heading--font-weight: 700;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.3;
+  --text-body-lg--font-weight: 700;
+  --text-body: 16px;
+  --text-body--line-height: 1.45;
+  --text-body--font-weight: 500;
+  --text-label: 14px;
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 600;
+  --text-badge: 13px;
+  --text-badge--line-height: 1.2;
+  --text-badge--letter-spacing: 0.04em;
+  --text-badge--font-weight: 700;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground text-body;
+  }
+  ::placeholder {
+    color: var(--placeholder);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
