@@ -5,12 +5,15 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | Tiket | Jalur | Isi | Bisa mulai | Status |
 |---|---|---|---|---|
 | `D01-eksplorasi-desain.md` | design (FigCraft) | Usulan token + 3 layar kunci | — | Selesai (lanjut D02–D03b) |
-| `A01-kerangka-api.md` | api | Kerangka FastAPI, Dockerfile (K39), Compose, health, tes kontrak | — | Berjalan (worktree `tarupala-api`) |
+| `A01-kerangka-api.md` | api | Kerangka FastAPI, Dockerfile (K39), Compose, health, tes kontrak | — | Selesai (di `main`); usulan A01 menunggu Bryant |
 | `W01-kerangka-web.md` | web | Kerangka Next.js, tipe dari kontrak, MSW dari contoh kontrak | Selesai 10 Des | Lolos kurasi |
 | `D05-token-palet-b.md` | design (FigCraft) | Token palet B (K44) + bersihkan aturan lama | — | Selesai 10 Des |
-| `D06-desktop-dan-panggung.md` | design (FigCraft) | 3 layar: Beranda desktop, Peringatan desktop, Beranda Mode panggung | Selesai 10 Des | Menunggu jawaban Bryant (5 pertanyaan di NOTES D06) |
+| `D06-desktop-dan-panggung.md` | design (FigCraft) | 3 layar: Beranda desktop, Peringatan desktop, Beranda Mode panggung | Selesai 10 Des | Diputuskan 10 Des (dicatat lewat D07) |
 | `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Selesai 10 Des | Lolos kurasi |
-| A02+ / W03+ | api / web | Dipecah dari 01–05 per alur P0 (ingest → aturan → dasbor → sensus → rekap) | Setelah A01/W01 | Belum ditulis (00 butir 17) |
+| `D07-rapikan-aturan-d06.md` | design (FigCraft) | Catat keputusan D06 + kepala boleh berisi kontrol; rapikan tokens.png, chip PERAGAAN 23 | Sekarang | Siap |
+| `W03-beranda.md` | web | Beranda HP/desktop/panggung, Beranda petugas, grafik 9 minggu, BARU, data tiruan keluar dari image | Sekarang | Siap |
+| `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Sekarang | Siap |
+| A03–A06 / W04+ | api / web | A03 ingest + riwayat + `resetDemo` · A04 aturan + pesan · A05 overview/peringatan/pesan (K46) · A06 sensus, rekap, peragaan · W04 Peringatan | Berurutan | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
