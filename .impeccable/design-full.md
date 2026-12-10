@@ -286,7 +286,7 @@ Bobot (K44, sementara sampai gladi proyektor): judul 700; 800 **hanya** untuk an
 
 ### Skala Mode panggung (K43, P1)
 
-Dinyalakan manual (atribut `data-stage` di `<html>`, D04 §5c). Aturan: ukuran dasar ×1,25, dibulatkan; teks apa pun ≥18 px; judul, judul peringatan, angka, dan lencana ≥30 px. Token `stage-*` di frontmatter.
+Dinyalakan manual (atribut `data-stage` di `<html>`, D04 §5c). Aturan: ukuran dasar ×1,25, dibulatkan; teks apa pun ≥18 px; judul, judul peringatan, angka, dan lencana ≥30 px. Pengecualian (D07): chip mode PERAGAAN di kepala 23/700 (`stage-body-lg`), karena itu chip mode, bukan lencana status; label "simulasi" di bawah batang grafik panggung berupa teks 18/700 (`stage-label` dengan bobot 700), ditambah satu lencana SIMULASI 30 di kepala zona. S1 di panggung tanpa lencana DI ATAS BATAS: penandanya batang yang melewati garis batas + angka + kalimat "Paling banyak S1: 13 ekor." Token `stage-*` di frontmatter.
 
 | Token dasar | HP/desktop | Panggung | Catatan |
 |---|---|---|---|
@@ -300,7 +300,7 @@ Dinyalakan manual (atribut `data-stage` di `<html>`, D04 §5c). Aturan: ukuran d
 | `body-lg` | 18/700 | `stage-body-lg` 23/700; judul baris peringatan `stage-alert-title` 30/700 | |
 | `body` | 16/500 | `stage-body` 20/500 | |
 | `label` | 14/600 | `stage-label` 18/600 | 17,5 dinaikkan ke minimum 18 |
-| `badge` | 13/700 | `stage-badge` 30/700 | lencana ≥30 |
+| `badge` | 13/700 | `stage-badge` 30/700 | lencana ≥30; chip PERAGAAN memakai `stage-body-lg` 23/700 (D07) |
 
 Warna, data, urutan, dan istilah tidak berubah di Mode panggung.
 
@@ -329,7 +329,7 @@ Radius: `sm` 6 (lencana), `md` 10 (kolom isian, tombol, baris peringatan), `lg` 
 - **Kartu peringatan HP** (D03, menggantikan pita status v2) — lencana tingkat + SIMULASI bila perlu, judul pendek 20/700, baris tindakan 16/600 warna `primary-raised` dengan panah. Judul pendek dan tindakan adalah teks tampilan yang dipetakan dari `alert.type` di kode web; `title` dari API tidak diubah.
 - **Lencana (`Lencana` di Figma)** — `Status=Kuning|Merah|Simulasi|Netral`, `Size=Kecil|Besar`. Selalu kata + bentuk; tidak pernah warna saja.
 - **Baris peringatan** — panel putih bergaris, **penanda 52 px di tepi kiri** berwarna status dengan ikon di tengah, lalu: kata tingkat (KUNING/MERAH) + keterangan (lokasi · waktu dibuka) + lencana SIMULASI bila `involves_simulated`, dan judul `body-lg`. Urutan: Merah dulu, lalu Kuning, lalu terbaru. Tidak ada latar warna penuh.
-- **Simulasi** — satu cara saja: lencana `badge-sim` "SIMULASI" di samping data titik S2–S4, di baris peringatan yang melibatkan simulasi, dan di bawah grafik ("S2–S4 ikut dihitung dalam rata-rata"). Tidak ada garis putus-putus atau arsiran.
+- **Simulasi** — satu cara saja: lencana `badge-sim` "SIMULASI" di samping data titik S2–S4, di baris peringatan yang melibatkan simulasi, dan di bawah grafik ("S2–S4 ikut dihitung dalam rata-rata"). Tidak ada garis putus-putus atau arsiran. Pengecualian Mode panggung (D07): di bawah batang grafik panggung label "simulasi" berupa teks 18/700, ditambah satu lencana SIMULASI 30 di kepala zona.
 - **Penanda di atas batas** — `badge-neutral` dengan chevron atas, "DI ATAS BATAS". Netral, karena bukan peringatan.
 - **Grafik tangkapan mingguan** (D03b, tab Grafik pengurus/ICS) — batang rata-rata per perangkap, 9 minggu, `chart-mid` untuk minggu lalu dan `primary` untuk minggu berjalan, garis batas putus-putus `foreground` berlabel "batas 10". Label nilai hanya di puncak dan minggu ini; sumbu-x tiga tanggal ("19 Okt", "16 Nov", "Minggu ini"). Tanpa Kuning/Merah/hijau pucuk di grafik. Kedua hijau (5,09 vs 9,63 di putih, 1,89 di antaranya) dibedakan oleh label "Minggu ini", bukan warna saja. Lencana SIMULASI + kalimat "Minggu-minggu sebelumnya: data simulasi" bila riwayat dari perangkat simulasi. Ketuk batang untuk angkanya; sediakan tampilan tabel.
 - **Skala gambut** — lintasan `peat-track` 14 px, isi `earth`, garis batas 40 cm 3 px `foreground` berlabel, chip zona `peat-near`. Lencana Kuning/Merah hanya muncul di judulnya bila ada peringatan `peat_water_low` terbuka.
@@ -337,22 +337,22 @@ Radius: `sm` 6 (lencana), `md` 10 (kolom isian, tombol, baris peringatan), `lg` 
 - **Modal "Perbesar pesan"** — lebar 1040 di 1366, teks `message-lg` 32 px di gelembung `#EEF3EF`, tombol "Tutup (Esc)". Untuk dibacakan/ditunjukkan saat peragaan.
 - **Isian HP** — label `body` 16/600 di atas kotak 52 px, nilai 22/700, garis `input` 1,5 px. Pilihan blok memakai chevron. Hasil otomatis (pokok terserang/ha) di kotak `sim`, netral.
 - **Banner tersimpan di HP** — latar `sim`, ikon HP bercentang, judul `body-lg` + kalimat penjelas; tombol bawah berubah menjadi `button-secondary` "Coba kirim sekarang".
-- **Header** — `primary` 64 px: logo (sementara: raster berlabel "logo sementara (raster)"), nama koperasi, chip MODE PERAGAAN (`primary-raised`), tanggal dan jam WIB. **Tidak ada lencana status di header** (D05): kepala, termasuk kepala Mode panggung, hanya memuat logo, nama koperasi, "Diperbarui", dan chip PERAGAAN; jumlah dan lencana peringatan ada di kartu putih di bawahnya.
+- **Header** — `primary` 64 px: logo (sementara: raster berlabel "logo sementara (raster)"), nama koperasi, chip MODE PERAGAAN (`primary-raised`), tanggal dan jam WIB. **Tidak ada lencana status di header** (D05, D07): lencana Kuning, Merah, SIMULASI, DI ATAS BATAS, dan BARU tidak pernah di kepala. Kepala, termasuk kepala Mode panggung, memuat logo, nama koperasi, "Diperbarui", chip PERAGAAN (chip mode; di panggung 23/700), dan boleh memuat kontrol (tombol "Akun" di HP, L-U2). Di Mode panggung kontrol disembunyikan. Jumlah dan lencana peringatan ada di kartu putih di bawahnya.
 
 Pemetaan Tailwind (usulan untuk Agent 2): token warna menjadi variabel CSS shadcn (`--primary`, `--muted-foreground`, …) ditambah kelas kustom `bg-alert-yellow`, `text-alert-yellow-text`, `bg-alert-red`, `bg-sim`, `text-sim-foreground`, `bg-peat-near`, `bg-chart-mid`, `bg-module-rain`, `bg-earth`, `bg-primary-subtle`. Hijau pucuk hanya sebagai `text-accent-sprout`/`fill-accent-sprout` di dalam elemen ber-`bg-primary` (logo, motif, sampul). Mode panggung: `[data-stage] .text-*` memakai ukuran `stage-*`. Radius `rounded-sm/md/lg/xl` = 6/10/14/16. Ukuran huruf sebagai `text-display`, `text-metric`, `text-metric-sm`, `text-title`, `text-heading`, `text-body-lg`, `text-body`, `text-label`, `text-badge`.
 
 ## Do's and Don'ts
 
 - **Do** susun dari HP 360 px dulu: satu tugas per layar, rincian dilipat, tab bawah sesuai peran (pengurus, ICS, petugas).
-- **Do** di layar lebar (≥1024 px) pakai isi dan fungsi yang sama, disusun ulang: tampilkan langsung apa yang di HP dilipat (K43). Proyektor memakai Mode panggung (`stage-*`: ×1,25, minimum 18 px, judul/angka/lencana ≥30 px, Beranda tanpa gulir).
-- **Do** latar halaman krem, kartu putih; lencana status dan teks warna modul selalu di kartu putih.
+- **Do** di layar lebar (≥1024 px) pakai isi dan fungsi yang sama, disusun ulang: tampilkan langsung apa yang di HP dilipat (K43). Proyektor memakai Mode panggung (`stage-*`: ×1,25, minimum 18 px, judul/angka/lencana ≥30 px kecuali chip mode PERAGAAN 23/700; label simulasi di bawah batang grafik panggung 18/700 + satu lencana SIMULASI 30 di kepala zona; Beranda tanpa gulir).
+- **Do** latar halaman krem, kartu putih; lencana status dan teks warna modul selalu di kartu putih. Kepala memuat logo, nama koperasi, "Diperbarui", chip PERAGAAN, dan boleh memuat kontrol (tombol "Akun" di HP); di Mode panggung kontrol disembunyikan (D07).
 - **Do** buka setiap layar dengan tindakan yang harus dilakukan; angka selalu disertai batasnya. Tulis "batas", bukan "ambang".
 - **Do** tulis tingkat dengan kata dan bentuk (KUNING + segitiga, MERAH + segi delapan) agar terbaca tanpa warna dan saat dicetak hitam-putih.
 - **Do** tampilkan data persis dari kontrak; satu desimal; waktu WIB.
 - **Don't** memakai Kuning/Merah untuk info, offline, simulasi, zona gambut, grafik, atau penanda di atas batas.
 - **Don't** memakai latar Kuning/Merah penuh untuk baris atau kartu.
 - **Don't** memakai hijau pucuk `#8DBF5A` di krem/putih, di grafik, atau sebagai status; ia hanya di atas `primary`, di logo, dan di motif (K44).
-- **Don't** menaruh lencana Kuning/Merah di header atau di latar krem.
+- **Don't** menaruh lencana status (Kuning, Merah, SIMULASI, DI ATAS BATAS, BARU) di header, atau lencana Kuning/Merah di latar krem.
 - **Don't** menulis teks warna modul (`chart-mid`, `module-rain`, `earth`) di krem, atau memakai `module-rain` untuk tautan.
 - **Don't** memakai bobot 800 selain untuk angka besar ≥36 px (K44).
 - **Don't** menulis teks isi di bawah 15 px di HP (keterangan 14, lencana 13), atau di bawah 18 px di Mode panggung.

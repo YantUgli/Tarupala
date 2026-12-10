@@ -226,6 +226,7 @@ Contrast: dihitung dengan `python3 design/tools/contrast.py` (WCAG 2.x); semua p
 Don't:
 - Don't memakai Kuning/Merah untuk info, offline, simulasi, zona gambut, grafik, atau penanda di atas batas.
 - Don't memakai latar Kuning/Merah penuh untuk baris atau kartu. Lencana status (Kuning/Merah) hanya di kartu putih: tidak di latar krem, tidak di kepala hijau (D05).
+- Don't menaruh lencana status (Kuning, Merah, SIMULASI, DI ATAS BATAS, BARU) di kepala; chip PERAGAAN adalah chip mode, bukan lencana status (D07).
 - Don't menulis teks berwarna modul (chart-mid, module-rain, earth/module-peat) di latar krem; teks warna modul hanya di kartu putih (D05). Batang grafik dan ikon tetap boleh di krem.
 - Don't memakai hijau pucuk #8DBF5A di krem/putih, di grafik, atau sebagai status (K44); `#629320` tidak dipakai sama sekali.
 - Don't memakai `module-rain` untuk tautan (tautan = primary bergaris bawah).
@@ -236,8 +237,8 @@ Don't:
 Do:
 - Do susun dari HP 360 px dulu: satu tugas per layar, rincian dilipat, tab bawah sesuai peran (pengurus, ICS, petugas).
 - Do di layar lebar (≥1024 px) pakai isi dan fungsi yang sama, disusun ulang: tampilkan langsung apa yang di HP dilipat (K43).
-- Do Mode panggung (proyektor, P1): token `stage-*` = dasar ×1,25, minimum 18 px, judul/angka/lencana ≥30 px, Beranda tanpa gulir.
-- Do latar halaman krem, kartu putih; lencana status dan teks warna modul selalu di kartu putih. Kepala (termasuk Mode panggung) hanya memuat logo, nama koperasi, "Diperbarui", dan chip PERAGAAN.
+- Do Mode panggung (proyektor, P1): token `stage-*` = dasar ×1,25, minimum 18 px, judul/angka/lencana ≥30 px kecuali chip mode PERAGAAN 23/700 (`stage-body-lg`); label simulasi di bawah batang grafik panggung 18/700 ditambah satu lencana SIMULASI 30 di kepala zona; Beranda tanpa gulir (D07).
+- Do latar halaman krem, kartu putih; lencana status dan teks warna modul selalu di kartu putih. Kepala (termasuk Mode panggung) memuat logo, nama koperasi, "Diperbarui", chip PERAGAAN, dan boleh memuat kontrol (tombol "Akun" di HP, L-U2); di Mode panggung kontrol disembunyikan (D07).
 - Do buka setiap layar dengan tindakan yang harus dilakukan; angka selalu disertai batasnya.
 - Do tulis tingkat dengan kata dan bentuk (KUNING + segitiga, MERAH + segi delapan) agar terbaca tanpa warna dan saat dicetak hitam-putih.
 - Do tampilkan data persis dari kontrak; satu desimal; waktu WIB.

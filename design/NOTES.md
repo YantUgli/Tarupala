@@ -494,7 +494,7 @@ Pasangan wajib yang gagal: 0
 ## Keputusan desain dan alasannya
 
 1. **Lencana status tidak pernah langsung di krem.** Kuning di krem hanya 1,21 (di putih 1,41); keduanya rendah, tetapi kartu putih memberi bingkai yang konsisten dan menekan risiko BK-6. Arti tetap dibawa kata + bentuk.
-2. **Tidak ada lencana status di kepala** (keputusan Bryant, menggantikan usulan garis putih). Merah di `primary` hanya 1,47; kepala, termasuk kepala Mode panggung, hanya memuat logo, nama koperasi, "Diperbarui", dan PERAGAAN.
+2. **Tidak ada lencana status di kepala** (keputusan Bryant, menggantikan usulan garis putih). Merah di `primary` hanya 1,47; kepala, termasuk kepala Mode panggung, hanya memuat logo, nama koperasi, "Diperbarui", dan PERAGAAN. *(Riwayat; diperluas di D07: kepala boleh memuat kontrol seperti tombol "Akun".)*
 3. **Teks warna modul hanya di kartu putih** (keputusan Bryant): `chart-mid` 4,37 dan `module-rain` 4,55 di krem; `earth`/`module-peat` ikut aturan yang sama. Di krem warna modul hanya untuk batang dan ikon. Nilai tidak diubah (K44).
 4. **Dua hijau di grafik** (`chart-mid` vs `primary`, 1,89 satu sama lain) dibedakan oleh label "Minggu ini", bukan warna saja (WCAG 1.4.1).
 5. **`sim` tetap abu dingin** `#E3E7EA` agar SIMULASI tidak tertukar dengan chip gambut yang krem-cokelat.
@@ -512,7 +512,7 @@ Pasangan wajib yang gagal: 0
 
 1. **Teks warna modul hanya di kartu putih** (aturan umum, bukan hanya Hujan). Berlaku untuk `chart-mid`, `module-rain`, dan `earth`/`module-peat`; grafis (batang, ikon) tetap boleh di krem.
 2. **`chart-mid` dibatasi** ke batang grafik, ikon, dan teks di kartu putih; nilai `#3E7A57` tetap.
-3. **Lencana status (Kuning dan Merah) tidak pernah di kepala.** Kepala panggung D04 hanya memuat logo, nama koperasi, "Diperbarui", dan PERAGAAN. Contoh "Di kepala / pita panggung" di `exports/v4/tokens.png` dan `tarupala-tokens-v3.figcraft` sudah usang dan **dibetulkan di D06**.
+3. **Lencana status (Kuning dan Merah) tidak pernah di kepala.** Kepala panggung D04 hanya memuat logo, nama koperasi, "Diperbarui", dan PERAGAAN (diperluas di D07: boleh ada kontrol, disembunyikan di Mode panggung). Contoh "Di kepala / pita panggung" di `exports/v4/tokens.png` dan `tarupala-tokens-v3.figcraft` sudah usang dan **dibetulkan di D06**.
 4. **Lencana 13/700** dibandingkan dengan 800 di proyektor saat gladi teknis 1, bersama judul 700 vs 800.
 5. **Netral hangat disetujui.** Catatan: chip SIMULASI (`sim`, 1,24 di putih) dan chip gambut (`peat-near`, 1,26) hampir sama terangnya; yang membedakan adalah kata di dalamnya, dan itu cukup menurut aturan "jangan bergantung pada warna saja".
 
@@ -524,7 +524,7 @@ Tidak ada. Uji proyektor (bobot, krem vs `stage-background-fallback`, `chart-mid
 
 # D06 — Tiga layar desktop dan Mode panggung
 
-**Status:** usulan, menunggu persetujuan Bryant. **Tanggal:** 10 Des 2026 · **Alat:** FigCraft (headless) · **Token:** palet B (`DESIGN.md`), tanpa warna baru.
+**Status:** pertanyaan terbuka diputuskan Bryant 10 Des 2026 (lihat akhir bagian ini dan D07). **Tanggal:** 10 Des 2026 · **Alat:** FigCraft (headless) · **Token:** palet B (`DESIGN.md`), tanpa warna baru.
 
 ## Berkas
 
@@ -581,7 +581,7 @@ Komponen yang dipakai sebagai instance: `Kartu peringatan HP` (3 kartu di layar 
 | Tiga zona | 460 / 380 / sisa (438), tinggi 534, celah 20 | `grid grid-cols-[460px_380px_minmax(0,1fr)] gap-5 px-6 pt-5` |
 | Pita bawah | tinggi 94, Gambut sisa / Hujan sesuai isi | `grid grid-cols-[minmax(0,1fr)_auto] gap-5 h-[94px]` |
 
-- Tanpa navigasi samping. Kepala: lambang + "Tarupala" 30, nama koperasi 23/700, "Diperbarui 09.20" 20, chip PERAGAAN 30/700 di `primary-raised`, pola sentinel (cincin + titik `accent-sprout`) di bagian kosong pita kepala. **Tidak ada lencana status di kepala.**
+- Tanpa navigasi samping. Kepala: lambang + "Tarupala" 30, nama koperasi 23/700, "Diperbarui 09.20" 20, chip PERAGAAN 23/700 di `primary-raised` (D07; semula 30), pola sentinel (cincin + titik `accent-sprout`) di bagian kosong pita kepala. **Tidak ada lencana status di kepala.**
 - **Zona 1 Perlu dicek:** kartu panggung (lencana 30, judul 30, tindakan 23). Kartu Kuning gambut (dibuka 09.20 = "Diperbarui 09.20") memakai lencana netral **BARU** (garis `muted-foreground`, putih, tanpa kedip); hilang setelah ±10 detik (varian 3b).
 - **Zona 2 Kumbang minggu ini:** lencana SIMULASI 30, "10,3" 80/800 + "/ batas 10" 30, kalimat "ekor per perangkap. Paling banyak S1: 13 ekor." 20, 4 batang S1–S4 (skala 0–14, garis batas 10 putus-putus, angka 30 di bawah batang, label "S1 fisik" / "S2–S4 simulasi" 18).
 - **Zona 3 Pesan terakhir:** satu pesan terbaru, teks 20/140%, label pratinjau 18.
@@ -593,10 +593,11 @@ Komponen yang dipakai sebagai instance: `Kartu peringatan HP` (3 kartu di layar 
 1. Nyalakan dengan atribut `data-stage` di `<html>` (sakelar di navigasi samping, disimpan per perangkat). Tidak mengubah data, urutan, istilah, atau warna.
 2. Sembunyikan navigasi samping; kerangka menjadi kepala + `main` saja.
 3. Pakai token `stage-*`: display 80, metric 60, metric-sm 45, title 35, heading/judul kartu/lencana/angka 30, body-lg 23, body 20, label 18. **Tidak ada teks di bawah 18 px**, termasuk label sumbu dan keterangan.
-4. Lencana (Kuning, Merah, SIMULASI, BARU, chip zona) 30 px. Karena itu lencana panjang seperti DI ATAS BATAS tidak muat di bawah batang; S1 ditandai lewat batang yang melewati garis batas + kalimat "Paling banyak S1: 13 ekor" (lihat pertanyaan 2).
+4. Lencana (Kuning, Merah, SIMULASI, BARU, chip zona) 30 px. Dua pengecualian (diputuskan 10 Des 2026): **chip PERAGAAN** di kepala adalah chip mode, bukan lencana status, jadi 23/700 (`stage-body-lg`); **label "simulasi" di bawah batang** grafik panggung berupa teks 18/700, ditambah satu lencana SIMULASI 30 di kepala zona. S1 tanpa lencana DI ATAS BATAS (tidak muat di bawah batang); penandanya batang yang melewati garis batas + angka + kalimat "Paling banyak S1: 13 ekor."
 5. Beranda harus muat 1366×768 tanpa gulir; bila nanti ada >3 peringatan terbuka, tampilkan 3 teratas (Merah dulu) + baris "dan N lainnya" (asumsi, belum digambar).
 6. BARU: tampil ±10 detik untuk peringatan yang `opened_at`-nya baru masuk lewat polling `overview`; tanpa animasi kedip (RR11).
 7. Tanpa *tooltip*/hover.
+8. Kepala: logo, nama koperasi, "Diperbarui", chip PERAGAAN. Kontrol kepala (tombol "Akun" di HP) disembunyikan di Mode panggung. Tidak ada lencana status di kepala.
 
 ## Isi dan fungsi desktop yang belum ada di HP v3 (K43)
 
@@ -609,7 +610,7 @@ Semua data di tiga layar berasal dari `getOverview`, `listAlerts`, `getAlert`, `
 | "Hujan 3,4 mm minggu ini" (ubin Hujan, tabel, pita panggung) | Tidak tampil di Beranda HP; baris Hujan menuju L-G2 yang P1 dan belum digambar | Usul: tambahkan "3,4 mm minggu ini" sebagai keterangan kecil di baris Hujan HP (data sudah ada di `overview`) |
 | Tab "Selesai" dan kolom status/jumlah pemicu di daftar peringatan | Daftar peringatan HP belum digambar di v3 | Sesuai D04 L-A1 (prioritas c, boleh langsung hanya di desktop; di HP tetap tercapai lewat rincian) |
 | Sakelar "Mode panggung" | Tidak ada | Disengaja: mode khusus layar lebar (D04 5c), bukan data |
-| Kolom "data terakhir" per titik (`last_reading_at`) | Hanya muncul saat offline | **Tidak digambar** di tabel desktop agar isi tetap sama; bila Bryant ingin kolom ini, tambahkan juga di HP (mis. di layar Grafik per perangkap) |
+| Kolom "data terakhir" per titik (`last_reading_at`) | Hanya muncul saat offline | **Tidak digambar** di tabel desktop maupun HP (diputuskan 10 Des 2026); luring lewat pita offline + baris netral per titik |
 
 ## Pemeriksaan
 
@@ -628,10 +629,33 @@ Semua data di tiga layar berasal dari `getOverview`, `listAlerts`, `getAlert`, `
 - Skala gambut 0–50 cm dengan tanda batas 40 diambil dari judul peringatan G1 ("mendekati batas 40 cm"); nilai batas sebenarnya dibaca Agent 2 dari pengaturan.
 - Panel rincian desktop menggulir sendiri bila isinya lebih panjang (varian 2b).
 
-## Pertanyaan terbuka untuk Bryant (D06)
+## Pertanyaan terbuka untuk Bryant (D06) — semua diputuskan 10 Des 2026
 
-1. **Chip PERAGAAN di kepala panggung 30 px** mengikuti aturan "lencana ≥30". Terasa cukup menonjol; boleh diturunkan ke 23 (body-lg) karena itu chip mode, bukan lencana status?
-2. **S1 di panggung tanpa lencana DI ATAS BATAS** (tidak muat pada 30 px di bawah batang). Penandanya batang yang melewati garis batas + kalimat "Paling banyak S1: 13 ekor". Cukup, atau perlu lencana netral kecil (melanggar ≥30) / zona 2 dilebarkan?
-3. **Label "simulasi" di bawah batang panggung** berupa teks 18/700, bukan lencana, ditambah satu lencana SIMULASI 30 px di kepala zona. Setuju?
-4. **Kolom "data terakhir"** di tabel Titik pantau: perlu (dan ditambahkan juga di HP), atau cukup pita offline seperti sekarang?
-5. Komponen di `mobile-v3.figcraft` masih palet A. Perlu diperbarui ke palet B di tiket tersendiri, atau cukup `desktop-v4.figcraft` sebagai acuan komponen?
+1. **Chip PERAGAAN di kepala panggung.** Diputuskan 10 Des 2026: chip PERAGAAN adalah **chip mode**, bukan lencana status. Di Mode panggung 23/700 (`stage-body-lg`), bukan 30; di ukuran biasa tetap `badge`. Diterapkan di `desktop-v4.figcraft` layar 3 dan 3b (D07).
+2. **S1 di panggung tanpa lencana DI ATAS BATAS.** Diputuskan 10 Des 2026: cukup. Penandanya batang yang melewati garis batas + angka + kalimat "Paling banyak S1: 13 ekor." Tidak ada lencana kecil, zona 2 tidak dilebarkan.
+3. **Label "simulasi" di bawah batang panggung.** Diputuskan 10 Des 2026: setuju, teks 18/700 ditambah satu lencana SIMULASI 30 di kepala zona.
+4. **Kolom "data terakhir".** Diputuskan 10 Des 2026: tidak ada kolom "data terakhir" di tabel Titik pantau (desktop maupun HP). Luring ditunjukkan lewat pita offline + baris netral per titik.
+5. **Komponen `mobile-v3.figcraft` palet A.** Diputuskan 10 Des 2026: tidak diwarnai ulang. Kode adalah sumber kebenaran (K42); `desktop-v4.figcraft` jadi acuan komponen.
+
+---
+
+# D07 — Keputusan D06 dicatat sebagai aturan
+
+**Status:** selesai, 10 Des 2026. Tidak ada layar baru; tidak ada token baru (frontmatter `DESIGN.md` tidak berubah: chip PERAGAAN memakai `stage-body-lg` yang sudah ada, label simulasi panggung memakai ukuran `stage-label` dengan bobot 700).
+
+## Aturan yang berlaku sekarang
+
+1. **Kepala** memuat logo, nama koperasi, "Diperbarui", chip PERAGAAN, dan boleh memuat kontrol (tombol "Akun" di HP, L-U2). Yang dilarang di kepala adalah **lencana status**: Kuning, Merah, SIMULASI, DI ATAS BATAS, BARU. Di Mode panggung kontrol disembunyikan.
+2. **Mode panggung:** lencana ≥30 kecuali chip mode PERAGAAN 23/700 (`stage-body-lg`); label simulasi di bawah batang grafik panggung 18/700, ditambah satu lencana SIMULASI 30 di kepala zona. S1 tanpa lencana DI ATAS BATAS (batang lewat garis batas + angka + "Paling banyak S1: 13 ekor.").
+3. Tidak ada kolom "data terakhir" di tabel Titik pantau; luring lewat pita offline + baris netral per titik.
+4. `mobile-v3.figcraft` tetap palet A dan tidak diwarnai ulang; kode = sumber kebenaran (K42), `desktop-v4.figcraft` = acuan komponen.
+
+## Berkas yang berubah
+
+| Berkas | Perubahan |
+|---|---|
+| `DESIGN.md` | Do Mode panggung (pengecualian PERAGAAN 23 dan label 18/700), Do kepala (kontrol boleh, disembunyikan di panggung), Don't baru: lencana status di kepala |
+| `.impeccable/design-full.md` | Skala Mode panggung + baris `badge`, Simulasi (pengecualian panggung), Header, Do/Don't |
+| `design/tarupala-tokens-v3.figcraft` → `exports/v4/tokens.png` | Kartu `alert-red`: "di primary 1,47 (perlu garis putih)" dihapus, kini "di kartu putih 6,54 (grafis)". Kartu `alert-yellow`: "di atas putih atau primary" → "di kartu putih", "di primary 6,82" dihapus. Catatan kepala dan aturan tipografi menyebut pengecualian D07 |
+| `design/desktop-v4.figcraft` → `exports/v4/3-panggung-beranda.png` | Layar 3: chip PERAGAAN 30/700 → 23/700, padding 6/14 (163×41). `3b` tidak memuat kepala, jadi tidak diekspor ulang |
+
