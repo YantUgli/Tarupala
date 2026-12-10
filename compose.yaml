@@ -7,8 +7,7 @@ services:
     volumes: ["./infra/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
     depends_on:
       api: {condition: service_healthy}
-      # Tidak wajib: selama apps/web/Dockerfile (W01) belum ada, `just dev` menjalankan backend tanpa web.
-      web: {condition: service_started, required: false}
+      web: {condition: service_started}  # wajib lagi (K47): caddy menunggu web dan api
     restart: unless-stopped
   web:
     build: apps/web

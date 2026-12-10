@@ -1,9 +1,10 @@
-"""Load the demo cooperative's master data from SPEC_DIR/fixtures (A02).
+"""Load the demo cooperative from SPEC_DIR/fixtures: master data, history replay and records (A02 + A03).
 
     uv run python -m app.seed                                  # T = now
     uv run python -m app.seed --at 2026-12-16T08:55:00+07:00   # fixed T (tests, rehearsals)
 
-Not run automatically when the api starts; re-loading during a demo is resetDemo (A03).
+For an empty database (no demo_mode or admin session needed). Same loader as resetDemo
+(app/services/demo.py), so a fresh database is already in the demo starting state. Not run when the api starts.
 """
 
 import argparse
@@ -14,7 +15,8 @@ from datetime import datetime
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.logging_setup import setup_logging
-from app.services.seed import SeedRefused, load_master_data
+from app.services.demo import load_demo_cooperative
+from app.services.seed import SeedRefused
 from app.spec import load_demo_fixture
 from app.timeutil import utc_now
 
@@ -38,11 +40,12 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     try:
         with get_sessionmaker()() as session, session.begin():
-            master = load_master_data(session, load_demo_fixture(), now, settings)
+            data = load_demo_fixture()
+            load_demo_cooperative(session, data, now, settings)
     except SeedRefused as exc:
         logger.error("pemuatan ditolak", extra={"reason": str(exc)})
         return 2
-    print(f"OK  data induk {master.cooperative['name']} dimuat untuk T = {now.isoformat()}")
+    print(f"OK  data induk + riwayat {data['cooperative']['name']} dimuat untuk T = {now.isoformat()}")
     return 0
 
 

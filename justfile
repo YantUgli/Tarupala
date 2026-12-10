@@ -24,11 +24,9 @@ test:
     @if [ -f apps/api/pyproject.toml ]; then cd apps/api && uv run pytest -q && uv run ruff check .; else echo "apps/api belum dibuat (tiket A01)"; fi
     @if [ -f apps/web/package.json ]; then cd apps/web && pnpm lint && pnpm typecheck && pnpm test; else echo "apps/web belum dibuat (tiket W01)"; fi
 
-# Compose untuk pengembangan. Selama apps/web/Dockerfile belum ada (W01), web dilewati.
+# Compose untuk pengembangan: semua layanan (caddy, web, api, worker, db)
 dev:
-    @if [ -f apps/web/Dockerfile ]; then docker compose -f compose.yaml -f compose.dev.yaml up --build; \
-    else echo "apps/web/Dockerfile belum ada (W01): menjalankan caddy, api, worker, db saja"; \
-    docker compose -f compose.yaml -f compose.dev.yaml up --build --no-deps db api worker caddy; fi
+    docker compose -f compose.yaml -f compose.dev.yaml up --build
 
 # Compose profil demo untuk gladi/peragaan, lalu tampilkan IP laptop untuk ESP32 dan HP
 demo:
@@ -38,7 +36,8 @@ demo:
     @if command -v powershell.exe > /dev/null; then powershell.exe -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi*' -ErrorAction SilentlyContinue).IPAddress" 2>/dev/null | tr -d '\r'; \
     else hostname -I | awk '{print $1}'; fi
 
-# Muat data induk koperasi contoh ke api yang sedang menyala (A02). T bawaan = sekarang.
+# Muat koperasi contoh lengkap (data induk + riwayat + catatan) ke DB kosong pada api yang menyala. T bawaan = sekarang.
+# Setelah itu pakai reset-demo (butuh demo_mode dan sesi admin).
 # Contoh: just seed --at 2026-12-16T08:55:00+07:00
 seed *args:
     docker compose exec -T api python -m app.seed {{args}}

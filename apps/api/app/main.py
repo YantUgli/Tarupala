@@ -4,14 +4,14 @@ from fastapi import Depends, FastAPI
 
 from app.logging_setup import setup_logging
 from app.problems import install_problem_handlers
-from app.routers import auth, health, master_data
+from app.routers import auth, demo, health, ingest, master_data
 from app.routers.deps import API_PREFIX, require_access
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Tarupala API",
-        version="1.0.0",
+        version="1.0.2",
         docs_url=f"{API_PREFIX}/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",
         redoc_url=None,
@@ -22,6 +22,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(master_data.router, prefix=API_PREFIX)
+    app.include_router(ingest.router, prefix=API_PREFIX)
+    app.include_router(demo.router, prefix=API_PREFIX)
     return app
 
 
