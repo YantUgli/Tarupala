@@ -12,8 +12,10 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Selesai 10 Des | Lolos kurasi |
 | `D07-rapikan-aturan-d06.md` | design (FigCraft) | Catat keputusan D06 + kepala boleh berisi kontrol; rapikan tokens.png, chip PERAGAAN 23 | Selesai 10 Des | Lolos kurasi |
 | `W03-beranda.md` | web | Beranda HP/desktop/panggung, Beranda petugas, grafik 9 minggu, BARU, data tiruan keluar dari image | Selesai 10 Des | Lolos kurasi |
-| `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi (worktree `tarupala-api`, belum di-merge); usulan A02 menunggu Bryant |
-| A03–A06 / W04+ | api / web | A03 ingest + riwayat + `resetDemo` · A04 aturan + pesan · A05 overview/peringatan/pesan (K46) · A06 sensus, rekap, peragaan · W04 Peringatan | Berurutan | Belum ditulis |
+| `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi, di `main`; usulan A02 diterima (K47) |
+| `W04-peringatan.md` | web | Daftar + rincian peringatan (HP/desktop), perbaikan Keluar (`Content-Type`), usulan contoh `AlertDetail` Merah/gambut | Sekarang | Siap |
+| `A03-ingest-riwayat-reset.md` | api | Ingest 02 §6, titik sambung aturan, pemutaran riwayat fixture, `resetDemo`, `web` wajib di Compose | Sekarang | Siap |
+| A04–A06 / W05+ | api / web | A04 aturan + pesan · A05 overview/peringatan/pesan (K46) · A06 sensus, rekap, peragaan · W05 sensus per langkah | Berurutan | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
