@@ -26,12 +26,22 @@ class CatchSnapshot:
     sentinels: tuple[SentinelWeek, ...]  # active sentinels, ordered by code
 
 
+def running_week_average(sentinels: tuple[SentinelWeek, ...]) -> Decimal | None:
+    """04 §3c running week: total catch of the online sentinels divided by their number; None when there are none.
+
+    The one definition used by the rule (4.1), the dashboard summary and the weekly chart (A05)."""
+    counted = [s for s in sentinels if s.online]
+    if not counted:
+        return None
+    return sum((s.catch for s in counted), Decimal(0)) / len(counted)
+
+
 def evaluate_catch_level(snap: CatchSnapshot, settings: RuleSettings, now: datetime) -> list[AlertIntent]:
     """Yellow when the running-week average over online sentinels is MORE than the threshold (10.0 is not)."""
     counted = [s for s in snap.sentinels if s.online]
-    if not counted:  # denominator 0: the rule does not run
+    avg = running_week_average(snap.sentinels)
+    if avg is None:  # denominator 0: the rule does not run
         return []
-    avg = sum((s.catch for s in counted), Decimal(0)) / len(counted)
     if avg <= settings.catch_yellow_per_trap_week:
         return []
     top = max(counted, key=lambda s: s.catch)  # first by code on a tie

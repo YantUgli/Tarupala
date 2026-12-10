@@ -67,6 +67,28 @@ def current_device(session: Session, point_id: uuid.UUID, at: datetime) -> Devic
     return session.scalar(stmt)
 
 
+def point_source(
+    session: Session, point_id: uuid.UUID, settings: CooperativeSettings, now: datetime
+) -> tuple[Device | None, bool]:
+    """Current device of a point and whether it is online (04 §3b). No current device, or an inactive one,
+    counts as offline (A04 proposal §3); the dashboard (A05) uses the same function as the rules."""
+    device = current_device(session, point_id, now)
+    if device is None or not device.is_active:
+        return device, False
+    offline = device_status.is_offline(
+        is_active=device.is_active,
+        last_seen_at=device.last_seen_at,
+        created_at=device.created_at,
+        interval_s=device_status.effective_interval_s(
+            device.report_interval_s, settings.demo_mode, settings.report_interval_s
+        ),
+        offline_factor=float(settings.device_offline_factor),
+        offline_min_s=settings.device_offline_min_s,
+        now=now,
+    )
+    return device, not offline
+
+
 def catch_snapshot(session: Session, cooperative_id: uuid.UUID, now: datetime) -> CatchSnapshot:
     """Running-week catch per active sentinel (04 §3c) with the online/simulated state of its device.
 
@@ -103,20 +125,7 @@ def catch_snapshot(session: Session, cooperative_id: uuid.UUID, now: datetime) -
     )
     sentinels = []
     for point, block_code, catch, had_simulated in session.execute(stmt).all():
-        device = current_device(session, point.id, now)
-        online = device is not None and not device_status.is_offline(
-            is_active=device.is_active,
-            last_seen_at=device.last_seen_at,
-            created_at=device.created_at,
-            interval_s=device_status.effective_interval_s(
-                device.report_interval_s, settings.demo_mode, settings.report_interval_s
-            ),
-            offline_factor=float(settings.device_offline_factor),
-            offline_min_s=settings.device_offline_min_s,
-            now=now,
-        )
-        if device is not None and not device.is_active:
-            online = False
+        device, online = point_source(session, point.id, settings, now)
         sentinels.append(
             SentinelWeek(
                 code=point.code,
