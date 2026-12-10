@@ -143,3 +143,18 @@ export function fmtDateTime(isoUtc: string, timeZone: string = DEFAULT_TZ): stri
 export function localDate(isoUtc: string, timeZone: string = DEFAULT_TZ): string {
   return zonedParts(isoUtc, timeZone).date;
 }
+
+export const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+/** "2026-12-16T02:12:31Z" → "Rabu, 16 Des 2026, 09.12 WIB" (alert opened, D04 L-A2). */
+export function fmtWeekdayDateTime(isoUtc: string, timeZone: string = DEFAULT_TZ): string {
+  const { date } = zonedParts(isoUtc, timeZone);
+  const { y, m, day } = parseDate(date);
+  const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()];
+  return `${weekday}, ${fmtDateTime(isoUtc, timeZone)}`;
+}
+
+/** The value as the system stored it, comma decimal, no rounding: 10.25 → "10,25" (D02 "angka asli"). */
+export function fmtRaw(x: number): string {
+  return String(x).replace(".", ",");
+}

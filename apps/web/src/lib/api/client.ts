@@ -33,7 +33,21 @@ const sessionGuard: Middleware = {
     if (response.status === 401 && !path.endsWith("/auth/login") && !path.endsWith("/auth/me")) onUnauthorized?.();
   },
 };
-api.use(sessionGuard);
+/**
+ * CSRF rule (01 §7, K47): every POST/PUT/PATCH/DELETE must carry `Content-Type:
+ * application/json`, even without a body, or the API answers 422. openapi-fetch only sets it
+ * when there is a body, so bodiless calls such as POST /auth/logout get it here.
+ */
+export const jsonContentType: Middleware = {
+  onRequest({ request }) {
+    if (request.method !== "GET" && request.method !== "HEAD" && !request.headers.has("Content-Type")) {
+      request.headers.set("Content-Type", "application/json");
+    }
+    return request;
+  },
+};
+
+api.use(jsonContentType, sessionGuard);
 
 /** An API answer that is not 2xx. `status` 0 = no answer at all (network down). */
 export class ApiError extends Error {

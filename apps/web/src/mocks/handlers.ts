@@ -7,6 +7,9 @@ type Role = components["schemas"]["Role"];
 type Overview = components["schemas"]["Overview"];
 type AlertDetail = components["schemas"]["AlertDetail"];
 type CatchWeeklySeries = components["schemas"]["CatchWeeklySeries"];
+type AlertSummary = components["schemas"]["AlertSummary"];
+type AlertStatus = components["schemas"]["AlertStatus"];
+type AlertList = components["schemas"]["AlertList"];
 
 /**
  * One handler per contract operation that has an example, serving that example verbatim.
@@ -39,6 +42,8 @@ export const contract = generated as {
   }>;
   /** 9 weeks built from fixtures history.catch_weekly + OverviewDemo (gen-mocks.ts). */
   catchWeeklySeries: CatchWeeklySeries;
+  /** listAlerts data (gen-mocks.ts): open = OverviewDemo.open_alerts.items, resolved = fixture alerts. */
+  alertLists: { open: AlertSummary[]; resolved: AlertSummary[] };
 };
 
 /** "/cooperatives/{cooperative_id}" → "*\/api/v1/cooperatives/:cooperative_id" (any origin). */
@@ -83,11 +88,26 @@ export const mockSession = {
   },
 };
 
-function problem(status: 401 | 403, code: string, detail: string) {
+const PROBLEM_TITLE = { 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 422: "Unprocessable Content" } as const;
+
+function problem(status: keyof typeof PROBLEM_TITLE, code: string, detail: string, extra?: Record<string, unknown>) {
   return HttpResponse.json(
-    { type: "about:blank", title: status === 401 ? "Unauthorized" : "Forbidden", status, code, detail },
+    { type: "about:blank", title: PROBLEM_TITLE[status], status, code, detail, ...extra },
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
+}
+
+/**
+ * Same CSRF rule as the API (01 §7, K47): POST/PUT/PATCH/DELETE without
+ * `Content-Type: application/json` (even without a body) → 422 validation_error.
+ */
+export function csrf(request: Request) {
+  if (request.method === "GET" || request.method === "HEAD") return null;
+  const type = request.headers.get("Content-Type") ?? "";
+  if (type.split(";")[0].trim().toLowerCase() === "application/json") return null;
+  return problem(422, "validation_error", "Ada isian yang tidak sah.", {
+    errors: [{ field: "Content-Type", message: "Permintaan wajib memakai Content-Type: application/json." }],
+  });
 }
 
 /** Same rule as the API: x-roles of the operation (K33). Returns a response when refused. */
@@ -115,6 +135,35 @@ const getMe = op("getMe");
 const getOverview = op("getOverview");
 const getAlert = op("getAlert");
 const getCatchWeeklySeries = op("getCatchWeeklySeries");
+const listAlerts = op("listAlerts");
+
+/**
+ * listAlerts like the API: filter by status/level/type, newest opened_at first, pages of
+ * `limit` (default 50) older than `before`; next_before = opened_at of the page's last item.
+ */
+export function alertPage(url: URL): AlertList {
+  const q = url.searchParams;
+  const statuses = q.getAll("status") as AlertStatus[];
+  const levels = q.getAll("level");
+  const types = q.getAll("type");
+  const limit = Math.min(Math.max(Number(q.get("limit") ?? 50) || 50, 1), 100);
+  const before = q.get("before");
+  const all = [...contract.alertLists.open, ...contract.alertLists.resolved]
+    .filter((a) => !statuses.length || statuses.includes(a.status))
+    .filter((a) => !levels.length || levels.includes(a.level))
+    .filter((a) => !types.length || types.includes(a.type))
+    .filter((a) => !before || Date.parse(a.opened_at) < Date.parse(before))
+    .sort((a, b) => Date.parse(b.opened_at) - Date.parse(a.opened_at));
+  const items = all.slice(0, limit);
+  return { items, next_before: all.length > limit ? items[items.length - 1].opened_at : null };
+}
+
+/** The alerts the contract has an AlertDetail example for (others answer 404, W04 langkah 2). */
+const alertDetails: Record<string, AlertDetail> = Object.fromEntries(
+  Object.values(contract.examples)
+    .filter((v): v is AlertDetail => typeof v === "object" && v !== null && "notifications" in v && "evidence" in v)
+    .map((d) => [d.id, d]),
+);
 
 /** The last `weeks` weeks (contract default 12) of the fixture series, like the API. */
 export function catchWeeklySeries(weeks: number): CatchWeeklySeries {
@@ -126,14 +175,16 @@ export function catchWeeklySeries(weeks: number): CatchWeeklySeries {
 
 const authHandlers = [
   http.post(toMswPath(login.path), async ({ request }) => {
+    const unsafe = csrf(request);
+    if (unsafe) return unsafe;
     const body = (await request.json().catch(() => null)) as { phone_e164?: string; password?: string } | null;
     const account = contract.demoAccounts.find((a) => a.phone_e164 === body?.phone_e164 && a.password === body?.password);
     if (!account) return problem(401, "invalid_credentials", "Nomor HP atau kata sandi salah.");
     mockSession.set(account.role);
     return HttpResponse.json(demoMe[account.role]);
   }),
-  http.post(toMswPath(logout.path), () => {
-    const refused = guard(logout.roles);
+  http.post(toMswPath(logout.path), ({ request }) => {
+    const refused = csrf(request) ?? guard(logout.roles);
     if (refused) return refused;
     mockSession.set(null);
     return new HttpResponse(null, { status: 204 });
@@ -146,10 +197,13 @@ const authHandlers = [
     const body = getOverview.body as Overview;
     return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, latest_notifications: [] } : body);
   }),
-  http.get(toMswPath(getAlert.path), () => {
+  http.get(toMswPath(listAlerts.path), ({ request }) => guard(listAlerts.roles) ?? HttpResponse.json(alertPage(new URL(request.url)))),
+  // Only alerts with a contract AlertDetail example; no detail is made up for the others.
+  http.get(toMswPath(getAlert.path), ({ params }) => {
     const refused = guard(getAlert.roles);
     if (refused) return refused;
-    const body = getAlert.body as AlertDetail;
+    const body = alertDetails[String(params.alert_id)];
+    if (!body) return problem(404, "not_found", "Peringatan tidak ditemukan.");
     return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, notifications: [] } : body);
   }),
   http.get(toMswPath(getCatchWeeklySeries.path), ({ request }) => {
@@ -161,8 +215,9 @@ const authHandlers = [
 ];
 
 const exampleHandlers = contract.operations.map((o) =>
-  http[o.method](toMswPath(o.path), () => {
-    const refused = guard(o.roles);
+  http[o.method](toMswPath(o.path), ({ request }) => {
+    const exempt = o.path.startsWith("/ingest") || o.path.startsWith("/webhooks");
+    const refused = (exempt ? null : csrf(request)) ?? guard(o.roles);
     if (refused) return refused;
     return o.body === null
       ? new HttpResponse(null, { status: o.status })

@@ -2227,5 +2227,63 @@
         ]
       }
     ]
+  },
+  "alertLists": {
+    "open": [
+      {
+        "id": "a0000000-0000-4000-8000-000000000002",
+        "type": "census_red",
+        "level": "red",
+        "status": "open",
+        "title": "Sensus blok B3: 6,0 pokok terserang/ha (ambang 5)",
+        "block_code": "B3",
+        "monitoring_point_code": null,
+        "opened_at": "2026-12-16T02:14:02Z",
+        "last_triggered_at": "2026-12-16T02:14:02Z",
+        "trigger_count": 1,
+        "involves_simulated": false
+      },
+      {
+        "id": "a0000000-0000-4000-8000-000000000003",
+        "type": "peat_water_low",
+        "level": "yellow",
+        "status": "open",
+        "title": "Muka air G1 37 cm di bawah permukaan, mendekati batas 40 cm",
+        "block_code": "B3",
+        "monitoring_point_code": "G1",
+        "opened_at": "2026-12-16T02:20:10Z",
+        "last_triggered_at": "2026-12-16T02:20:10Z",
+        "trigger_count": 1,
+        "involves_simulated": false
+      },
+      {
+        "id": "a0000000-0000-4000-8000-000000000001",
+        "type": "catch_yellow",
+        "level": "yellow",
+        "status": "open",
+        "title": "Rata-rata tangkapan 10,3 ekor/perangkap; tertinggi S1 blok B3 (13)",
+        "block_code": null,
+        "monitoring_point_code": null,
+        "opened_at": "2026-12-16T02:12:31Z",
+        "last_triggered_at": "2026-12-16T02:12:31Z",
+        "trigger_count": 1,
+        "involves_simulated": true
+      }
+    ],
+    "resolved": [
+      {
+        "id": "a0000000-0000-4000-8000-0000000000f1",
+        "type": "catch_yellow",
+        "level": "yellow",
+        "status": "resolved",
+        "title": "Rata-rata tangkapan 12,5 ekor/perangkap; tertinggi S1 blok B3 (17)",
+        "block_code": null,
+        "monitoring_point_code": null,
+        "opened_at": "2026-12-09T02:00:00Z",
+        "last_triggered_at": "2026-12-09T02:00:00Z",
+        "trigger_count": 1,
+        "involves_simulated": true
+      }
+    ]
   }
 }

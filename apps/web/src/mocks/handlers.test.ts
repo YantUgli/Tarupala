@@ -87,3 +87,60 @@ describe("mock session follows x-roles", () => {
     expect(alert.data?.notifications).toEqual([]);
   });
 });
+
+describe("CSRF rule (01 §7, K47)", () => {
+  it("MSW refuses a POST without Content-Type with 422 validation_error, like the API", async () => {
+    mockSession.set("manager");
+    const raw = await fetch(new URL("/api/v1/auth/logout", window.location.origin), { method: "POST", credentials: "include" });
+    expect(raw.status).toBe(422);
+    const body = (await raw.json()) as { code: string; errors: { field: string }[] };
+    expect(body.code).toBe("validation_error");
+    expect(body.errors[0].field).toBe("Content-Type");
+    expect(mockSession.get()).toBe("manager");
+  });
+
+  it("the API client adds Content-Type: application/json to bodiless non-GET calls", async () => {
+    mockSession.set("manager");
+    expect((await api.POST("/auth/logout")).response.status).toBe(204);
+    expect(mockSession.get()).toBeNull();
+  });
+});
+
+describe("listAlerts / getAlert mocks (W04 langkah 1–2)", () => {
+  it("Terbuka = OverviewDemo.open_alerts.items; Selesai = the resolved fixture alert", async () => {
+    mockSession.set("manager");
+    const open = await api.GET("/cooperatives/{cooperative_id}/alerts", {
+      params: { path: { cooperative_id: coop }, query: { status: ["open", "acknowledged"] } },
+    });
+    const overview = contract.examples.OverviewDemo as { open_alerts: { items: { id: string }[] } };
+    expect(open.data?.items.map((a) => a.id).sort()).toEqual(overview.open_alerts.items.map((a) => a.id).sort());
+    const done = await api.GET("/cooperatives/{cooperative_id}/alerts", {
+      params: { path: { cooperative_id: coop }, query: { status: ["resolved"] } },
+    });
+    expect(done.data?.items.map((a) => a.id)).toEqual(["a0000000-0000-4000-8000-0000000000f1"]);
+  });
+
+  it("pages with limit + before", async () => {
+    mockSession.set("manager");
+    const get = (before?: string) =>
+      api.GET("/cooperatives/{cooperative_id}/alerts", {
+        params: { path: { cooperative_id: coop }, query: { status: ["open"], limit: 2, before } },
+      });
+    const p1 = (await get()).data!;
+    expect(p1.items).toHaveLength(2);
+    expect(p1.next_before).toBe(p1.items[1].opened_at);
+    const p2 = (await get(p1.next_before!)).data!;
+    expect(p2.items).toHaveLength(1);
+    expect(p2.next_before).toBeNull();
+  });
+
+  it("getAlert: the contract example for a…0001, 404 not_found for alerts without one", async () => {
+    mockSession.set("manager");
+    const get = (alert_id: string) =>
+      api.GET("/cooperatives/{cooperative_id}/alerts/{alert_id}", { params: { path: { cooperative_id: coop, alert_id } } });
+    expect((await get(alertId)).data?.id).toBe(alertId);
+    const missing = await get("a0000000-0000-4000-8000-000000000002");
+    expect(missing.response.status).toBe(404);
+    expect((missing.error as { code: string }).code).toBe("not_found");
+  });
+});

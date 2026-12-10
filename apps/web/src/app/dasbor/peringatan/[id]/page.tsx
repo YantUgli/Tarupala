@@ -1,6 +1,11 @@
-import { NotYet } from "@/components/states/not-yet";
+"use client";
 
-/** L-A2 Rincian peringatan (W03+). Field officers never see message text (K46). */
+import { AlertsScreen } from "@/components/alerts/alerts-screen";
+
+/**
+ * L-A2 Rincian peringatan (phone: detail only; desktop: the list with this alert open).
+ * The id is read from the path. Field officers never see message text (K46).
+ */
 export default function AlertDetailPage() {
-  return <NotYet title="Rincian peringatan" />;
+  return <AlertsScreen />;
 }

@@ -1,6 +1,8 @@
-import { NotYet } from "@/components/states/not-yet";
+"use client";
 
-/** L-A1 Daftar peringatan (W03+). */
+import { AlertsScreen } from "@/components/alerts/alerts-screen";
+
+/** L-A1 Daftar peringatan (desktop: daftar–rincian with the first alert open). */
 export default function AlertsPage() {
-  return <NotYet title="Peringatan" />;
+  return <AlertsScreen />;
 }

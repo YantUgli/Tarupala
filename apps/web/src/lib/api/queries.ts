@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { useOptionalSession } from "@/lib/session/context";
-import type { Overview } from "./client";
+import type { Overview, Schemas } from "./client";
 import { api, unwrap } from "./client";
 
 /** Dashboard polling interval (K34). getOverview is the ONLY polled query (K43). */
@@ -99,4 +100,105 @@ export function useSettings(cooperativeId: string | undefined, enabled: boolean)
     staleTime: Infinity,
     retry: false,
   });
+}
+
+/**
+ * Calls `onChange` when `signature` changes after the first value (not on mount, not while
+ * it is still undefined). Used to reload a screen when the part of the polled overview it
+ * shows changes (K43), instead of polling that screen.
+ */
+function useOnChange(signature: string | undefined, onChange: () => void) {
+  const last = useRef(signature);
+  const callback = useRef(onChange);
+  useEffect(() => {
+    callback.current = onChange;
+  });
+  useEffect(() => {
+    if (signature === undefined) return;
+    if (last.current !== undefined && last.current !== signature) callback.current();
+    last.current = signature;
+  }, [signature]);
+}
+
+type AlertSummary = Schemas["AlertSummary"];
+
+/** What of an open alert, as the overview shows it, should make its screens reload. */
+function alertSignature(a: AlertSummary): string {
+  return `${a.id}:${a.level}:${a.status}:${a.last_triggered_at}`;
+}
+
+/** "Terbuka" = open + acknowledged, "Selesai" = resolved (D04 L-A1). */
+export type AlertTab = "open" | "resolved";
+export const ALERT_TAB_STATUSES: Record<AlertTab, Schemas["AlertStatus"][]> = {
+  open: ["open", "acknowledged"],
+  resolved: ["resolved"],
+};
+/** Page size of the alert list (contract default 50; the demo has a handful). */
+export const ALERTS_PAGE_SIZE = 20;
+
+/**
+ * listAlerts for one tab and level filter, page by page (`before` = next_before). Loaded once,
+ * never polled (K34): it reloads all loaded pages when overview.open_alerts changes (an alert
+ * appears, goes, changes level or is triggered again).
+ */
+export function useAlertList(cooperativeId: string | undefined, tab: AlertTab, level: Schemas["AlertLevel"] | null) {
+  const overview = useOverview(cooperativeId);
+  const query = useInfiniteQuery({
+    queryKey: ["alerts", cooperativeId, tab, level],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/alerts", {
+          params: {
+            path: { cooperative_id: cooperativeId! },
+            query: {
+              status: ALERT_TAB_STATUSES[tab],
+              level: level ? [level] : undefined,
+              limit: ALERTS_PAGE_SIZE,
+              before: pageParam ?? undefined,
+            },
+          },
+        }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_before,
+    enabled: Boolean(cooperativeId),
+    staleTime: Infinity,
+  });
+  const signature = overview.data?.open_alerts.items.map(alertSignature).sort().join("|");
+  const { refetch } = query;
+  useOnChange(signature, () => void refetch());
+  return query;
+}
+
+/** K46: a field officer never gets message text, even if the API sent some. */
+function detailWithoutMessages(a: Schemas["AlertDetail"]): Schemas["AlertDetail"] {
+  return a.notifications.length ? { ...a, notifications: [] } : a;
+}
+
+/**
+ * getAlert, loaded once (K34). Reloads when this alert changes in overview.open_alerts (level,
+ * status, last_triggered_at) or leaves it (resolved), e.g. peat Kuning → Merah at demo step 5.
+ */
+export function useAlert(cooperativeId: string | undefined, alertId: string | undefined) {
+  const role = useOptionalSession()?.me.user.role;
+  const overview = useOverview(cooperativeId);
+  const query = useQuery({
+    queryKey: ["alert", cooperativeId, alertId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/alerts/{alert_id}", {
+          params: { path: { cooperative_id: cooperativeId!, alert_id: alertId! } },
+        }),
+      ),
+    enabled: Boolean(cooperativeId && alertId),
+    select: role === "field_officer" ? detailWithoutMessages : undefined,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const items = overview.data?.open_alerts.items;
+  const inOverview = items?.find((a) => a.id === alertId);
+  const signature = items ? (inOverview ? alertSignature(inOverview) : "absent") : undefined;
+  const { refetch } = query;
+  useOnChange(signature, () => void refetch());
+  return query;
 }

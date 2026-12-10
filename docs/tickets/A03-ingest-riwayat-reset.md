@@ -19,14 +19,14 @@ Data perangkat bisa masuk dan tersimpan benar, dan satu tombol "Reset peragaan" 
 7. **Tes** (pytest, DB nyata):
    - ingest: kunci salah/tidak ada, perangkat lain, nonaktif, skema salah, ganda, titik awal per pemetaan, `counter_reset`, `seq` mundur, item tanpa pemetaan, `time_ok: false`; respons divalidasi terhadap kontrak;
    - **reset untuk enam saat reset di `fixtures/README.md` §8**: isi `readings` (per titik, per minggu/hari), `alerts`, `actions`, `census_surveys`, `notifications` sama dengan keluaran `fixtures_resolver.py` untuk T yang sama; keadaan `fixtures/README.md` §6 terpenuhi (S1 0, S2 9, S3 10, S4 9 minggu ini; hujan hari ini 0; G1 29,5 cm);
-   - **S1 tepat butuh 13 kiriman +1** dari `TRP-D01` setelah reset pada 16 Des 2026 08.55 WIB untuk rata-rata 10,25 (dihitung dari `readings`; peringatannya A04);
+   - **S1 tepat butuh 13 kiriman +1** (sesudah kiriman titik awal) dari `TRP-D01` setelah reset pada 16 Des 2026 08.55 WIB untuk rata-rata 10,25 (dihitung dari `readings`; peringatannya A04);
    - reset dua kali berturut-turut → hasil sama; sesi presenter tetap berlaku setelah reset; 403 untuk peran lain dan bila `demo_mode` mati; tidak jalan di `APP_ENV=prod`.
 
 ## Definition of done
 
 - [ ] `cd apps/api && uv run pytest -q && uv run ruff check . && uv run ruff format --check .` lolos.
 - [ ] `just check-spec` lolos.
-- [ ] `just dev` → `just reset-demo` → 13× `curl POST /api/v1/ingest` dengan kunci `trp-demo-key-d01` (seq naik, total kumulatif 1…13) lewat Caddy → kueri SQL menunjukkan S1 minggu ini 13 dan rata-rata 10,25 (tempel perintah + keluaran ringkas). Kiriman ke-14 dengan `seq` sama → `duplicate: true`.
+- [ ] `just dev` → `just reset-demo` → 1 kiriman titik awal (total 0, K29) lalu 13× `curl POST /api/v1/ingest` dengan kunci `trp-demo-key-d01` (seq naik, total kumulatif 1…13) lewat Caddy → kueri SQL menunjukkan S1 minggu ini 13 dan rata-rata 10,25 (tempel perintah + keluaran ringkas). Kiriman ke-14 dengan `seq` sama → `duplicate: true`.
 - [ ] `docker compose build api` sukses, lalu `docker image prune -f`.
 - [ ] `git status --short` hanya `apps/api/`, `compose*.yaml`, `justfile` (+ usulan di `docs/proposals/` bila ada).
 
