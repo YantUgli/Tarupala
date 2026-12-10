@@ -15,7 +15,9 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi, di `main`; usulan A02 diterima (K47) |
 | `W04-peringatan.md` | web | Daftar + rincian peringatan (HP/desktop), perbaikan Keluar (`Content-Type`), usulan contoh `AlertDetail` Merah/gambut | Selesai 10 Des | Lolos kurasi; usulan contoh diterima (K48) |
 | `A03-ingest-riwayat-reset.md` | api | Ingest 02 §6, titik sambung aturan, pemutaran riwayat fixture, `resetDemo`, `web` wajib di Compose | Selesai 10 Des | Lolos kurasi, di `main`; usulan A03 diterima (K48) |
-| A04–A06 / W05+ | api / web | A04 aturan + pesan · A05 overview/peringatan/pesan (K46) · A06 sensus, rekap, peragaan · W05 sensus per langkah | Berurutan | Belum ditulis |
+| `A04-aturan-dan-pesan.md` | api | Aturan P0 4.1/4.3/4.4, lapisan penerap, antrean pesan + worker + pengirim pratinjau | Sekarang | Siap |
+| `W05-sensus-per-langkah.md` | web | Langkah 0 kontrak 1.0.3 (tes K48), sensus 4 langkah + Terkirim/Belum terkirim | Sekarang | Siap |
+| A05–A06 / simulator / W06+ | api / web | A05 overview/peringatan/pesan (K46) · A06 sensus HTTP, rekap, input tiruan, pindah sumber · simulator S2–S4 · W06 Rekap + panel peragaan | Berurutan | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
