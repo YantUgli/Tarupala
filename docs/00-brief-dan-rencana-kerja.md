@@ -1,6 +1,6 @@
 # Brief dan Rencana Kerja Implementasi Tarupala
 
-**Diperbarui:** 9 Desember 2026 (malam, K39–K42) · **Pemilik:** Bryant
+**Diperbarui:** 10 Desember 2026 (K43–K46) · **Pemilik:** Bryant
 **Kedudukan dokumen:** melanjutkan "Paket Konteks Tarupala - Implementasi". Dokumen ini menjawab butir "Isi dulu" di Bagian 0 serta butir terbuka no. 1–2 di Bagian 12 paket tersebut, dan mencatat semua keputusan tahap implementasi. Spesifikasi teknis ada di dokumen terpisah dalam folder `docs/` repo (di Project: `implementasi/`).
 
 ---
@@ -35,7 +35,7 @@
 | Penerimaan data | Endpoint dengan format yang sama dengan payload penerima LoRa | Validasi skema, anti-dobel `(device_id, seq)`, kunci API per perangkat |
 | Mesin aturan | Kuning, Merah, akumulasi hujan, ambang muka air 0,4 m | Kalender masa rawan dari tanggal tumbang per blok, pengingat feromon dan sensus, ambang bisa diatur per koperasi |
 | Data | Satu koperasi + data contoh berlabel | Model data lengkap (lihat `03-model-data.md`) |
-| Dasbor pengurus | Status per sentinel, peringatan, grafik tangkapan | Login berperan (pengurus, petugas, admin Tarupala), catatan tindak lanjut per peringatan |
+| Dasbor pengurus | Status per sentinel, peringatan, grafik tangkapan; masuk dengan nomor HP + kata sandi dan navigasi per peran (K45) | Kelola pengguna dan penerima pesan, catatan tindak lanjut per peringatan, Mode panggung (K43) |
 | Aplikasi sensus | Formulir web yang bisa dibuka di HP | PWA dengan antrean isian luring versi ringan (simpan di HP, kirim otomatis saat ada sinyal; tanpa penanganan konflik) |
 | WhatsApp | Pratinjau pesan di layar | Pengirim yang bisa diganti: pratinjau ↔ WhatsApp Cloud API (nomor uji). Webhook status baca: opsional |
 | Rekap ISPO | Halaman rekap yang bisa dicetak | PDF berkop otomatis tiap bulan |
@@ -102,6 +102,10 @@ Biaya barang Rp218.148 (+ resistor pembagi tegangan, milik sendiri atau ±Rp1.00
 | K40 | 9 Des | Aturan "hanya diubah lewat Bryant" diperluas dari `docs/` dan `contracts/` ke **`fixtures/` dan `whatsapp/`**. `just check-spec` gagal bila teks template (`whatsapp/templates/*.json`) berubah |
 | K41 | 9 Des | `contracts/device-payload.schema.json` dibuat sebagai berkas, isinya sama persis dengan 02 Bagian 9; `check_contract.py` memeriksa kesamaannya |
 | K42 | 9 Des | **O1 diputuskan: FigCraft** sebagai alat desain, dipakai agent lewat MCP (`figcraft-cli mcp`, mode jendela dengan cadangan headless, dibatasi ke folder `design/`). Sumber kebenaran tampilan tetap kode; FigCraft hanya untuk usulan token dan 2–3 layar kunci, tidak di jalur kritis. Repo + alat disiapkan lewat skrip setup WSL |
+| K43 | 10 Des | **Tampilan responsif (D04).** Isi dan fungsi sama di semua ukuran; layar lebar (≥1024 px) menyusun ulang dan menampilkan langsung apa yang di HP dilipat (panel pendukung, daftar–rincian, tabel). Proyektor = **Mode panggung** yang dinyalakan manual (huruf ≥18 px, judul/angka/lencana ≥30 px), **P1** kecuali cukup berupa kelas CSS. Panel "Pesan terakhir" tampil langsung di Beranda desktop dan panggung (melengkapi K28). Hanya `overview` yang di-polling (K34); rincian dan grafik dimuat ulang saat `overview` berubah |
+| K44 | 10 Des | **Palet B brandsheet** (Des 2026) menggantikan palet A: hijau daun `#1F4D3A`, hijau pucuk `#8DBF5A` (hanya di atas hijau tua, logo, motif), cokelat tanah `#7A5A3A`, krem `#F3EDE2` (latar), kartu putih. Status tetap `#FFD54A`/`#B3261E`. Sementara: hijau grafik `#3E7A57`, biru Hujan `#2F6FA8`, judul 700 / angka besar 800; diuji di proyektor saat gladi teknis 1 |
+| K45 | 10 Des | **Login P0 sederhana** (nomor HP + kata sandi, sesi K30), karena navigasi per peran (D03b) butuh `getMe.role`. Kelola pengguna dan penerima tetap P1. Peragaan: laptop proyektor = akun pengurus + Mode panggung; HP presenter = akun admin (panel peragaan) dan pengisi sensus |
+| K46 | 10 Des | **Petugas tidak melihat teks pesan.** Untuk `field_officer`, `Overview.latest_notifications` dan `AlertDetail.notifications` dikembalikan sebagai larik kosong. "Terakhir diisi X hari lalu" di Beranda petugas tidak ada di P0; di P1 dihitung dari `listCensusSurveys` (tanpa field baru di `Block`) |
 
 ---
 

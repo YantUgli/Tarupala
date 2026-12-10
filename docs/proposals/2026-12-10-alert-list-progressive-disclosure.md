@@ -4,6 +4,7 @@
 - **Asal:** desain D03 (revisi mobile-first), disetujui arahnya oleh Bryant
 - **Berkas yang diubah bila disetujui:** `docs/04-aturan-peringatan.md` §8a, butir "Daftar peringatan"
 - **Kontrak:** tidak berubah
+- **Diterapkan:** 10 Des 2026 (Fase 2)
 
 ## Apa
 

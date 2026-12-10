@@ -43,6 +43,8 @@
 
 ## 5. Warna dan huruf
 
+> **Berlaku sejak 10 Des 2026 (K44):** warna mengikuti brandsheet Desember 2026 (palet B). Kolom "Terukur dari logo" dan "Usulan awal brief" hanya catatan sejarah; jangan dipakai sebagai token.
+
 | Peran | Usulan awal brief | Terukur dari logo | Catatan |
 |---|---|---|---|
 | Utama (hijau tua daun sawit) | `#1F4D3A` | ±`#084125` | Perlu diselaraskan |

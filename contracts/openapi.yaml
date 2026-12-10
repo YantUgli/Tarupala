@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tarupala API
-  version: 1.0.0
+  version: 1.0.1
   description: |
     Kontrak API Tarupala (K31: kontrak ditulis lebih dulu dan menjadi patokan utama).
     Agent 1 menyesuaikan FastAPI ke kontrak ini; tes kontrak mengecek setiap respons terhadapnya.
@@ -250,6 +250,7 @@ paths:
         Kartu tiap titik pantau, rata-rata tangkapan minggu berjalan (04 Bagian 3c), jumlah dan
         daftar peringatan terbuka (paling banyak 10, urut level lalu waktu), dan 5 pratinjau
         pesan terakhir. Mendukung ETag/If-None-Match (P1) agar polling hemat.
+        Untuk `field_officer`, `latest_notifications` selalu larik kosong (K46).
       x-priority: P0
       x-roles: [tarupala_admin, manager, ics_officer, field_officer]
       responses:
@@ -445,6 +446,8 @@ paths:
       tags: [alerts]
       operationId: getAlert
       summary: Rincian peringatan beserta tindakan dan pesan terkait
+      description: |
+        Untuk `field_officer`, `notifications` selalu larik kosong (K46).
       x-priority: P0
       x-roles: [tarupala_admin, manager, ics_officer, field_officer]
       responses:

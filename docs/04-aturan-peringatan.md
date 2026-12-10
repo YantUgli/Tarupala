@@ -342,7 +342,9 @@ class AlertIntent:
 
 - **Kartu sentinel:** tangkapan minggu berjalan, penanda netral bila `above_threshold`, label "simulasi" bila perangkatnya simulasi, serta status offline.
 - **Kartu titik gambut:** kedalaman terkini dan zonanya, selalu tampil.
-- **Daftar peringatan:** Kuning dan Merah memakai warna status, sedangkan pemberitahuan memakai gaya netral. Setiap peringatan menampilkan angka saat dibuat (`evidence`), angka terakhir (`latest_evidence`), jumlah pemicu, dan tombol tutup dengan kolom catatan.
+- **Daftar peringatan:** Kuning dan Merah memakai warna status, sedangkan pemberitahuan memakai gaya netral. Setiap kartu di daftar menampilkan tingkat, judul pendek, satu kalimat tindakan (tempat yang dicek: blok, titik, atau `top_point`), dan label "simulasi" bila `involves_simulated`.
+- **Rincian peringatan:** menampilkan tindakan di paling atas, lalu satu angka utama dengan batasnya. Angka saat dibuat (`evidence`), angka terakhir (`latest_evidence`), jumlah pemicu (`trigger_count`), dan teks pesan WhatsApp tetap ada di layar ini, boleh dalam baris yang bisa dibuka. Tombol tutup dengan catatan (pilihan cepat + kolom teks bebas) ada di layar rincian, hanya untuk peran yang boleh menutup (K33).
+- **Pratinjau pesan:** di desktop dan Mode panggung, Beranda menampilkan panel "Pesan terakhir" (1–3 pesan dari `overview.latest_notifications`) tanpa ketukan; di HP pesan ada di layar Pesan dan di lipatan rincian peringatan (K28, K43). Petugas tidak melihat teks pesan (K46).
 - **Kuning tingkat koperasi** menyebut `top_point` sebagai tempat cek pertama.
 
 ### 8b. Peta ke skenario peragaan (Paket Bagian 10)

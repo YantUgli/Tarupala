@@ -38,7 +38,7 @@ Ferotrap menangkap kumbang. Tarupala memastikan pemantauannya benar-benar berjal
 - Peringatan (`yellow`, `red`) harus ditutup orang dengan catatan; pemberitahuan (`info`) selesai sendiri.
 - Sensus memicu Merah, tangkapan memicu Kuning. Hujan dicatat tanpa memicu peringatan (kecuali `wet_week`, nonaktif).
 - Zona gambut (`safe`, `near_limit`, `over_limit`) adalah status bacaan, bukan peringatan.
-- Kontrak API terkunci di `contracts/openapi.yaml` (v1.0.0); contoh `OverviewDemo`, `CensusSurveyDemo`, `AlertDetailCatchYellow`, `MonthlyReportDemo` adalah data tampilan resmi.
+- Kontrak API terkunci di `contracts/openapi.yaml` (v1.0.1); contoh `OverviewDemo`, `CensusSurveyDemo`, `AlertDetailCatchYellow`, `MonthlyReportDemo` adalah data tampilan resmi.
 - Waktu disimpan UTC, ditampilkan di zona koperasi (Asia/Jakarta, WIB).
 - Nama di kode dan API berbahasa Inggris; semua teks tampilan berbahasa Indonesia.
 - Sumber kebenaran tampilan adalah kode (`apps/web`, Tailwind + shadcn); desain FigCraft adalah eksplorasi dan usulan token.
