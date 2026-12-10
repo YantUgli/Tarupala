@@ -9,10 +9,16 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `W01-kerangka-web.md` | web | Kerangka Next.js, tipe dari kontrak, MSW dari contoh kontrak | Selesai 10 Des | Lolos kurasi |
 | `D05-token-palet-b.md` | design (FigCraft) | Token palet B (K44) + bersihkan aturan lama | — | Selesai 10 Des |
 | `D06-desktop-dan-panggung.md` | design (FigCraft) | 3 layar: Beranda desktop, Peringatan desktop, Beranda Mode panggung | Selesai 10 Des | Menunggu jawaban Bryant (5 pertanyaan di NOTES D06) |
-| `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Sekarang | Siap |
+| `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Selesai 10 Des | Lolos kurasi |
 | A02+ / W03+ | api / web | Dipecah dari 01–05 per alur P0 (ingest → aturan → dasbor → sensus → rekap) | Setelah A01/W01 | Belum ditulis (00 butir 17) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
+
+**Catatan untuk penulisan W03+ (dari kurasi W02):**
+- Rute tambahan dari W02: `/sensus` = Beranda petugas, formulir di `/sensus/isi`; `/dasbor/{pesan,pengaturan,sensus,blok,kesehatan,lainnya}`. Peta peran ada di `apps/web/src/lib/nav.ts`.
+- Image produksi ikut membawa `contract-examples.gen.json` (termasuk kata sandi peragaan) sebagai chunk statis karena `import()` di `/masuk` tidak dibuang saat build. Perbaiki: impor data tiruan hanya di cabang yang dibuang bundler bila `NEXT_PUBLIC_API_MOCKING` tidak `enabled`, lalu buktikan dengan `grep` di image.
+- Di Mode panggung `text-badge` menjadi 30 untuk semua lencana; label "simulasi" di bawah batang grafik panggung harus 18 (jawaban D06 no. 3), jadi butuh kelas sendiri, bukan `text-badge`.
+- Ikon di lencana belum ikut membesar di panggung; lencana BARU ±10 detik.
 
 **Catatan untuk penulisan W03+ (dari kurasi D06):**
 - Acuan layar lebar: `design/exports/v4/` + tabel ukuran dan kelas `lg:` di `design/NOTES.md` bagian D06; aturan Mode panggung untuk Agent 2 ada di bagian yang sama.
