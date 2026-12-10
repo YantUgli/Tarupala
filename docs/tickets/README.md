@@ -6,10 +6,10 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 |---|---|---|---|---|
 | `D01-eksplorasi-desain.md` | design (FigCraft) | Usulan token + 3 layar kunci | — | Selesai (lanjut D02–D03b) |
 | `A01-kerangka-api.md` | api | Kerangka FastAPI, Dockerfile (K39), Compose, health, tes kontrak | — | Berjalan (worktree `tarupala-api`) |
-| `W01-kerangka-web.md` | web | Kerangka Next.js, tipe dari kontrak, MSW dari contoh kontrak | Sekarang | Siap |
+| `W01-kerangka-web.md` | web | Kerangka Next.js, tipe dari kontrak, MSW dari contoh kontrak | Selesai 10 Des | Lolos kurasi |
 | `D05-token-palet-b.md` | design (FigCraft) | Token palet B (K44) + bersihkan aturan lama | — | Selesai 10 Des |
 | `D06-desktop-dan-panggung.md` | design (FigCraft) | 3 layar: Beranda desktop, Peringatan desktop, Beranda Mode panggung | Selesai 10 Des | Menunggu jawaban Bryant (5 pertanyaan di NOTES D06) |
-| `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Setelah W01 | Siap |
+| `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Sekarang | Siap |
 | A02+ / W03+ | api / web | Dipecah dari 01–05 per alur P0 (ingest → aturan → dasbor → sensus → rekap) | Setelah A01/W01 | Belum ditulis (00 butir 17) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
