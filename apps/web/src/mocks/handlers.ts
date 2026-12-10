@@ -6,6 +6,7 @@ type Me = components["schemas"]["Me"];
 type Role = components["schemas"]["Role"];
 type Overview = components["schemas"]["Overview"];
 type AlertDetail = components["schemas"]["AlertDetail"];
+type CatchWeeklySeries = components["schemas"]["CatchWeeklySeries"];
 
 /**
  * One handler per contract operation that has an example, serving that example verbatim.
@@ -36,6 +37,8 @@ export const contract = generated as {
     password: string;
     is_active: boolean;
   }>;
+  /** 9 weeks built from fixtures history.catch_weekly + OverviewDemo (gen-mocks.ts). */
+  catchWeeklySeries: CatchWeeklySeries;
 };
 
 /** "/cooperatives/{cooperative_id}" → "*\/api/v1/cooperatives/:cooperative_id" (any origin). */
@@ -111,6 +114,15 @@ const logout = op("logout");
 const getMe = op("getMe");
 const getOverview = op("getOverview");
 const getAlert = op("getAlert");
+const getCatchWeeklySeries = op("getCatchWeeklySeries");
+
+/** The last `weeks` weeks (contract default 12) of the fixture series, like the API. */
+export function catchWeeklySeries(weeks: number): CatchWeeklySeries {
+  const s = contract.catchWeeklySeries;
+  const n = Math.min(Math.max(1, weeks), s.weeks.length);
+  const cut = <T>(a: T[]) => a.slice(a.length - n);
+  return { ...s, weeks: cut(s.weeks), average: cut(s.average), sentinels: s.sentinels.map((x) => ({ ...x, values: cut(x.values) })) };
+}
 
 const authHandlers = [
   http.post(toMswPath(login.path), async ({ request }) => {
@@ -139,6 +151,12 @@ const authHandlers = [
     if (refused) return refused;
     const body = getAlert.body as AlertDetail;
     return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, notifications: [] } : body);
+  }),
+  http.get(toMswPath(getCatchWeeklySeries.path), ({ request }) => {
+    const refused = guard(getCatchWeeklySeries.roles);
+    if (refused) return refused;
+    const weeks = Number(new URL(request.url).searchParams.get("weeks") ?? 12);
+    return HttpResponse.json(catchWeeklySeries(Number.isFinite(weeks) ? weeks : 12));
   }),
 ];
 

@@ -4,11 +4,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { setUnauthorizedHandler } from "@/lib/api/client";
+// Aliased to an empty stub when mocking is off at build time (next.config.ts).
+import { loadWorker } from "@/mocks/load";
 
 /** /masuk?sesi=berakhir shows the neutral "session ended" line (D04 4.0). */
 export const SESSION_ENDED_URL = "/masuk?sesi=berakhir";
 
 const MOCKING = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
+
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -20,9 +23,7 @@ export function makeQueryClient() {
 // configure an already enabled network.
 let workerStart: Promise<unknown> | null = null;
 function startWorker() {
-  workerStart ??= import("@/mocks/browser").then(({ worker }) =>
-    worker.start({ onUnhandledFrame: "bypass", quiet: true }),
-  );
+  workerStart ??= loadWorker().then((worker) => worker.start({ onUnhandledFrame: "bypass", quiet: true }));
   return workerStart;
 }
 

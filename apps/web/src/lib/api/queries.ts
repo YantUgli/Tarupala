@@ -70,3 +70,33 @@ export function useBlocks(cooperativeId: string | undefined) {
     enabled: Boolean(cooperativeId),
   });
 }
+
+/**
+ * Weekly catch series for the Beranda chart (W03 langkah 3). Loaded once, never polled (K34);
+ * the current week's bar follows the polled overview through `withCurrentWeek` instead.
+ */
+export function useCatchWeeklySeries(cooperativeId: string | undefined, weeks: number) {
+  return useQuery({
+    queryKey: ["catch-weekly", cooperativeId, weeks],
+    queryFn: () =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/series/catch-weekly", {
+          params: { path: { cooperative_id: cooperativeId! }, query: { weeks } },
+        }),
+      ),
+    enabled: Boolean(cooperativeId),
+    staleTime: Infinity,
+  });
+}
+
+/** Cooperative settings, read once (peat limit for the Gambut scale). Manager and admin only. */
+export function useSettings(cooperativeId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["settings", cooperativeId],
+    queryFn: () =>
+      unwrap(api.GET("/cooperatives/{cooperative_id}/settings", { params: { path: { cooperative_id: cooperativeId! } } })),
+    enabled: Boolean(cooperativeId) && enabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+}

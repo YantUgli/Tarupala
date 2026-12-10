@@ -10,8 +10,10 @@ import { SentinelMotif } from "@/components/states/sentinel-motif";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import { fetchMe, meQueryKey } from "@/lib/api/queries";
-import { homeFor, ROLE_LABEL, type Role } from "@/lib/nav";
+import { homeFor, ROLE_LABEL } from "@/lib/nav";
 import { toE164 } from "@/lib/phone";
+// Mock mode only: aliased to an empty stub when mocking is off at build time (next.config.ts).
+import { loadDemoAccounts, type DemoAccount } from "@/mocks/load";
 
 const MOCKING = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
@@ -29,14 +31,16 @@ function SessionEndedNotice() {
   );
 }
 
-type DemoAccount = { name: string; phone_e164: string; role: Role; password: string };
 
 /** Mock mode only: the four demo accounts from fixtures, so the reviewer can sign in. */
 function DemoAccountsHint() {
   const [accounts, setAccounts] = useState<DemoAccount[]>([]);
   useEffect(() => {
-    // Separate chunk, loaded only when MSW is on.
-    import("@/mocks/contract-examples.gen.json").then((m) => setAccounts(m.default.demoAccounts as DemoAccount[]));
+    let active = true;
+    loadDemoAccounts().then((a) => active && setAccounts(a));
+    return () => {
+      active = false;
+    };
   }, []);
   if (!accounts.length) return null;
   return (

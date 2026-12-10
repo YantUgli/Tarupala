@@ -2136,5 +2136,96 @@
       "password": "petugas-peragaan",
       "is_active": true
     }
-  ]
+  ],
+  "catchWeeklySeries": {
+    "threshold": 10,
+    "weeks": [
+      "2026-W43",
+      "2026-W44",
+      "2026-W45",
+      "2026-W46",
+      "2026-W47",
+      "2026-W48",
+      "2026-W49",
+      "2026-W50",
+      "2026-W51"
+    ],
+    "average": [
+      1.5,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5.5,
+      12.5,
+      10.25
+    ],
+    "sentinels": [
+      {
+        "monitoring_point_id": "50000000-0000-4000-8000-000000000001",
+        "code": "S1",
+        "is_simulated": false,
+        "values": [
+          1,
+          2,
+          3,
+          5,
+          4,
+          7,
+          6,
+          17,
+          13
+        ]
+      },
+      {
+        "monitoring_point_id": "50000000-0000-4000-8000-000000000002",
+        "code": "S2",
+        "is_simulated": true,
+        "values": [
+          2,
+          2,
+          2,
+          3,
+          5,
+          6,
+          5,
+          11,
+          9
+        ]
+      },
+      {
+        "monitoring_point_id": "50000000-0000-4000-8000-000000000003",
+        "code": "S3",
+        "is_simulated": true,
+        "values": [
+          1,
+          3,
+          4,
+          4,
+          3,
+          5,
+          5,
+          12,
+          10
+        ]
+      },
+      {
+        "monitoring_point_id": "50000000-0000-4000-8000-000000000004",
+        "code": "S4",
+        "is_simulated": true,
+        "values": [
+          2,
+          1,
+          3,
+          4,
+          4,
+          6,
+          6,
+          10,
+          9
+        ]
+      }
+    ]
+  }
 }
