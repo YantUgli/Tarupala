@@ -10,7 +10,7 @@ Rangka aplikasi yang sudah benar untuk semua ukuran dan semua peran, sehingga ti
 
 ## Langkah
 
-1. **Masuk (U1) dan akun (U2).** `/masuk`: nomor HP (`inputmode="tel"`) + kata sandi → `login` → `getMe`, lalu arahkan ke layar awal per peran: pengurus `/beranda`, ICS `/rekap`, petugas `/petugas`, admin `/peragaan` bila `demo_mode` (selain itu `/perangkat`). Keluar lewat `logout`. 401 dari API mana pun → kembali ke `/masuk` dengan pesan netral.
+1. **Masuk (U1) dan akun (U2).** `/masuk`: nomor HP (`inputmode="tel"`) + kata sandi → `login` → `getMe`, lalu arahkan ke layar awal per peran: pengurus `/dasbor`, ICS `/dasbor/rekap`, petugas `/sensus`, admin `/dasbor/peragaan` bila `demo_mode` (selain itu `/dasbor/perangkat`). Rute mengikuti `docs/00`, `docs/01` (proyektor membuka `/dasbor`, rekap cetak `/dasbor/rekap?bulan=`) dan W01: semua layar pengurus/ICS/admin di bawah `/dasbor/…` (mis. `/dasbor/peringatan`, `/dasbor/peringatan/[id]`, `/dasbor/grafik`), sensus di `/sensus`. Keluar lewat `logout`. 401 dari API mana pun → kembali ke `/masuk` dengan pesan netral.
 2. **Peta peran → navigasi** di satu berkas (mis. `src/lib/nav.ts`), diturunkan dari matriks D04 Bagian 3:
    - Pengurus: Beranda · Peringatan · Grafik · Rekap (+ desktop: Pesan · Pengaturan)
    - ICS: Rekap · Peringatan · Grafik (+ desktop: Pesan · Riwayat sensus)
