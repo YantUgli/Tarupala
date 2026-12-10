@@ -1,36 +1,51 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { api } from "./client";
+import { useOptionalSession } from "@/lib/session/context";
+import type { Overview } from "./client";
+import { api, unwrap } from "./client";
 
-/** Dashboard polling interval (K34). */
+/** Dashboard polling interval (K34). getOverview is the ONLY polled query (K43). */
 export const OVERVIEW_POLL_MS = 3000;
 
-async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await p;
-  if (error !== undefined || data === undefined) {
-    throw new Error(`API ${response.status} ${response.url}`);
-  }
-  return data;
+export const meQueryKey = ["me"] as const;
+
+export function fetchMe() {
+  return unwrap(api.GET("/auth/me"));
 }
 
 export function useMe(enabled = true) {
   return useQuery({
-    queryKey: ["me"],
+    queryKey: meQueryKey,
     enabled,
-    queryFn: () => unwrap(api.GET("/auth/me")),
+    queryFn: fetchMe,
     staleTime: Infinity,
+    retry: false,
   });
 }
 
+/** K46: a field officer never gets message text, even if the API sent some. */
+function withoutMessages(o: Overview): Overview {
+  return o.latest_notifications.length ? { ...o, latest_notifications: [] } : o;
+}
+
+/**
+ * The one shared poll of GET /overview (K34). Every component that needs overview data calls
+ * this hook; TanStack Query dedupes by key, so there is a single request every 3 s however
+ * many components use it. Other screens reload when the overview part they show changes.
+ */
 export function useOverview(cooperativeId: string | undefined) {
+  const role = useOptionalSession()?.me.user.role;
   return useQuery({
     queryKey: ["overview", cooperativeId],
     queryFn: () =>
       unwrap(api.GET("/cooperatives/{cooperative_id}/overview", { params: { path: { cooperative_id: cooperativeId! } } })),
     enabled: Boolean(cooperativeId),
+    select: role === "field_officer" ? withoutMessages : undefined,
     refetchInterval: OVERVIEW_POLL_MS,
     refetchIntervalInBackground: false,
+    // A failed poll shows the offline band at once; the next poll is the retry.
+    retry: false,
   });
 }
 

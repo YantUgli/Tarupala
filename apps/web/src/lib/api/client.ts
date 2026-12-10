@@ -1,4 +1,4 @@
-import createClient from "openapi-fetch";
+import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 /** All requests go to /api/v1 on the same origin (Caddy routes /api/* to the api service). */
@@ -15,6 +15,58 @@ export const api = createClient<paths>({
   // Look fetch up on every call so MSW (node) interception installed later still applies.
   fetch: (request) => globalThis.fetch(request),
 });
+
+/**
+ * 401 from any API call means the session is gone (D04 4.0): the app goes back to /masuk with
+ * a neutral message. Providers registers the handler. Not for login (wrong password) and not
+ * for /auth/me: the app shell handles that one, because a first visit without any session is
+ * not "session ended".
+ */
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  onUnauthorized = fn;
+}
+
+const sessionGuard: Middleware = {
+  onResponse({ request, response }) {
+    const path = new URL(request.url).pathname;
+    if (response.status === 401 && !path.endsWith("/auth/login") && !path.endsWith("/auth/me")) onUnauthorized?.();
+  },
+};
+api.use(sessionGuard);
+
+/** An API answer that is not 2xx. `status` 0 = no answer at all (network down). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(status === 0 ? "network" : `API ${status}${code ? ` ${code}` : ""}`);
+    this.name = "ApiError";
+  }
+}
+
+/** True when the server could not be reached (D04 4.0 "Luring / server tak terjangkau"). */
+export function isOffline(error: unknown): boolean {
+  if (error instanceof ApiError) return error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504;
+  return error instanceof TypeError; // fetch() rejects with TypeError when the network is down
+}
+
+/** Await an openapi-fetch call: data on 2xx, ApiError otherwise (network errors included). */
+export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  let result: Awaited<typeof p>;
+  try {
+    result = await p;
+  } catch {
+    throw new ApiError(0);
+  }
+  const { data, error, response } = result;
+  if (error !== undefined || data === undefined) {
+    const code = typeof error === "object" && error && "code" in error ? String(error.code) : undefined;
+    throw new ApiError(response.status, code);
+  }
+  return data;
+}
 
 export type Schemas = components["schemas"];
 export type Overview = Schemas["Overview"];

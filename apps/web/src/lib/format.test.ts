@@ -7,6 +7,7 @@ import {
   fmtIsoWeek,
   fmtMonth,
   fmtNum,
+  fmtClock,
   fmtTime,
   isoWeekBounds,
   localDate,
@@ -69,6 +70,8 @@ describe("dates", () => {
 describe("times in the cooperative's zone", () => {
   it("shows UTC times in WIB", () => {
     expect(fmtTime("2026-12-16T02:20:11Z")).toBe("09.20 WIB");
+    expect(fmtClock("2026-12-16T02:20:11Z")).toBe("09.20");
+    expect(fmtClock("2026-12-16T02:20:11Z", "Asia/Makassar")).toBe("10.20");
     expect(fmtTime("2026-12-16T02:20:11Z", "Asia/Jakarta", true)).toBe("09.20.11 WIB");
     expect(fmtDateTime("2026-12-16T02:20:11Z")).toBe("16 Des 2026, 09.20 WIB");
   });

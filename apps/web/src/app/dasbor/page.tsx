@@ -1,13 +1,15 @@
 "use client";
 
-import { AppShell } from "@/components/app-shell";
 import { OverviewPanel } from "@/components/dashboard/overview-panel";
-import { WithCooperative } from "@/components/with-cooperative";
+import { Screen } from "@/components/shell/screen";
+import { useSession } from "@/lib/session/context";
 
-export default function DashboardPage() {
+/** L-B1 Beranda. Final layout (3 hal perlu dicek, Keadaan kebun, Pesan terakhir) is W03. */
+export default function HomePage() {
+  const { cooperative } = useSession();
   return (
-    <AppShell title="Dasbor">
-      <WithCooperative>{(id) => <OverviewPanel cooperativeId={id} />}</WithCooperative>
-    </AppShell>
+    <Screen title="Beranda">
+      <OverviewPanel cooperativeId={cooperative.id} />
+    </Screen>
   );
 }

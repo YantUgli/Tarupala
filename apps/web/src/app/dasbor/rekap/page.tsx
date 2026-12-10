@@ -1,15 +1,16 @@
 "use client";
 
-import { AppShell } from "@/components/app-shell";
-import { WithCooperative } from "@/components/with-cooperative";
+import { Screen } from "@/components/shell/screen";
+import { PageSkeleton } from "@/components/states/skeleton";
 import { useMonthlyReport } from "@/lib/api/queries";
 import { fmtMonth, localDate } from "@/lib/format";
+import { useSession } from "@/lib/session/context";
 
 function MonthlySummary({ cooperativeId }: { cooperativeId: string }) {
   // Current month in the cooperative's zone; month picker comes with the real screen (W03+).
   const period = localDate(new Date().toISOString()).slice(0, 7);
   const { data, isPending, error } = useMonthlyReport(cooperativeId, period);
-  if (isPending) return <p className="text-body text-muted-foreground">Memuat rekap…</p>;
+  if (isPending) return <PageSkeleton label="Memuat rekap…" />;
   if (error) return <p className="text-body">Rekap belum bisa diambil.</p>;
   const s = data.summary;
   return (
@@ -32,9 +33,10 @@ function MonthlySummary({ cooperativeId }: { cooperativeId: string }) {
 }
 
 export default function MonthlyReportPage() {
+  const { cooperative } = useSession();
   return (
-    <AppShell title="Rekap">
-      <WithCooperative>{(id) => <MonthlySummary cooperativeId={id} />}</WithCooperative>
-    </AppShell>
+    <Screen title="Rekap">
+      <MonthlySummary cooperativeId={cooperative.id} />
+    </Screen>
   );
 }

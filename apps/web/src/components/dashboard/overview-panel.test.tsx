@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { makeQueryClient } from "@/components/providers";
-import { contract } from "@/mocks/handlers";
+import { contract, mockSession } from "@/mocks/handlers";
 import { OverviewPanel } from "./overview-panel";
 
 // OverviewDemo comes from the contract through the MSW node server (vitest.setup.ts).
@@ -10,6 +10,7 @@ const demo = contract.examples.OverviewDemo as { cooperative: { id: string } };
 
 describe("OverviewPanel with OverviewDemo via MSW", () => {
   it("shows 10,3 and labels S2–S4 (not S1) as simulated", async () => {
+    mockSession.set("manager");
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <OverviewPanel cooperativeId={demo.cooperative.id} />

@@ -11,7 +11,7 @@ status=0
 for pair in "src/lib/api/schema.d.ts:$tmp/schema.d.ts" "src/mocks/contract-examples.gen.json:$tmp/contract-examples.gen.json"; do
   committed=${pair%%:*}; fresh=${pair#*:}
   if ! diff -q "$committed" "$fresh" >/dev/null 2>&1; then
-    echo "GAGAL: $committed tidak sama dengan hasil generate dari contracts/openapi.yaml. Jalankan 'pnpm gen:api' (jangan ubah tangan)."
+    echo "GAGAL: $committed tidak sama dengan hasil generate dari contracts/openapi.yaml + fixtures/demo. Jalankan 'pnpm gen:api' (jangan ubah tangan)."
     diff -u "$committed" "$fresh" | head -20 || true
     status=1
   fi

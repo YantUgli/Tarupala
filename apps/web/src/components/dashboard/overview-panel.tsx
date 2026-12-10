@@ -5,6 +5,7 @@ import type { Overview } from "@/lib/api/client";
 import { useOverview } from "@/lib/api/queries";
 import { fmtDec, fmtIsoWeek, fmtNum, fmtTime } from "@/lib/format";
 import { SimBadge } from "@/components/sim-badge";
+import { PageSkeleton } from "@/components/states/skeleton";
 
 type Point = Overview["points"][number];
 
@@ -46,12 +47,14 @@ function PointRow({ point, timeZone }: { point: Point; timeZone: string }) {
   );
 }
 
-/** Skeleton view of GET /overview, polled every 3 s (K34). Final layout is W02/W03+. */
+/** Skeleton view of GET /overview, polled every 3 s (K34). Final Beranda layout is W03. */
 export function OverviewPanel({ cooperativeId }: { cooperativeId: string }) {
-  const { data, error, isPending, dataUpdatedAt } = useOverview(cooperativeId);
+  // Shared poll (K34); "Diperbarui HH.MM" and the offline band live in the app header.
+  const { data, isPending } = useOverview(cooperativeId);
 
-  if (isPending) return <p className="text-body text-muted-foreground">Memuat data…</p>;
-  if (error) return <p className="text-body">Data belum bisa diambil. Coba lagi sebentar.</p>;
+  if (isPending) return <PageSkeleton label="Memuat data…" />;
+  // A failed poll keeps the last data on screen (offline band in the header, RR17).
+  if (!data) return <p className="text-body">Data belum bisa diambil. Coba lagi sebentar.</p>;
 
   const tz = data.cooperative.timezone;
   const alerts = data.open_alerts.count_by_level;
@@ -96,10 +99,6 @@ export function OverviewPanel({ cooperativeId }: { cooperativeId: string }) {
         </ul>
       </Card>
 
-      <p className="text-label text-muted-foreground md:col-span-2" aria-live="polite">
-        {data.cooperative.name} · waktu server {fmtTime(data.server_time, tz)} · diperbarui{" "}
-        <span data-testid="updated-at">{fmtTime(new Date(dataUpdatedAt).toISOString(), tz, true)}</span> (setiap 3 detik)
-      </p>
     </div>
   );
 }

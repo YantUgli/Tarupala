@@ -1,7 +1,12 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { setUnauthorizedHandler } from "@/lib/api/client";
+
+/** /masuk?sesi=berakhir shows the neutral "session ended" line (D04 4.0). */
+export const SESSION_ENDED_URL = "/masuk?sesi=berakhir";
 
 const MOCKING = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
@@ -31,6 +36,18 @@ export function useApiReady() {
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(makeQueryClient);
   const [ready, setReady] = useState(!MOCKING);
+  const router = useRouter();
+
+  // Any 401 (session gone) → back to sign-in with a neutral message; cached data is dropped.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (window.location.pathname === "/masuk") return;
+      client.clear();
+      router.replace(SESSION_ENDED_URL);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [client, router]);
+
   useEffect(() => {
     if (!MOCKING) return;
     let active = true;

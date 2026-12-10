@@ -7,8 +7,12 @@
  * Every hex value below must exist in DESIGN.md `colors:`; `pnpm check:colors` enforces it.
  * Yellow/red are only for alert levels (alert-yellow*, alert-red*). shadcn's `destructive`
  * is mapped to a neutral colour on purpose (docs/04 principle 6).
- * Stage mode (`stage-*`, `data-stage`) is ticket W02.
+ * Stage mode (K43, NOTES D06): `data-stage` on <html> remaps the type scale to the stage-*
+ * tokens (DESIGN.md typography, base ×1.25, nothing under 18 px) and hides the navigation.
  */
+
+/* `stage:` variant, e.g. `stage:hidden` (true for <html data-stage> and everything inside). */
+@custom-variant stage (&:where([data-stage], [data-stage] *));
 
 :root {
   /* brand */
@@ -152,7 +156,13 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 16px;
+}
 
+/*
+ * Type scale in a plain @theme (not inline): utilities use var(--text-*), so Mode panggung
+ * can swap every size at once below. `static` keeps every variable in the output.
+ */
+@theme static {
   /* type scale (DESIGN.md typography) */
   --text-display: 64px;
   --text-display--line-height: 1;
@@ -190,6 +200,35 @@
   --text-badge--line-height: 1.2;
   --text-badge--letter-spacing: 0.04em;
   --text-badge--font-weight: 700;
+
+  /* Mode panggung (DESIGN.md typography stage-*) */
+  --text-stage-display: 80px;
+  --text-stage-metric: 60px;
+  --text-stage-metric-sm: 45px;
+  --text-stage-message-lg: 40px;
+  --text-stage-title: 35px;
+  --text-stage-heading: 30px;
+  --text-stage-alert-title: 30px;
+  --text-stage-body-lg: 23px;
+  --text-stage-body: 20px;
+  --text-stage-label: 18px;
+  --text-stage-badge: 30px;
+}
+
+/* Mode panggung: every size becomes its stage-* token; nothing renders under 18 px. */
+[data-stage] {
+  --text-display: var(--text-stage-display);
+  --text-metric: var(--text-stage-metric);
+  --text-metric-sm: var(--text-stage-metric-sm);
+  --text-message-lg: var(--text-stage-message-lg);
+  --text-title: var(--text-stage-title);
+  --text-title-mobile: var(--text-stage-title);
+  --text-heading: var(--text-stage-heading);
+  --text-body-lg: var(--text-stage-body-lg);
+  --text-body: var(--text-stage-body);
+  --text-label: var(--text-stage-label);
+  /* badges are statuses: ≥30 px on stage (the PERAGAAN chip opts out, see demo-chip.tsx) */
+  --text-badge: var(--text-stage-badge);
 }
 
 @layer base {

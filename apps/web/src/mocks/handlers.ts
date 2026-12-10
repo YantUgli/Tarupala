@@ -1,10 +1,16 @@
 import { http, HttpResponse } from "msw/http";
+import type { components } from "@/lib/api/schema";
 import generated from "./contract-examples.gen.json";
+
+type Me = components["schemas"]["Me"];
+type Role = components["schemas"]["Role"];
+type Overview = components["schemas"]["Overview"];
+type AlertDetail = components["schemas"]["AlertDetail"];
 
 /**
  * One handler per contract operation that has an example, serving that example verbatim.
- * Data comes from contract-examples.gen.json (generated from contracts/openapi.yaml by
- * `pnpm gen:api`), never copied by hand.
+ * Data comes from contract-examples.gen.json (generated from contracts/openapi.yaml and
+ * fixtures/demo by `pnpm gen:api`), never copied by hand.
  */
 export const contract = generated as {
   contractVersion: string;
@@ -15,10 +21,21 @@ export const contract = generated as {
     method: "get" | "post" | "put" | "patch" | "delete";
     path: string;
     status: number;
+    roles: string[];
     example: string | null;
     body: unknown;
   }>;
   notMocked: Array<{ operationId: string; priority: string }>;
+  operationRoles: Record<string, string[]>;
+  demoAccounts: Array<{
+    id: string;
+    cooperative_id: string | null;
+    name: string;
+    phone_e164: string;
+    role: Role;
+    password: string;
+    is_active: boolean;
+  }>;
 };
 
 /** "/cooperatives/{cooperative_id}" → "*\/api/v1/cooperatives/:cooperative_id" (any origin). */
@@ -26,10 +43,113 @@ export function toMswPath(path: string) {
   return "*/api/v1" + path.replace(/\{(\w+)\}/g, ":$1");
 }
 
-export const handlers = contract.operations.map((op) =>
-  http[op.method](toMswPath(op.path), () =>
-    op.body === null
-      ? new HttpResponse(null, { status: op.status })
-      : HttpResponse.json(op.body as Record<string, unknown>, { status: op.status }),
-  ),
+// ---------------------------------------------------------------------------------------
+// Demo accounts: MeManager from the contract, with id/name/phone/role of fixtures users[].
+// ---------------------------------------------------------------------------------------
+
+const meManager = contract.examples.MeManager as Me;
+
+export function meFor(account: (typeof contract.demoAccounts)[number]): Me {
+  const { id, cooperative_id, name, phone_e164, role, is_active } = account;
+  // tarupala_admin: no own cooperative, sees all of them (here the one demo cooperative).
+  return { user: { id, name, phone_e164, role, cooperative_id, is_active }, cooperatives: meManager.cooperatives };
+}
+
+export const demoMe: Record<Role, Me> = Object.fromEntries(
+  contract.demoAccounts.map((a) => [a.role, meFor(a)]),
+) as Record<Role, Me>;
+
+// ---------------------------------------------------------------------------------------
+// Mock session: localStorage in the browser (survives reloads like the real cookie),
+// memory in node tests.
+// ---------------------------------------------------------------------------------------
+
+const SESSION_KEY = "tarupala:mock-session";
+let memorySession: string | null = null;
+
+export const mockSession = {
+  get(): Role | null {
+    const v = typeof localStorage !== "undefined" ? localStorage.getItem(SESSION_KEY) : memorySession;
+    return v && v in demoMe ? (v as Role) : null;
+  },
+  set(role: Role | null) {
+    memorySession = role;
+    if (typeof localStorage === "undefined") return;
+    if (role) localStorage.setItem(SESSION_KEY, role);
+    else localStorage.removeItem(SESSION_KEY);
+  },
+};
+
+function problem(status: 401 | 403, code: string, detail: string) {
+  return HttpResponse.json(
+    { type: "about:blank", title: status === 401 ? "Unauthorized" : "Forbidden", status, code, detail },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
+/** Same rule as the API: x-roles of the operation (K33). Returns a response when refused. */
+function guard(roles: string[]) {
+  if (roles.includes("public") || roles.includes("device")) return null;
+  const role = mockSession.get();
+  if (!role) return problem(401, "unauthenticated", "Sesi tidak ada atau sudah berakhir.");
+  if (!roles.includes("any") && !roles.includes(role)) return problem(403, "forbidden", "Peran ini tidak boleh membuka data ini.");
+  return null;
+}
+
+function op(operationId: string) {
+  const found = contract.operations.find((o) => o.operationId === operationId);
+  if (!found) throw new Error(`operation ${operationId} not in contract mocks`);
+  return found;
+}
+
+// ---------------------------------------------------------------------------------------
+// Handlers with behaviour (first match wins in MSW, so they precede the generic ones).
+// ---------------------------------------------------------------------------------------
+
+const login = op("login");
+const logout = op("logout");
+const getMe = op("getMe");
+const getOverview = op("getOverview");
+const getAlert = op("getAlert");
+
+const authHandlers = [
+  http.post(toMswPath(login.path), async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as { phone_e164?: string; password?: string } | null;
+    const account = contract.demoAccounts.find((a) => a.phone_e164 === body?.phone_e164 && a.password === body?.password);
+    if (!account) return problem(401, "invalid_credentials", "Nomor HP atau kata sandi salah.");
+    mockSession.set(account.role);
+    return HttpResponse.json(demoMe[account.role]);
+  }),
+  http.post(toMswPath(logout.path), () => {
+    const refused = guard(logout.roles);
+    if (refused) return refused;
+    mockSession.set(null);
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.get(toMswPath(getMe.path), () => guard(getMe.roles) ?? HttpResponse.json(demoMe[mockSession.get()!])),
+  // K46: field officers get no message text.
+  http.get(toMswPath(getOverview.path), () => {
+    const refused = guard(getOverview.roles);
+    if (refused) return refused;
+    const body = getOverview.body as Overview;
+    return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, latest_notifications: [] } : body);
+  }),
+  http.get(toMswPath(getAlert.path), () => {
+    const refused = guard(getAlert.roles);
+    if (refused) return refused;
+    const body = getAlert.body as AlertDetail;
+    return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, notifications: [] } : body);
+  }),
+];
+
+const exampleHandlers = contract.operations.map((o) =>
+  http[o.method](toMswPath(o.path), () => {
+    const refused = guard(o.roles);
+    if (refused) return refused;
+    return o.body === null
+      ? new HttpResponse(null, { status: o.status })
+      : HttpResponse.json(o.body as Record<string, unknown>, { status: o.status });
+  }),
 );
+
+export const handlers = [...authHandlers, ...exampleHandlers];

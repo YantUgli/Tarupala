@@ -127,6 +127,12 @@ export function fmtTime(isoUtc: string, timeZone: string = DEFAULT_TZ, withSecon
   return `${hh}.${mm}${withSeconds ? `.${ss}` : ""} ${tzAbbr(timeZone)}`;
 }
 
+/** "2026-12-16T02:20:11Z" → "09.20" (zone shown elsewhere; header "Diperbarui 09.20", D04 4.0). */
+export function fmtClock(isoUtc: string, timeZone: string = DEFAULT_TZ): string {
+  const { hh, mm } = zonedParts(isoUtc, timeZone);
+  return `${hh}.${mm}`;
+}
+
 /** "2026-12-16T02:20:11Z" → "16 Des 2026, 09.20 WIB". */
 export function fmtDateTime(isoUtc: string, timeZone: string = DEFAULT_TZ): string {
   const { date } = zonedParts(isoUtc, timeZone);
