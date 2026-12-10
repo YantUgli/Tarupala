@@ -10,12 +10,17 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `D05-token-palet-b.md` | design (FigCraft) | Token palet B (K44) + bersihkan aturan lama | — | Selesai 10 Des |
 | `D06-desktop-dan-panggung.md` | design (FigCraft) | 3 layar: Beranda desktop, Peringatan desktop, Beranda Mode panggung | Selesai 10 Des | Diputuskan 10 Des (dicatat lewat D07) |
 | `W02-kerangka-responsif.md` | web | Masuk, navigasi per peran, tata letak HP/desktop, keadaan bersama | Selesai 10 Des | Lolos kurasi |
-| `D07-rapikan-aturan-d06.md` | design (FigCraft) | Catat keputusan D06 + kepala boleh berisi kontrol; rapikan tokens.png, chip PERAGAAN 23 | Sekarang | Siap |
-| `W03-beranda.md` | web | Beranda HP/desktop/panggung, Beranda petugas, grafik 9 minggu, BARU, data tiruan keluar dari image | Sekarang | Siap |
-| `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Sekarang | Siap |
+| `D07-rapikan-aturan-d06.md` | design (FigCraft) | Catat keputusan D06 + kepala boleh berisi kontrol; rapikan tokens.png, chip PERAGAAN 23 | Selesai 10 Des | Lolos kurasi |
+| `W03-beranda.md` | web | Beranda HP/desktop/panggung, Beranda petugas, grafik 9 minggu, BARU, data tiruan keluar dari image | Selesai 10 Des | Lolos kurasi |
+| `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi (worktree `tarupala-api`, belum di-merge); usulan A02 menunggu Bryant |
 | A03–A06 / W04+ | api / web | A03 ingest + riwayat + `resetDemo` · A04 aturan + pesan · A05 overview/peringatan/pesan (K46) · A06 sensus, rekap, peragaan · W04 Peringatan | Berurutan | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
+
+**Catatan untuk W04 dan A03+ (dari kurasi A02/W03):**
+- **Bug web (wajib di W04):** `apps/web/src/components/shell/use-sign-out.ts` memanggil `api.POST("/auth/logout")` tanpa `Content-Type`. API sungguhan membalas 422 (aturan CSRF 01 §7, diuji di kurasi), jadi sesi di server tidak terhapus walau web pindah ke `/masuk`. Perbaiki dengan middleware `onRequest` di `client.ts` yang memasang `Content-Type: application/json` pada setiap permintaan non-GET (usulan A02 no. 3), plus tes.
+- `apps/api/app/rules/high_risk.py` sudah ada (dipakai `listBlocks`), tetapi belum diuji dengan tabel MR di 04 §9 / `rules_ref.py`: masukkan ke tiket aturan (A04).
+- `devices.last_seq` masih kosong setelah pemuat A02; diisi saat A03 memutar riwayat.
 
 **Catatan untuk penulisan W03+ (dari kurasi W02):**
 - Rute tambahan dari W02: `/sensus` = Beranda petugas, formulir di `/sensus/isi`; `/dasbor/{pesan,pengaturan,sensus,blok,kesehatan,lainnya}`. Peta peran ada di `apps/web/src/lib/nav.ts`.
