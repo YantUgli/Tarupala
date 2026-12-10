@@ -1472,7 +1472,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Bukan tarupala_admin (forbidden) atau demo_mode mati (demo_mode_off) */
+        /** @description Bukan tarupala_admin (forbidden), demo_mode mati (demo_mode_off), APP_ENV=prod (forbidden), atau untuk resetDemo koperasi selain koperasi contoh fixture (forbidden). Urutan periksa resetDemo - peran, koperasi ada (404), APP_ENV, demo_mode, koperasi contoh (K48) */
         DemoForbidden: {
             headers: {
                 [name: string]: unknown;

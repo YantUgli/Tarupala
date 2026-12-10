@@ -120,6 +120,21 @@ export function evidencePoints(evidence: Evidence): EvidencePoint[] {
   });
 }
 
+export type PeatReading = { measured_at: string; depth_cm: number };
+
+/** evidence.readings[] of a peat alert, oldest first (AlertDetailPeatYellow: 36 then 37 cm). */
+export function peatReadings(evidence: Evidence): PeatReading[] {
+  const raw = Array.isArray(evidence.readings) ? evidence.readings : [];
+  return raw
+    .flatMap((r) => {
+      const o = obj(r);
+      const at = str(o.measured_at);
+      const depth = num(o.depth_cm);
+      return at && depth !== null ? [{ measured_at: at, depth_cm: depth }] : [];
+    })
+    .sort((a, b) => a.measured_at.localeCompare(b.measured_at));
+}
+
 /** The one main number of an alert with its limit (D04 L-A2 "10,3 / batas 10"). */
 export type AlertMetric = { value: number; limit: number | null; unit: string; text: string };
 

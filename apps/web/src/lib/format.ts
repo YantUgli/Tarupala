@@ -146,6 +146,12 @@ export function localDate(isoUtc: string, timeZone: string = DEFAULT_TZ): string
 
 export const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
+/** "2026-12-16" → "Rabu, 16 Des 2026" (a calendar date, no zone shift). */
+export function fmtWeekdayDate(d: string): string {
+  const { y, m, day } = parseDate(d);
+  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()]}, ${fmtDate(d)}`;
+}
+
 /** "2026-12-16T02:12:31Z" → "Rabu, 16 Des 2026, 09.12 WIB" (alert opened, D04 L-A2). */
 export function fmtWeekdayDateTime(isoUtc: string, timeZone: string = DEFAULT_TZ): string {
   const { date } = zonedParts(isoUtc, timeZone);

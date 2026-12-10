@@ -134,13 +134,66 @@ describe("listAlerts / getAlert mocks (W04 langkah 1–2)", () => {
     expect(p2.next_before).toBeNull();
   });
 
-  it("getAlert: the contract example for a…0001, 404 not_found for alerts without one", async () => {
+  it("getAlert: the contract examples for a…0001–0003 (K48), 404 not_found for alerts without one", async () => {
     mockSession.set("manager");
     const get = (alert_id: string) =>
       api.GET("/cooperatives/{cooperative_id}/alerts/{alert_id}", { params: { path: { cooperative_id: coop, alert_id } } });
     expect((await get(alertId)).data?.id).toBe(alertId);
-    const missing = await get("a0000000-0000-4000-8000-000000000002");
+    expect((await get("a0000000-0000-4000-8000-000000000002")).data?.type).toBe("census_red");
+    expect((await get("a0000000-0000-4000-8000-000000000003")).data?.type).toBe("peat_water_low");
+    const missing = await get("a0000000-0000-4000-8000-0000000000ff");
     expect(missing.response.status).toBe(404);
     expect((missing.error as { code: string }).code).toBe("not_found");
+  });
+});
+
+describe("submitCensusSurvey mock (W05 langkah 6)", () => {
+  const demo = contract.examples.CensusSurveyDemo as components["schemas"]["CensusSurvey"];
+  const body: components["schemas"]["CensusSurveyCreate"] = {
+    id: demo.id,
+    block_id: demo.block_id,
+    surveyed_at: demo.surveyed_at,
+    palms_observed: demo.palms_observed,
+    palms_attacked: demo.palms_attacked,
+    area_observed_ha: demo.area_observed_ha,
+    fronds_observed: demo.fronds_observed,
+    fronds_damaged: demo.fronds_damaged,
+    notes: demo.notes,
+    client_created_at: demo.client_created_at,
+  };
+  const post = (b: typeof body) =>
+    api.POST("/cooperatives/{cooperative_id}/census-surveys", { params: { path: { cooperative_id: coop } }, body: b });
+
+  it("201 with CensusSurveyDemo, then 200 with the same survey for the same id", async () => {
+    mockSession.set("field_officer");
+    const first = await post(body);
+    expect(first.response.status).toBe(201);
+    expect(first.data).toEqual(demo);
+    const again = await post(body);
+    expect(again.response.status).toBe(200);
+    expect(again.data).toEqual(demo);
+  });
+
+  it("409 census_id_conflict for the same id with other numbers", async () => {
+    mockSession.set("field_officer");
+    await post(body);
+    const other = await post({ ...body, palms_attacked: 7 });
+    expect(other.response.status).toBe(409);
+    expect((other.error as { code: string }).code).toBe("census_id_conflict");
+  });
+
+  it("422 errors[] when palms_attacked > palms_observed gets past the client", async () => {
+    mockSession.set("field_officer");
+    const bad = await post({ ...body, palms_observed: 5, palms_attacked: 6 });
+    expect(bad.response.status).toBe(422);
+    expect(bad.error).toMatchObject({ code: "validation_error", errors: [{ field: "palms_attacked" }] });
+  });
+
+  it("formulas of 03 for other numbers; 401 without a session", async () => {
+    mockSession.set("manager");
+    const r = await post({ ...body, id: "e0000000-0000-4000-8000-0000000000aa", palms_attacked: 3, area_observed_ha: 0.5, fronds_observed: 4, fronds_damaged: 1 });
+    expect(r.data).toMatchObject({ attacked_palms_per_ha: 6, damaged_frond_pct: 25, block_code: "B3" });
+    mockSession.set(null);
+    expect((await post(body)).response.status).toBe(401);
   });
 });

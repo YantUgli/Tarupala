@@ -203,9 +203,38 @@ describe("Rincian peringatan HP 360 (L-A2)", () => {
     expect(screen.queryByRole("button", { name: /tutup/i })).toBeNull();
   });
 
-  it.each([RED, PEAT])("no AlertDetail example in the contract (%s) → 404 → neutral sentence", async (id) => {
+  it("Merah sensus (AlertDetailCensusRed): 6,0 pokok terserang per ha, batas 5, no simulasi label (K48)", async () => {
     setViewport(360);
-    await openAs("manager", `/dasbor/peringatan/${id}`);
+    await openAs("manager", `/dasbor/peringatan/${RED}`);
+    const view = await screen.findByTestId("alert-detail");
+    expect(view.dataset.level).toBe("red");
+    expect(within(view).getByTestId("alert-metric")).toHaveTextContent("6,0");
+    const why = within(view).getByTestId("alert-why");
+    expect(why).toHaveTextContent("6,0 pokok terserang per ha");
+    expect(why).toHaveTextContent("batas 5");
+    expect(hasSim(view)).toBe(false);
+    expect(within(view).queryByTestId("trap-table")).toBeNull();
+    expect(screen.queryByText("Rincian peringatan ini belum tersedia.")).toBeNull();
+  });
+
+  it("Kuning gambut (AlertDetailPeatYellow): 37 cm di bawah permukaan, batas 40, readings 36 and 37 (K48)", async () => {
+    setViewport(360);
+    await openAs("manager", `/dasbor/peringatan/${PEAT}`);
+    const view = await screen.findByTestId("alert-detail");
+    expect(view.dataset.level).toBe("yellow");
+    expect(within(view).getByTestId("alert-metric")).toHaveTextContent("37");
+    const why = within(view).getByTestId("alert-why");
+    expect(why).toHaveTextContent("37 cm di bawah permukaan");
+    expect(why).toHaveTextContent("batas 40");
+    const readings = within(view).getByTestId("peat-readings");
+    expect(readings).toHaveTextContent("36 cm");
+    expect(readings).toHaveTextContent("37 cm");
+    expect(hasSim(view)).toBe(false);
+  });
+
+  it("an alert without a detail (404) → neutral sentence", async () => {
+    setViewport(360);
+    await openAs("manager", "/dasbor/peringatan/a0000000-0000-4000-8000-0000000000ff");
     expect(await screen.findByText("Rincian peringatan ini belum tersedia.")).toBeInTheDocument();
     expect(document.querySelector("[class*='alert-yellow'], [class*='alert-red']")).toBeNull();
   });
@@ -241,8 +270,12 @@ describe("Desktop 1280 (D06 layar 2)", () => {
     // the selection line is primary, never a status colour
     expect(rows()[0].className).toMatch(/\bborder-primary\b/);
     expect(rows()[0].className).not.toMatch(/alert-(red|yellow)/);
-    // Merah has no AlertDetail example yet → neutral state in the panel
-    expect(await within(panel).findByText("Rincian peringatan ini belum tersedia.")).toBeInTheDocument();
+    // Merah opens first, with its detail (AlertDetailCensusRed, K48)
+    const red = await within(panel).findByTestId("alert-detail");
+    expect(red.dataset.level).toBe("red");
+    expect(within(red).getByTestId("alert-why")).toHaveTextContent("6,0 pokok terserang per ha");
+    expect(within(red).getByTestId("alert-why")).toHaveTextContent("batas 5");
+    expect(within(panel).queryByText("Rincian peringatan ini belum tersedia.")).toBeNull();
 
     // next/link does not go through the navigation mock: follow the row's href
     act(() => location.go(rows()[2].getAttribute("href")!));

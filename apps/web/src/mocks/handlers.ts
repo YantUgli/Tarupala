@@ -10,6 +10,8 @@ type CatchWeeklySeries = components["schemas"]["CatchWeeklySeries"];
 type AlertSummary = components["schemas"]["AlertSummary"];
 type AlertStatus = components["schemas"]["AlertStatus"];
 type AlertList = components["schemas"]["AlertList"];
+type CensusSurvey = components["schemas"]["CensusSurvey"];
+type CensusSurveyCreate = components["schemas"]["CensusSurveyCreate"];
 
 /**
  * One handler per contract operation that has an example, serving that example verbatim.
@@ -88,7 +90,7 @@ export const mockSession = {
   },
 };
 
-const PROBLEM_TITLE = { 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 422: "Unprocessable Content" } as const;
+const PROBLEM_TITLE = { 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 422: "Unprocessable Content" } as const;
 
 function problem(status: keyof typeof PROBLEM_TITLE, code: string, detail: string, extra?: Record<string, unknown>) {
   return HttpResponse.json(
@@ -136,6 +138,7 @@ const getOverview = op("getOverview");
 const getAlert = op("getAlert");
 const getCatchWeeklySeries = op("getCatchWeeklySeries");
 const listAlerts = op("listAlerts");
+const submitCensusSurvey = op("submitCensusSurvey");
 
 /**
  * listAlerts like the API: filter by status/level/type, newest opened_at first, pages of
@@ -173,6 +176,40 @@ export function catchWeeklySeries(weeks: number): CatchWeeklySeries {
   return { ...s, weeks: cut(s.weeks), average: cut(s.average), sentinels: s.sentinels.map((x) => ({ ...x, values: cut(x.values) })) };
 }
 
+/**
+ * submitCensusSurvey like the API (03, 01 §3b): CensusSurveyDemo with the sent numbers and the
+ * server formulas, 201 for a new id, 200 with the stored survey when the same id comes again,
+ * 409 census_id_conflict when that id comes with other numbers, 422 for the server rules.
+ * Fields the client does not send (block_code, surveyor, received_at) stay those of the example.
+ */
+const censusById = new Map<string, { sent: string; survey: CensusSurvey }>();
+export function resetCensusMock() {
+  censusById.clear();
+}
+const CENSUS_CONTENT: (keyof CensusSurveyCreate)[] = [
+  "block_id",
+  "surveyed_at",
+  "palms_observed",
+  "palms_attacked",
+  "area_observed_ha",
+  "fronds_observed",
+  "fronds_damaged",
+  "notes",
+];
+
+function censusErrors(b: CensusSurveyCreate) {
+  const errors: { field: string; message: string }[] = [];
+  if (!(b.area_observed_ha > 0)) errors.push({ field: "area_observed_ha", message: "Luas diamati harus lebih dari 0 ha." });
+  if (b.palms_attacked > b.palms_observed)
+    errors.push({ field: "palms_attacked", message: "Pokok terserang tidak boleh lebih banyak dari pokok diamati." });
+  if (b.fronds_damaged > b.fronds_observed)
+    errors.push({ field: "fronds_damaged", message: "Pelepah rusak tidak boleh lebih banyak dari pelepah diamati." });
+  return errors;
+}
+
+const listBlocks = op("listBlocks");
+const blockCode = (id: string) => (listBlocks.body as { items: { id: string; code: string }[] }).items.find((b) => b.id === id)?.code;
+
 const authHandlers = [
   http.post(toMswPath(login.path), async ({ request }) => {
     const unsafe = csrf(request);
@@ -205,6 +242,32 @@ const authHandlers = [
     const body = alertDetails[String(params.alert_id)];
     if (!body) return problem(404, "not_found", "Peringatan tidak ditemukan.");
     return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, notifications: [] } : body);
+  }),
+  http.post(toMswPath(submitCensusSurvey.path), async ({ request }) => {
+    const refused = csrf(request) ?? guard(submitCensusSurvey.roles);
+    if (refused) return refused;
+    const body = (await request.json().catch(() => null)) as CensusSurveyCreate | null;
+    if (!body?.id) return problem(422, "validation_error", "Ada isian yang tidak sah.", { errors: [{ field: "id", message: "Wajib diisi." }] });
+    const errors = censusErrors(body);
+    if (errors.length) return problem(422, "validation_error", "Ada isian yang tidak sah.", { errors });
+    const sent = JSON.stringify(CENSUS_CONTENT.map((k) => body[k] ?? null));
+    const stored = censusById.get(body.id);
+    if (stored) {
+      if (stored.sent !== sent) return problem(409, "census_id_conflict", "Id isian sudah dipakai untuk isian lain.");
+      return HttpResponse.json(stored.survey, { status: 200 });
+    }
+    const example = submitCensusSurvey.body as CensusSurvey;
+    const survey: CensusSurvey = {
+      ...example,
+      ...Object.fromEntries(CENSUS_CONTENT.map((k) => [k, body[k] ?? null])),
+      id: body.id,
+      block_code: blockCode(body.block_id) ?? example.block_code,
+      client_created_at: body.client_created_at,
+      attacked_palms_per_ha: body.palms_attacked / body.area_observed_ha,
+      damaged_frond_pct: body.fronds_observed > 0 ? (body.fronds_damaged / body.fronds_observed) * 100 : null,
+    } as CensusSurvey;
+    censusById.set(body.id, { sent, survey });
+    return HttpResponse.json(survey, { status: submitCensusSurvey.status });
   }),
   http.get(toMswPath(getCatchWeeklySeries.path), ({ request }) => {
     const refused = guard(getCatchWeeklySeries.roles);

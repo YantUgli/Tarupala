@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fmtWeekdayDate,
   fmtDate,
   fmtDateRange,
   fmtDateTime,
@@ -83,5 +84,12 @@ describe("times in the cooperative's zone", () => {
 
   it("names other Indonesian zones", () => {
     expect(fmtTime("2026-12-16T02:20:11Z", "Asia/Makassar")).toBe("10.20 WITA");
+  });
+});
+
+describe("fmtWeekdayDate", () => {
+  it("a calendar date with its weekday (census date)", () => {
+    expect(fmtWeekdayDate("2026-12-16")).toBe("Rabu, 16 Des 2026");
+    expect(fmtWeekdayDate("2027-01-10")).toBe("Minggu, 10 Jan 2027");
   });
 });

@@ -10,6 +10,7 @@ import {
   alertTodo,
   evidencePoints,
   metricSentence,
+  peatReadings,
   STATUS_WORD,
   type AlertDetail,
   type AlertMetric,
@@ -64,8 +65,19 @@ function LimitBar({ value, limit }: { value: number; limit: number }) {
   );
 }
 
-function WhyBox({ alert, metric, boxed }: { alert: AlertDetail; metric: AlertMetric | null; boxed: boolean }) {
+function WhyBox({
+  alert,
+  metric,
+  boxed,
+  timeZone,
+}: {
+  alert: AlertDetail;
+  metric: AlertMetric | null;
+  boxed: boolean;
+  timeZone: string;
+}) {
   const sentence = metricSentence(alert.type, alert.evidence);
+  const readings = alert.type === "peat_water_low" ? peatReadings(alert.evidence) : [];
   return (
     <section
       data-testid="alert-why"
@@ -88,6 +100,15 @@ function WhyBox({ alert, metric, boxed }: { alert: AlertDetail; metric: AlertMet
         <p className="mt-1 text-body">{alert.title}</p>
       )}
       {sentence && <p className="mt-2 text-body">{sentence}</p>}
+      {readings.length > 0 && (
+        <ul data-testid="peat-readings" aria-label="Bacaan" className="mt-2 space-y-0.5 text-body">
+          {readings.map((r) => (
+            <li key={r.measured_at} className="tabular">
+              {fmtTime(r.measured_at, timeZone, true)} · {fmtNum(r.depth_cm)} cm
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -305,7 +326,7 @@ export function AlertDetailView({
         <div className="grid grid-cols-2 gap-5">
           <div className="min-w-0 space-y-4">
             {todoBox}
-            <WhyBox alert={alert} metric={metric} boxed />
+            <WhyBox alert={alert} metric={metric} boxed timeZone={timeZone} />
             <StatusNote alert={alert} timeZone={timeZone} />
             {compare}
             {actions}
@@ -319,7 +340,7 @@ export function AlertDetailView({
       ) : (
         <>
           {todoBox}
-          <WhyBox alert={alert} metric={metric} boxed={false} />
+          <WhyBox alert={alert} metric={metric} boxed={false} timeZone={timeZone} />
           <StatusNote alert={alert} timeZone={timeZone} />
           <div className="space-y-2">
             {traps}
