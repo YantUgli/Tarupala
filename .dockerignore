@@ -1,9 +1,14 @@
 .git
 .env
+.env.*
+!.env.example
 **/node_modules
 **/.venv
 **/__pycache__
+**/.pytest_cache
+**/.ruff_cache
 apps/web
+apps/api/tests
 firmware
 design
 docs

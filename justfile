@@ -24,16 +24,19 @@ test:
     @if [ -f apps/api/pyproject.toml ]; then cd apps/api && uv run pytest -q && uv run ruff check .; else echo "apps/api belum dibuat (tiket A01)"; fi
     @if [ -f apps/web/package.json ]; then cd apps/web && pnpm lint && pnpm typecheck && pnpm test; else echo "apps/web belum dibuat (tiket W01)"; fi
 
-# Compose untuk pengembangan
+# Compose untuk pengembangan. Selama apps/web/Dockerfile belum ada (W01), web dilewati.
 dev:
-    docker compose -f compose.yaml -f compose.dev.yaml up --build
+    @if [ -f apps/web/Dockerfile ]; then docker compose -f compose.yaml -f compose.dev.yaml up --build; \
+    else echo "apps/web/Dockerfile belum ada (W01): menjalankan caddy, api, worker, db saja"; \
+    docker compose -f compose.yaml -f compose.dev.yaml up --build --no-deps db api worker caddy; fi
 
 # Compose profil demo untuk gladi/peragaan, lalu tampilkan IP laptop untuk ESP32 dan HP
 demo:
     docker compose --profile demo up -d --build --wait
     @echo "Dasbor: http://localhost/dasbor"
     @echo -n "IP Wi-Fi laptop (pakai untuk 'url http://<IP>' di ESP32 dan untuk HP): "
-    @powershell.exe -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi*' -ErrorAction SilentlyContinue).IPAddress" 2>/dev/null | tr -d '\r' || echo "(jalankan ipconfig di Windows)"
+    @if command -v powershell.exe > /dev/null; then powershell.exe -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi*' -ErrorAction SilentlyContinue).IPAddress" 2>/dev/null | tr -d '\r'; \
+    else hostname -I | awk '{print $1}'; fi
 
 # Reset peragaan (04 §8c) — masuk sebagai admin contoh lalu panggil endpoint reset
 reset-demo:

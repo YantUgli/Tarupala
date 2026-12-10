@@ -1,14 +1,18 @@
-# Kerangka sesuai docs/01-arsitektur.md Bagian 5b (K39: api dibangun dari akar repo).
-# Isi lengkap (healthcheck, Dockerfile) dibuat Agent 1 di tiket A01.
+# docs/01-arsitektur.md Bagian 5b (K39: api dibangun dari akar repo).
 services:
   caddy:
     image: caddy:2
     ports: ["80:80"]
     environment: [SITE_ADDRESS]
     volumes: ["./infra/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
-    depends_on: [web, api]
+    depends_on:
+      api: {condition: service_healthy}
+      # Tidak wajib: selama apps/web/Dockerfile (W01) belum ada, `just dev` menjalankan backend tanpa web.
+      web: {condition: service_started, required: false}
+    restart: unless-stopped
   web:
     build: apps/web
+    restart: unless-stopped
   api:
     build: {context: ., dockerfile: apps/api/Dockerfile}
     image: tarupala-api
@@ -16,12 +20,20 @@ services:
     env_file: .env
     volumes: ["reports:/data/reports"]
     depends_on: {db: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
   worker:
     image: tarupala-api
     command: python -m app.worker
     env_file: .env
     volumes: ["reports:/data/reports"]
     depends_on: {api: {condition: service_healthy}}
+    restart: unless-stopped
   db:
     image: postgres:16
     env_file: .env
@@ -30,6 +42,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
+    restart: unless-stopped
   simulator:
     build: tools/simulator
     profiles: [demo]
