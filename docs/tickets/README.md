@@ -15,9 +15,9 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi, di `main`; usulan A02 diterima (K47) |
 | `W04-peringatan.md` | web | Daftar + rincian peringatan (HP/desktop), perbaikan Keluar (`Content-Type`), usulan contoh `AlertDetail` Merah/gambut | Selesai 10 Des | Lolos kurasi; usulan contoh diterima (K48) |
 | `A03-ingest-riwayat-reset.md` | api | Ingest 02 §6, titik sambung aturan, pemutaran riwayat fixture, `resetDemo`, `web` wajib di Compose | Selesai 10 Des | Lolos kurasi, di `main`; usulan A03 diterima (K48) |
-| `A04-aturan-dan-pesan.md` | api | Aturan P0 4.1/4.3/4.4, lapisan penerap, antrean pesan + worker + pengirim pratinjau | Selesai 11 Des | Lolos kurasi (worktree, belum di-merge); usulan A04 menunggu Bryant |
+| `A04-aturan-dan-pesan.md` | api | Aturan P0 4.1/4.3/4.4, lapisan penerap, antrean pesan + worker + pengirim pratinjau | Selesai 11 Des | Lolos kurasi, di-merge; usulan A04 menunggu Bryant |
 | `W05-sensus-per-langkah.md` | web | Langkah 0 kontrak 1.0.3 (tes K48), sensus 4 langkah + Terkirim/Belum terkirim | Selesai 11 Des | Lolos kurasi |
-| `A05-dasbor-peringatan-pesan.md` | api | `getOverview`, seri 9 minggu, `listAlerts`/`getAlert`, `listNotifications`, K46; uji web terhadap API sungguhan | Sekarang | Siap |
+| `A05-dasbor-peringatan-pesan.md` | api | `getOverview`, seri 9 minggu, `listAlerts`/`getAlert`, `listNotifications`, K46; uji web terhadap API sungguhan | Selesai 11 Des | Lolos kurasi (worktree, belum di-merge); usulan A05 menunggu Bryant |
 | A06 / simulator / W06+ | api / web | A06 sensus HTTP, rekap, input tiruan, pindah sumber · simulator S2–S4 · W06 Rekap + panel peragaan | Berurutan | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
@@ -30,6 +30,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 **Catatan dari K48 (butir pertama selesai di W05; butir simulator masih terbuka):**
 - Setelah kontrak 1.0.3: `cd apps/web && pnpm gen:api`. Empat tes W04 sengaja mengharapkan 404 untuk `a…0002`/`a…0003` (`alerts.test.tsx` ×3, `handlers.test.ts` ×1) dan akan gagal. Ganti dengan tes yang memastikan rincian Merah sensus ("6,0 pokok terserang per ha", batas 5, tanpa label simulasi) dan Kuning gambut ("37 cm di bawah permukaan", batas 40, dua bacaan 36 dan 37) tampil benar, serta desktop membuka Merah lebih dulu dengan rinciannya. Sampai itu selesai, `pnpm check:api` di `main` merah (sengaja; `just test` tetap hijau).
+- Simulator harus mengirim terus dengan interval `next_interval_s`: begitu berhenti lebih dari 30 detik, titiknya keluar dari rata-rata dan kartu Beranda berubah walau peringatan Kuning tetap terbuka (terlihat di kurasi A05).
 - Simulator perangkat (`tools/simulator/`) belum ada, padahal profil `demo` membangunnya: `just demo` gagal dan S2–S4 dianggap offline 30 detik setelah reset. Butuh tiket tersendiri setelah A04.
 
 **Catatan untuk W04 dan A03+ (dari kurasi A02/W03):**
