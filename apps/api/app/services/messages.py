@@ -1,0 +1,136 @@
+"""WhatsApp messages of alerts (05): variables from the alert evidence, text from whatsapp/templates.py only.
+
+`queue_alert_messages` inserts one `queued` notification per subscribed recipient in the caller's transaction
+(01 §3a step 3); the worker sends them (app/services/message_queue.py).
+"""
+
+from datetime import datetime, time, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.models import Alert, Notification
+from app.models.enums import AlertLevel, AlertType, NotificationChannel, NotificationStatus
+from app.repositories import alerts as repo
+from app.spec import load_templates
+
+ALERT_MESSAGE_TYPE = "alert_yellow_red"
+TEMPLATE_BY_TYPE = {
+    AlertType.CATCH_YELLOW: "tarupala_alert_catch",
+    AlertType.CENSUS_RED: "tarupala_alert_census",
+    AlertType.PEAT_WATER_LOW: "tarupala_alert_peat",
+}
+LEVEL_WORD = {AlertLevel.YELLOW: "KUNING", AlertLevel.RED: "MERAH"}
+PEAT_ZONE_WORDS = {"near_limit": "mendekati batas", "over_limit": "melewati batas"}
+QUIET_FROM, QUIET_UNTIL = time(21, 0), time(6, 0)  # 05 §5 [H]
+
+
+def catch_variables(evidence: dict[str, Any]) -> dict[str, str]:
+    t = load_templates()
+    top = next(p for p in evidence["points"] if p["code"] == evidence["top_point"])
+    counted = [p["code"] for p in evidence["points"] if p["code"] not in evidence["offline_points"]]
+    return {
+        "rata_rata": t.fmt_dec(evidence["avg_per_trap"]),
+        "ambang": t.fmt_num(evidence["thresholds"]["catch_yellow_per_trap_week"]),
+        "titik": f"sentinel {top['code']} blok {top['block']}",
+        "jumlah": t.fmt_num(top["catch"]),
+        "sumber": t.fmt_source(evidence["simulated_points"], counted),
+    }
+
+
+def census_variables(evidence: dict[str, Any], block_code: str) -> dict[str, str]:
+    t = load_templates()
+    thresholds = evidence["thresholds"]
+    findings = []
+    if "damaged_frond_pct" in evidence["triggered_by"]:
+        findings.append(
+            f"{t.fmt_dec(evidence['damaged_frond_pct'])}% pelepah segar rusak "
+            f"(ambang {t.fmt_num(thresholds['census_red_frond_pct'])}%)"
+        )
+    if "attacked_palms_per_ha" in evidence["triggered_by"]:
+        findings.append(
+            f"{t.fmt_dec(evidence['attacked_palms_per_ha'])} pokok terserang per ha "
+            f"(ambang {t.fmt_num(thresholds['census_red_palms_per_ha'])})"
+        )
+    surveyed = datetime.fromisoformat(evidence["surveyed_at"]).date()
+    return {"tanggal": t.fmt_date(surveyed), "blok": block_code, "temuan": " dan ".join(findings)}
+
+
+def peat_variables(evidence: dict[str, Any], level: AlertLevel, point_code: str, block_code: str) -> dict[str, str]:
+    t = load_templates()
+    return {
+        "level": LEVEL_WORD[level],
+        "titik": f"{point_code} blok {block_code}",
+        "kedalaman": t.fmt_num(evidence["readings"][-1]["depth_cm"]),
+        "keterangan": PEAT_ZONE_WORDS[evidence["zone"]],
+    }
+
+
+def alert_variables(session: Session, alert: Alert, evidence: dict[str, Any]) -> dict[str, str]:
+    if alert.type == AlertType.CATCH_YELLOW:
+        return catch_variables(evidence)
+    if alert.type == AlertType.CENSUS_RED:
+        assert alert.block_id is not None
+        return census_variables(evidence, repo.block_code(session, alert.block_id))
+    if alert.type == AlertType.PEAT_WATER_LOW:
+        assert alert.monitoring_point_id is not None
+        point, block = repo.point_with_block_code(session, alert.monitoring_point_id)
+        return peat_variables(evidence, alert.level, point.code, block)
+    raise ValueError(f"no P0 message for alert type {alert.type}")
+
+
+def first_attempt_at(now: datetime, timezone: str, demo_mode: bool) -> datetime:
+    """05 §5 quiet hours: messages made 21:00–06:00 local wait until 06:00; off while demo_mode is on."""
+    if demo_mode:
+        return now
+    tz = ZoneInfo(timezone)
+    local = now.astimezone(tz)
+    if QUIET_UNTIL <= local.time() < QUIET_FROM:
+        return now
+    day = local.date() if local.time() < QUIET_UNTIL else local.date() + timedelta(days=1)
+    return datetime.combine(day, QUIET_UNTIL, tzinfo=tz)
+
+
+def queue_alert_messages(
+    session: Session,
+    alert: Alert,
+    evidence: dict[str, Any],
+    *,
+    now: datetime,
+    timezone: str,
+    demo_mode: bool,
+    settings: Settings,
+) -> list[Notification]:
+    """One queued row per recipient for a new or escalated alert (04 §5c). Yellow/red are never merged (05 §6)."""
+    template = TEMPLATE_BY_TYPE.get(alert.type)
+    if template is None:
+        return []
+    recipients = repo.subscribed_recipients(session, alert.cooperative_id, ALERT_MESSAGE_TYPE)
+    if not recipients:
+        return []
+    variables = alert_variables(session, alert, evidence)
+    text = load_templates().render(template, variables)
+    channel = NotificationChannel.PREVIEW if settings.wa_sender == "preview" else NotificationChannel.WHATSAPP
+    attempt_at = first_attempt_at(now, timezone, demo_mode)
+    return repo.add_notifications(
+        session,
+        [
+            {
+                "cooperative_id": alert.cooperative_id,
+                "recipient_id": r.id,
+                "alert_id": alert.id,
+                "message_type": ALERT_MESSAGE_TYPE,
+                "template_name": template,
+                "channel": channel,
+                "variables": variables,
+                "rendered_text": text,
+                "status": NotificationStatus.QUEUED,
+                "attempt_count": 0,
+                "next_attempt_at": attempt_at,
+                "created_at": now,
+            }
+            for r in recipients
+        ],
+    )

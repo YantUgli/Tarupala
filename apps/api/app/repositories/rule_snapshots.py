@@ -1,0 +1,193 @@
+"""Snapshot builders of the rule engine (04 §7): read the database, hand pure values to `app/rules/`."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.models import (
+    Alert,
+    Block,
+    CensusSurvey,
+    Cooperative,
+    CooperativeSettings,
+    Device,
+    DeviceSensor,
+    MonitoringPoint,
+    Reading,
+)
+from app.models.enums import AlertStatus, MonitoringPointKind, ReadingKind
+from app.rules import device_status
+from app.rules.catch import CatchSnapshot, SentinelWeek
+from app.rules.census_red import CensusSnapshot
+from app.rules.intents import RuleSettings, week_bounds
+from app.rules.peat import PeatReading, PeatSnapshot
+
+
+def rule_settings(row: CooperativeSettings) -> RuleSettings:
+    return RuleSettings(
+        catch_yellow_per_trap_week=Decimal(row.catch_yellow_per_trap_week),
+        census_red_frond_pct=Decimal(row.census_red_frond_pct),
+        census_red_palms_per_ha=Decimal(row.census_red_palms_per_ha),
+        peat_max_depth_cm=Decimal(row.peat_max_depth_cm),
+        peat_warning_margin_cm=Decimal(row.peat_warning_margin_cm),
+        peat_confirm_readings=row.peat_confirm_readings,
+    )
+
+
+def cooperative_settings(session: Session, cooperative_id: uuid.UUID) -> CooperativeSettings:
+    row = session.get(CooperativeSettings, cooperative_id)
+    if row is None:
+        raise RuntimeError(f"cooperative {cooperative_id} has no settings row")
+    return row
+
+
+def cooperative_timezone(session: Session, cooperative_id: uuid.UUID) -> str:
+    tz = session.scalar(select(Cooperative.timezone).where(Cooperative.id == cooperative_id))
+    if tz is None:
+        raise RuntimeError(f"cooperative {cooperative_id} not found")
+    return tz
+
+
+def _active_mapping(at: datetime):
+    return and_(DeviceSensor.active_from <= at, or_(DeviceSensor.active_to.is_(None), DeviceSensor.active_to > at))
+
+
+def current_device(session: Session, point_id: uuid.UUID, at: datetime) -> Device | None:
+    """Device of the mapping that feeds the point at `at` (latest `active_from` when several overlap)."""
+    stmt = (
+        select(Device)
+        .join(DeviceSensor, DeviceSensor.device_id == Device.id)
+        .where(DeviceSensor.monitoring_point_id == point_id, _active_mapping(at))
+        .order_by(DeviceSensor.active_from.desc())
+        .limit(1)
+    )
+    return session.scalar(stmt)
+
+
+def catch_snapshot(session: Session, cooperative_id: uuid.UUID, now: datetime) -> CatchSnapshot:
+    """Running-week catch per active sentinel (04 §3c) with the online/simulated state of its device.
+
+    A sentinel is `simulated` when its current device is simulated or when a simulated device delivered some of
+    this week's catch (K9). A sentinel without a current device is counted as offline.
+    """
+    settings = cooperative_settings(session, cooperative_id)
+    timezone = cooperative_timezone(session, cooperative_id)
+    start, end = week_bounds(now, timezone)
+    in_week = and_(
+        Reading.monitoring_point_id == MonitoringPoint.id,
+        Reading.kind == ReadingKind.CATCH,
+        Reading.measured_at >= start,
+        Reading.measured_at < end,
+    )
+    total = select(func.coalesce(func.sum(Reading.value), 0)).where(in_week).correlate(MonitoringPoint)
+    simulated_catch = (
+        select(Reading.id)
+        .join(DeviceSensor, DeviceSensor.id == Reading.device_sensor_id)
+        .join(Device, Device.id == DeviceSensor.device_id)
+        .where(in_week, Reading.value > 0, Device.is_simulated.is_(True))
+        .correlate(MonitoringPoint)
+        .exists()
+    )
+    stmt = (
+        select(MonitoringPoint, Block.code, total.scalar_subquery(), simulated_catch)
+        .join(Block, Block.id == MonitoringPoint.block_id)
+        .where(
+            MonitoringPoint.cooperative_id == cooperative_id,
+            MonitoringPoint.kind == MonitoringPointKind.SENTINEL,
+            MonitoringPoint.is_active.is_(True),
+        )
+        .order_by(MonitoringPoint.code)
+    )
+    sentinels = []
+    for point, block_code, catch, had_simulated in session.execute(stmt).all():
+        device = current_device(session, point.id, now)
+        online = device is not None and not device_status.is_offline(
+            is_active=device.is_active,
+            last_seen_at=device.last_seen_at,
+            created_at=device.created_at,
+            interval_s=device_status.effective_interval_s(
+                device.report_interval_s, settings.demo_mode, settings.report_interval_s
+            ),
+            offline_factor=float(settings.device_offline_factor),
+            offline_min_s=settings.device_offline_min_s,
+            now=now,
+        )
+        if device is not None and not device.is_active:
+            online = False
+        sentinels.append(
+            SentinelWeek(
+                code=point.code,
+                block_code=block_code,
+                catch=Decimal(catch),
+                online=online,
+                simulated=bool(had_simulated) or (device is not None and device.is_simulated),
+            )
+        )
+    return CatchSnapshot(cooperative_id=cooperative_id, timezone=timezone, sentinels=tuple(sentinels))
+
+
+def peat_point(session: Session, point_id: uuid.UUID) -> MonitoringPoint | None:
+    """The point when it is an active peat well, otherwise None (4.4 runs only for those)."""
+    point = session.get(MonitoringPoint, point_id)
+    if point is None or point.kind != MonitoringPointKind.PEAT_WELL or not point.is_active:
+        return None
+    return point
+
+
+def peat_snapshot(session: Session, point: MonitoringPoint, settings: RuleSettings) -> PeatSnapshot:
+    stmt = (
+        select(Reading, Device.is_simulated)
+        .join(DeviceSensor, DeviceSensor.id == Reading.device_sensor_id)
+        .join(Device, Device.id == DeviceSensor.device_id)
+        .where(Reading.monitoring_point_id == point.id, Reading.kind == ReadingKind.WATER_DEPTH_CM)
+        .order_by(Reading.measured_at.desc(), Reading.id.desc())
+        .limit(settings.peat_confirm_readings)
+    )
+    rows = list(reversed(session.execute(stmt).all()))
+    dedupe_key = f"peat_water_low:{point.id}"
+    same_key = (Alert.cooperative_id == point.cooperative_id, Alert.dedupe_key == dedupe_key)
+    has_open = session.scalar(select(Alert.id).where(*same_key, Alert.status != AlertStatus.RESOLVED)) is not None
+    last_triggered = session.scalar(select(func.max(Alert.last_triggered_at)).where(*same_key))
+    min_since = None
+    if last_triggered is not None and not has_open:
+        min_since = session.scalar(
+            select(func.min(Reading.value)).where(
+                Reading.monitoring_point_id == point.id,
+                Reading.kind == ReadingKind.WATER_DEPTH_CM,
+                Reading.measured_at > last_triggered,
+            )
+        )
+    return PeatSnapshot(
+        cooperative_id=point.cooperative_id,
+        block_id=point.block_id,
+        monitoring_point_id=point.id,
+        point_code=point.code,
+        readings=tuple(PeatReading(measured_at=r.measured_at, depth_cm=Decimal(r.value)) for r, _ in rows),
+        has_open_alert=has_open,
+        had_alert=last_triggered is not None,
+        min_depth_since_last_alert=None if min_since is None else Decimal(min_since),
+        simulated=any(sim for _, sim in rows),
+    )
+
+
+def census_snapshot(session: Session, survey_id: uuid.UUID) -> CensusSnapshot:
+    row = session.execute(
+        select(CensusSurvey, Block.code)
+        .join(Block, Block.id == CensusSurvey.block_id)
+        .where(CensusSurvey.id == survey_id)
+    ).first()
+    if row is None:
+        raise LookupError(f"census survey {survey_id} not found")
+    survey, block_code = row
+    return CensusSnapshot(
+        survey_id=survey.id,
+        cooperative_id=survey.cooperative_id,
+        block_id=survey.block_id,
+        block_code=block_code,
+        surveyed_at=survey.surveyed_at,
+        damaged_frond_pct=None if survey.damaged_frond_pct is None else Decimal(survey.damaged_frond_pct),
+        attacked_palms_per_ha=None if survey.attacked_palms_per_ha is None else Decimal(survey.attacked_palms_per_ha),
+    )

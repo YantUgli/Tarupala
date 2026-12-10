@@ -1,4 +1,4 @@
-"""Migration 0001 creates every table, enum and index of docs/03 and downgrades cleanly."""
+"""Migrations 0001–0002 create every table, enum and index of docs/03 and downgrades cleanly."""
 
 from alembic import command
 from alembic.autogenerate import compare_metadata
@@ -94,6 +94,9 @@ def test_upgrade_creates_schema_of_03_and_downgrade_is_clean(scratch_db_url):
             assert "(device_sensor_id, measured_at)" in idx["ix_readings_device_sensor_measured_at"]
             assert "(device_id, seq)" in idx["uq_ingest_messages_device_id_seq"]
             assert "(cooperative_id, period)" in idx["uq_monthly_reports_cooperative_id_period"]
+            # K47 (0002): queue scan of the worker
+            queue = idx["ix_notifications_queued_next_attempt_at"]
+            assert "(next_attempt_at) WHERE (status = 'queued'::notification_status)" in queue
 
             # Models and migration agree: nothing left for autogenerate to do.
             diff = compare_metadata(MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata)

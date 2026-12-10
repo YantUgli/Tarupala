@@ -9,19 +9,46 @@ from apscheduler.events import EVENT_SCHEDULER_STARTED, SchedulerEvent
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 from app.config import get_settings
+from app.db import get_sessionmaker
 from app.logging_setup import setup_logging
+from app.senders import Sender, get_sender
+from app.services.message_queue import process_queue
+from app.timeutil import utc_now
 
 logger = logging.getLogger("app.worker")
 
 
-def build_scheduler() -> BlockingScheduler:
+QUEUE_INTERVAL_S = 2
+
+
+def send_queue(sender: Sender) -> None:
+    """One pass over the message queue (01 §3c). Errors are logged; the next tick tries again."""
+    try:
+        with get_sessionmaker()() as session:
+            process_queue(session, sender, utc_now())
+    except Exception:
+        logger.exception("antrean pesan gagal diproses")
+
+
+def build_scheduler(sender: Sender | None = None) -> BlockingScheduler:
     scheduler = BlockingScheduler(timezone="UTC", job_defaults={"coalesce": True, "misfire_grace_time": 3600})
-    # Later tickets add: queue sender (2 s), offline check (10 s), daily/weekly jobs per cooperative.
+    sender = sender or get_sender(get_settings().wa_sender)
+    scheduler.add_job(
+        send_queue,
+        "interval",
+        seconds=QUEUE_INTERVAL_S,
+        args=[sender],
+        id="message_queue",
+        max_instances=1,
+        misfire_grace_time=QUEUE_INTERVAL_S,
+    )
+    # Later tickets add: offline check (10 s), daily/weekly jobs per cooperative (P1).
     return scheduler
 
 
 def main() -> None:
     setup_logging()
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)  # no "Running job" line every 2 s
     settings = get_settings()
     scheduler = build_scheduler()
 

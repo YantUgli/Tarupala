@@ -60,6 +60,13 @@ class Notification(CreatedAtMixin, Base):
     """Message queue and delivery record (K26, K28)."""
 
     __tablename__ = "notifications"
+    __table_args__ = (
+        Index(
+            "ix_notifications_queued_next_attempt_at",
+            "next_attempt_at",
+            postgresql_where=text("status = 'queued'"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     cooperative_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cooperatives.id"))
