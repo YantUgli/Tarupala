@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     reports_dir: Path = Path("/data/reports")
     spec_dir: Path = Field(default_factory=default_spec_dir)
     db_connect_timeout_s: int = 3
+    # APP_ENV=demo only: E.164 numbers (comma separated) replacing the fixture recipients' numbers in order (K37).
+    demo_recipient_phones: str = ""
+
+    @property
+    def demo_recipient_phone_list(self) -> list[str]:
+        return [p.strip() for p in self.demo_recipient_phones.split(",") if p.strip()]
 
     @field_validator("spec_dir")
     @classmethod

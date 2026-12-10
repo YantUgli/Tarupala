@@ -38,6 +38,11 @@ demo:
     @if command -v powershell.exe > /dev/null; then powershell.exe -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi*' -ErrorAction SilentlyContinue).IPAddress" 2>/dev/null | tr -d '\r'; \
     else hostname -I | awk '{print $1}'; fi
 
+# Muat data induk koperasi contoh ke api yang sedang menyala (A02). T bawaan = sekarang.
+# Contoh: just seed --at 2026-12-16T08:55:00+07:00
+seed *args:
+    docker compose exec -T api python -m app.seed {{args}}
+
 # Reset peragaan (04 §8c) — masuk sebagai admin contoh lalu panggil endpoint reset
 reset-demo:
     @c=$(mktemp); curl -sf -c $c -H 'Content-Type: application/json' -d '{"phone_e164":"+6281200000001","password":"admin-peragaan"}' http://localhost/api/v1/auth/login > /dev/null \
