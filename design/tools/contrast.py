@@ -125,6 +125,17 @@ PAIRS = [
     ("foreground", "stage-background-fallback", "text", "Mode panggung, latar cadangan"),
     ("muted-foreground", "stage-background-fallback", "text", "Mode panggung, latar cadangan"),
     ("chart-mid", "stage-background-fallback", "graphic", "Mode panggung, latar cadangan"),
+    # D06: desktop and Mode panggung screens
+    ("chart-mid", "muted", "graphic", "Ikon Kumbang di ubin ikon (D06)"),
+    ("module-rain", "muted", "graphic", "Ikon Hujan di ubin ikon (D06)"),
+    ("earth", "muted", "graphic", "Ikon Gambut di ubin ikon (D06)"),
+    ("foreground", "border", "graphic", "Isi bilah 'Kenapa muncul' di lintasan (D06)"),
+    ("border", "muted", "info", "Lintasan bilah di blok 'Kenapa muncul' (D06)"),
+    ("muted-foreground", "card", "graphic", "Garis lencana netral BARU dan label pratinjau (D06)"),
+    ("primary", "card", "graphic", "Garis baris daftar yang dipilih (D06)"),
+    ("primary-subtle", "card", "info", "Navigasi samping/tab aktif di putih (D06; dibedakan oleh bobot + ikon)"),
+    ("accent-sprout", "primary", "graphic", "Pola sentinel di pita kepala Mode panggung (D06)"),
+    ("primary-raised", "primary", "info", "Chip PERAGAAN di kepala (dibedakan oleh kata, D06)"),
 ]
 
 

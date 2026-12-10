@@ -519,3 +519,119 @@ Pasangan wajib yang gagal: 0
 ## Pertanyaan terbuka (D05)
 
 Tidak ada. Uji proyektor (bobot, krem vs `stage-background-fallback`, `chart-mid`, `module-rain`) tetap dijadwalkan di gladi teknis 1.
+
+---
+
+# D06 — Tiga layar desktop dan Mode panggung
+
+**Status:** usulan, menunggu persetujuan Bryant. **Tanggal:** 10 Des 2026 · **Alat:** FigCraft (headless) · **Token:** palet B (`DESIGN.md`), tanpa warna baru.
+
+## Berkas
+
+| Berkas | Isi |
+|---|---|
+| `design/desktop-v4.figcraft` | Halaman `Desktop v4`: layar 1, 2, varian 2b, layar 3, varian 3b. Halaman `Komponen` = salinan komponen HP v3 yang **diubah ke palet B di berkas ini saja** (lencana 13/700, garis `border`, chevron `muted-foreground`, tindakan `primary-raised`, tombol `primary`). `mobile-v3.figcraft` tidak diubah, jadi komponennya masih palet A |
+| `design/exports/v4/1-beranda-desktop.png` | Beranda desktop 1280×800, pengurus (L-B1) |
+| `design/exports/v4/2-peringatan-desktop.png` | Peringatan daftar–rincian 1280×800 (L-A1 + L-A2, `AlertDetailCatchYellow`) |
+| `design/exports/v4/2b-peringatan-desktop-formulir-tutup.png` | Varian: formulir tutup (P1, L-A3) terbuka di bawah rincian; bingkai diperpanjang ke 1300 px untuk memperlihatkan panel yang digulir |
+| `design/exports/v4/3-panggung-beranda.png` | Beranda Mode panggung 1366×768 |
+| `design/exports/v4/3b-panggung-lencana-baru.png` | Varian: kartu dengan lencana netral BARU (0–10 detik) dan tanpa BARU (sesudahnya) |
+| `design/exports/v4/tokens.png` + `design/tarupala-tokens-v3.figcraft` | Contoh "Di kepala / pita panggung" diganti menjadi kepala yang benar: lambang, "Tarupala", nama koperasi + "Diperbarui 09.20", chip PERAGAAN. Tidak ada lagi lencana KUNING/MERAH di kepala |
+| `design/tools/contrast.py` | +10 pasangan D06 (ikon modul di `muted`, isi bilah di lintasan, garis lencana netral, garis baris terpilih, pola sentinel di `primary`, chip PERAGAAN di `primary`). `--strict` keluar 0 |
+
+Komponen yang dipakai sebagai instance: `Kartu peringatan HP` (3 kartu di layar 1), `Lencana` (Kuning/Merah/Simulasi/Netral di semua layar; di layar 3 di-*override* ke 30 px; BARU = varian Netral dengan teks diganti dan ikon disembunyikan), `Logo/Lockup header`, `Tombol` (Primer/Sekunder). Ikon diambil dari `mobile-v3` (bug, cloud-rain, droplet, clipboard, ikon bilah bawah).
+
+## Keputusan tata letak per layar
+
+### Layar 1 — Beranda desktop (1280×800)
+
+| Bagian | Ukuran | Tailwind `lg:` (usulan untuk Agent 2) |
+|---|---|---|
+| Kepala | tinggi 64, penuh | `h-16 px-5 lg:px-6` |
+| Navigasi samping | 216 | `lg:grid lg:grid-cols-[216px_minmax(0,1fr)]` pada kerangka; item `h-12 rounded-[10px] px-3` |
+| Isi | 1064 lebar, padding 24/32 | `lg:px-8 lg:py-6` |
+| Kolom kiri / kanan | 600 / 376, celah 24 | `lg:grid lg:grid-cols-[minmax(0,1fr)_376px] lg:gap-6` |
+| Ubin modul | 3 × ±189, celah 16 | `grid grid-cols-3 gap-4` |
+| Tabel titik pantau | kolom 68 / 68 / sisa, baris 36 | `grid-cols-[68px_68px_1fr]` |
+
+- **Kiri ±2/3:** "3 hal perlu dicek" (kartu sama dengan HP, Merah → Kuning) lalu "Keadaan kebun" sebagai 3 ubin (RR4, RR6). Ubin Kumbang memuat grafik batang 9 minggu (1,5 … 12,5 · 10,3; minggu ini `primary`, minggu lalu `chart-mid`, garis batas 10 putus-putus, label "19 Okt" dan "Minggu ini"). Ubin Gambut memuat skala lurus 0–50 cm dengan tanda "batas 40" dan chip netral MENDEKATI BATAS.
+- **Kanan ±1/3:** "Pesan terakhir" (teks utuh `NotificationCatchYellow`, label "pratinjau, tidak lewat WhatsApp", "Terkirim 09.12") di atas, karena itu bukti akibat di peragaan (K28); "Titik pantau" 6 baris di bawah (RR7).
+- Kolom kanan dibuat 376 px (bukan tepat 1/3 = 325) supaya pesan muat ±8 baris dan kolom "Keterangan" tabel muat lencana DI ATAS BATAS tanpa memotong. Hasilnya muat 800 px tanpa gulir.
+- "Isi sensus" dan sakelar "Mode panggung" dipindah ke bagian bawah navigasi samping; nama + peran di paling bawah (L-U2).
+- Baris "Tanpa label SIMULASI: sensor fisik di papan." menjelaskan kenapa S1, H1, G1 tidak berlabel.
+
+### Layar 2 — Peringatan daftar–rincian (1280×800)
+
+| Bagian | Ukuran | Tailwind `lg:` |
+|---|---|---|
+| Daftar / rincian | 368 / 624 (±37/63), celah 24, padding isi 20/24 | `lg:grid lg:grid-cols-[368px_minmax(0,1fr)] lg:gap-6 lg:px-6 lg:py-5` |
+| Rincian dalam | 2 kolom 282, celah 20, padding 20 | `grid grid-cols-2 gap-5 p-5`; panel `overflow-y-auto` |
+
+- **Daftar (RR6, RR5):** tab Terbuka/Selesai (`listAlerts?status=…`), baris berisi lencana + judul pendek + kalimat tindakan + "kolom status" (Terbuka · Dipicu 1× · Dibuka 09.xx). Baris terpilih = garis `primary` 2 px, bukan warna status.
+- **Rincian (RR3):** semua lipatan terbuka. Kiri: "Yang harus dilakukan" → "Kenapa muncul?" (10,3 ekor per perangkap, bilah dengan batas 10, "Saat dibuat 10,3 · terakhir 10,3 · angka asli sistem 10,25") → "Tindakan yang dicatat" ("Belum ada tindakan yang dicatat.", `actions: []`) → tombol "Sudah dicek, tutup" (P1). Kanan: "Angka per perangkap" (tabel S1–S4) dan "Pesan yang dikirim" (teks utuh). Susunan ini mengikuti D04 L-A2 desktop.
+- Meta di kanan atas: "Dibuka Rabu, 16 Des 09.12 · Terbuka · dipicu 1 kali" (`opened_at`, `status`, `trigger_count`).
+- Yang terbuka di gambar adalah peringatan ketiga (kumbang, sesuai tiket). Di kode, D04 tetap berlaku: tanpa pilihan, peringatan pertama (Merah) yang langsung terbuka.
+- **Varian 2b:** formulir tutup muncul di dalam panel, di bawah rincian (pilihan cepat, "Catatan (wajib)", teks bantuan, sakelar "Catat juga sebagai tindakan", "Simpan dan tutup" + "Batal"). Tombol "Sudah dicek, tutup" disembunyikan selama formulir terbuka.
+
+### Layar 3 — Beranda Mode panggung (1366×768)
+
+| Bagian | Ukuran | Tailwind (di bawah `[data-stage]`) |
+|---|---|---|
+| Kepala | tinggi 84 | `h-[84px] px-6` |
+| Tiga zona | 460 / 380 / sisa (438), tinggi 534, celah 20 | `grid grid-cols-[460px_380px_minmax(0,1fr)] gap-5 px-6 pt-5` |
+| Pita bawah | tinggi 94, Gambut sisa / Hujan sesuai isi | `grid grid-cols-[minmax(0,1fr)_auto] gap-5 h-[94px]` |
+
+- Tanpa navigasi samping. Kepala: lambang + "Tarupala" 30, nama koperasi 23/700, "Diperbarui 09.20" 20, chip PERAGAAN 30/700 di `primary-raised`, pola sentinel (cincin + titik `accent-sprout`) di bagian kosong pita kepala. **Tidak ada lencana status di kepala.**
+- **Zona 1 Perlu dicek:** kartu panggung (lencana 30, judul 30, tindakan 23). Kartu Kuning gambut (dibuka 09.20 = "Diperbarui 09.20") memakai lencana netral **BARU** (garis `muted-foreground`, putih, tanpa kedip); hilang setelah ±10 detik (varian 3b).
+- **Zona 2 Kumbang minggu ini:** lencana SIMULASI 30, "10,3" 80/800 + "/ batas 10" 30, kalimat "ekor per perangkap. Paling banyak S1: 13 ekor." 20, 4 batang S1–S4 (skala 0–14, garis batas 10 putus-putus, angka 30 di bawah batang, label "S1 fisik" / "S2–S4 simulasi" 18).
+- **Zona 3 Pesan terakhir:** satu pesan terbaru, teks 20/140%, label pratinjau 18.
+- **Pita bawah:** "Air gambut G1 37 cm" + chip MENDEKATI BATAS 30; "Hujan 1,0 mm hari ini · 3,4 mm minggu ini".
+- **Periksa (`inspect_document`/`get_node`):** ukuran huruf terkecil 18 px (label sumbu, meta pesan, label pratinjau); judul, angka, dan lencana ≥30 (kecuali satuan dan kalimat isi, 20–23). Isi berakhir di y = 748 (pita bawah 654 + 94), di bawah 768; ketiga zona berakhir ≤ 627 di dalam tinggi zona 638. Tidak ada gulir.
+
+### Aturan Mode panggung untuk Agent 2
+
+1. Nyalakan dengan atribut `data-stage` di `<html>` (sakelar di navigasi samping, disimpan per perangkat). Tidak mengubah data, urutan, istilah, atau warna.
+2. Sembunyikan navigasi samping; kerangka menjadi kepala + `main` saja.
+3. Pakai token `stage-*`: display 80, metric 60, metric-sm 45, title 35, heading/judul kartu/lencana/angka 30, body-lg 23, body 20, label 18. **Tidak ada teks di bawah 18 px**, termasuk label sumbu dan keterangan.
+4. Lencana (Kuning, Merah, SIMULASI, BARU, chip zona) 30 px. Karena itu lencana panjang seperti DI ATAS BATAS tidak muat di bawah batang; S1 ditandai lewat batang yang melewati garis batas + kalimat "Paling banyak S1: 13 ekor" (lihat pertanyaan 2).
+5. Beranda harus muat 1366×768 tanpa gulir; bila nanti ada >3 peringatan terbuka, tampilkan 3 teratas (Merah dulu) + baris "dan N lainnya" (asumsi, belum digambar).
+6. BARU: tampil ±10 detik untuk peringatan yang `opened_at`-nya baru masuk lewat polling `overview`; tanpa animasi kedip (RR11).
+7. Tanpa *tooltip*/hover.
+
+## Isi dan fungsi desktop yang belum ada di HP v3 (K43)
+
+Semua data di tiga layar berasal dari `getOverview`, `listAlerts`, `getAlert`, `getCatchWeeklySeries` yang juga dipakai HP. Celah yang ditemukan, untuk diperbaiki di sisi HP (bukan di desktop):
+
+| Di desktop | Di HP v3 | Catatan |
+|---|---|---|
+| "Angka saat dibuat dan terakhir" (10,3 / 10,3 / 10,25) dan "dipicu 1 kali" di rincian | Belum digambar | Sudah ada di D04 L-A2 (b) sebagai lipatan; perlu ditambahkan saat layar HP direvisi |
+| "Tindakan yang dicatat" di rincian | Belum digambar | Sama: D04 sudah mewajibkan lipatan ini di HP |
+| "Hujan 3,4 mm minggu ini" (ubin Hujan, tabel, pita panggung) | Tidak tampil di Beranda HP; baris Hujan menuju L-G2 yang P1 dan belum digambar | Usul: tambahkan "3,4 mm minggu ini" sebagai keterangan kecil di baris Hujan HP (data sudah ada di `overview`) |
+| Tab "Selesai" dan kolom status/jumlah pemicu di daftar peringatan | Daftar peringatan HP belum digambar di v3 | Sesuai D04 L-A1 (prioritas c, boleh langsung hanya di desktop; di HP tetap tercapai lewat rincian) |
+| Sakelar "Mode panggung" | Tidak ada | Disengaja: mode khusus layar lebar (D04 5c), bukan data |
+| Kolom "data terakhir" per titik (`last_reading_at`) | Hanya muncul saat offline | **Tidak digambar** di tabel desktop agar isi tetap sama; bila Bryant ingin kolom ini, tambahkan juga di HP (mis. di layar Grafik per perangkap) |
+
+## Pemeriksaan
+
+- Angka dari kontrak: 10,3 / batas 10; S1 13 (fisik, DI ATAS BATAS netral), S2 9, S3 10, S4 9 (SIMULASI di semua tempat); H1 1,0 mm hari ini / 3,4 mm minggu ini; G1 37 cm MENDEKATI BATAS (netral); 3 peringatan terbuka (Merah sensus B3 09.14, Kuning G1 09.20, Kuning tangkapan 09.12); pesan = `rendered_text` NotificationCatchYellow apa adanya (memuat kata "ambang" karena itu teks template, bukan teks tampilan).
+- Kuning/Merah hanya pada lencana di kartu putih. `above_threshold`, simulasi, zona gambut, BARU, PERAGAAN, status pesan: netral. Tidak ada teks warna modul di krem (ikon modul ada di ubin `muted` di dalam kartu putih).
+- `python3 design/tools/contrast.py --strict` → keluar 0.
+- `design.audit` (preset recommended), tingkat tinggi: 0 temuan di kelima bingkai (tidak ada masalah kontras, teks terpotong, atau isi terpotong). Temuan sedang/rendah yang sengaja tidak diubah:
+  - `spacing.off-grid` (layar 1: 22): padding lencana 5/10 dan celah 6/10/14 berasal dari token komponen `DESIGN.md` dan kartu HP v3; mengubahnya membuat desktop berbeda dari HP.
+  - `radius.off-scale` (layar 2: 25, layar 3: 5): radius 6/10/14 = token `sm`/`md`/`lg`.
+  - `type.sizes` (7–8 ukuran per layar): skala tipografi proyek (`DESIGN.md`), sama seperti keputusan D05 no. 7.
+
+## Asumsi
+
+- Ikon modul ditaruh di ubin kecil `muted` (#F7F3EC), bukan `primary-subtle`, supaya tiga modul setara dan hijau tidak dibaca sebagai status.
+- Logo masih raster placeholder (butir 13 belum ada).
+- Skala gambut 0–50 cm dengan tanda batas 40 diambil dari judul peringatan G1 ("mendekati batas 40 cm"); nilai batas sebenarnya dibaca Agent 2 dari pengaturan.
+- Panel rincian desktop menggulir sendiri bila isinya lebih panjang (varian 2b).
+
+## Pertanyaan terbuka untuk Bryant (D06)
+
+1. **Chip PERAGAAN di kepala panggung 30 px** mengikuti aturan "lencana ≥30". Terasa cukup menonjol; boleh diturunkan ke 23 (body-lg) karena itu chip mode, bukan lencana status?
+2. **S1 di panggung tanpa lencana DI ATAS BATAS** (tidak muat pada 30 px di bawah batang). Penandanya batang yang melewati garis batas + kalimat "Paling banyak S1: 13 ekor". Cukup, atau perlu lencana netral kecil (melanggar ≥30) / zona 2 dilebarkan?
+3. **Label "simulasi" di bawah batang panggung** berupa teks 18/700, bukan lencana, ditambah satu lencana SIMULASI 30 px di kepala zona. Setuju?
+4. **Kolom "data terakhir"** di tabel Titik pantau: perlu (dan ditambahkan juga di HP), atau cukup pita offline seperti sekarang?
+5. Komponen di `mobile-v3.figcraft` masih palet A. Perlu diperbarui ke palet B di tiket tersendiri, atau cukup `desktop-v4.figcraft` sebagai acuan komponen?
