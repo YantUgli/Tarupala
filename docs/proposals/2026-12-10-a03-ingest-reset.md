@@ -1,6 +1,6 @@
 # Usulan dari A03 (ingest, riwayat, reset): titik awal di DoD, penolakan reset, pemetaan berdasar waktu
 
-**Dari:** Agent 1 (api), tiket A03 · **Tanggal:** 10 Des 2026 · **Status:** menunggu Bryant
+**Dari:** Agent 1 (api), tiket A03 · **Tanggal:** 10 Des 2026 · **Status:** diterima Bryant 10 Des 2026 (K48)
 **Menyentuh:** `docs/tickets/A03-ingest-riwayat-reset.md` (DoD), `docs/02-payload-perangkat.md` §6, `contracts/openapi.yaml` (`resetDemo` 403), `fixtures/README.md` §6
 
 Kode sudah berjalan dengan asumsi teraman di bawah. Tidak ada berkas K40 yang diubah.

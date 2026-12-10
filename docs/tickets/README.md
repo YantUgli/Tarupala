@@ -13,11 +13,15 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `D07-rapikan-aturan-d06.md` | design (FigCraft) | Catat keputusan D06 + kepala boleh berisi kontrol; rapikan tokens.png, chip PERAGAAN 23 | Selesai 10 Des | Lolos kurasi |
 | `W03-beranda.md` | web | Beranda HP/desktop/panggung, Beranda petugas, grafik 9 minggu, BARU, data tiruan keluar dari image | Selesai 10 Des | Lolos kurasi |
 | `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi, di `main`; usulan A02 diterima (K47) |
-| `W04-peringatan.md` | web | Daftar + rincian peringatan (HP/desktop), perbaikan Keluar (`Content-Type`), usulan contoh `AlertDetail` Merah/gambut | Selesai 10 Des | Lolos kurasi; usulan contoh menunggu Bryant |
-| `A03-ingest-riwayat-reset.md` | api | Ingest 02 §6, titik sambung aturan, pemutaran riwayat fixture, `resetDemo`, `web` wajib di Compose | Selesai 10 Des | Lolos kurasi (worktree `tarupala-api`, belum di-merge); usulan A03 menunggu Bryant |
+| `W04-peringatan.md` | web | Daftar + rincian peringatan (HP/desktop), perbaikan Keluar (`Content-Type`), usulan contoh `AlertDetail` Merah/gambut | Selesai 10 Des | Lolos kurasi; usulan contoh diterima (K48) |
+| `A03-ingest-riwayat-reset.md` | api | Ingest 02 §6, titik sambung aturan, pemutaran riwayat fixture, `resetDemo`, `web` wajib di Compose | Selesai 10 Des | Lolos kurasi, di `main`; usulan A03 diterima (K48) |
 | A04–A06 / W05+ | api / web | A04 aturan + pesan · A05 overview/peringatan/pesan (K46) · A06 sensus, rekap, peragaan · W05 sensus per langkah | Berurutan | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
+
+**Catatan untuk tiket web berikutnya (langkah 0, dari K48):**
+- Setelah kontrak 1.0.3: `cd apps/web && pnpm gen:api`. Empat tes W04 sengaja mengharapkan 404 untuk `a…0002`/`a…0003` (`alerts.test.tsx` ×3, `handlers.test.ts` ×1) dan akan gagal. Ganti dengan tes yang memastikan rincian Merah sensus ("6,0 pokok terserang per ha", batas 5, tanpa label simulasi) dan Kuning gambut ("37 cm di bawah permukaan", batas 40, dua bacaan 36 dan 37) tampil benar, serta desktop membuka Merah lebih dulu dengan rinciannya. Sampai itu selesai, `pnpm check:api` di `main` merah (sengaja; `just test` tetap hijau).
+- Simulator perangkat (`tools/simulator/`) belum ada, padahal profil `demo` membangunnya: `just demo` gagal dan S2–S4 dianggap offline 30 detik setelah reset. Butuh tiket tersendiri setelah A04.
 
 **Catatan untuk W04 dan A03+ (dari kurasi A02/W03):**
 - **Bug web (wajib di W04):** `apps/web/src/components/shell/use-sign-out.ts` memanggil `api.POST("/auth/logout")` tanpa `Content-Type`. API sungguhan membalas 422 (aturan CSRF 01 §7, diuji di kurasi), jadi sesi di server tidak terhapus walau web pindah ke `/masuk`. Perbaiki dengan middleware `onRequest` di `client.ts` yang memasang `Content-Type: application/json` pada setiap permintaan non-GET (usulan A02 no. 3), plus tes.

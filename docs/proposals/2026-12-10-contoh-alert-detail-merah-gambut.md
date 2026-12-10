@@ -1,6 +1,6 @@
 # Usulan: contoh `AlertDetail` untuk Merah sensus B3 dan Kuning gambut G1
 
-**Dari:** Agent 2 (web), tiket W04 · **Tanggal:** 10 Des 2026 · **Untuk:** Bryant (`contracts/` hanya diubah Bryant, K40)
+**Dari:** Agent 2 (web), tiket W04 · **Tanggal:** 10 Des 2026 · **Untuk:** Bryant (`contracts/` hanya diubah Bryant, K40) · **Status:** diterima Bryant 10 Des 2026 (K48)
 
 ## Apa
 

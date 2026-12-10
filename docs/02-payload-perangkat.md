@@ -115,7 +115,7 @@ X-Device-Key: <kunci API per perangkat>
 2. Cek ganda `(device_id, seq)`. Bila ganda: balas 200 `duplicate: true`, berhenti.
 3. Simpan payload mentah ke `ingest_messages` (jejak audit; semua angka bisa dihitung ulang dari sini).
 4. Tentukan waktu efektif: `sent_at` bila `time_ok: true`, selain itu waktu terima server.
-5. Untuk tiap item `readings`: cari pemetaan aktif `device_sensors(device_id, sensor)` → titik pantau. Item tanpa pemetaan disimpan mentah saja dan dicatat sebagai peringatan operasional.
+5. Untuk tiap item `readings`: cari pemetaan `device_sensors(device_id, sensor)` yang aktif pada **waktu efektif** kiriman (`active_from ≤ t < active_to`, atau `active_to` kosong; K48) → titik pantau. Item tanpa pemetaan disimpan mentah saja dan dicatat sebagai peringatan operasional.
 6. Normalisasi penghitung kumulatif, selalu dibandingkan dengan **bacaan sebelumnya dari pemetaan yang sama** (K29):
    - **Kiriman pertama dari suatu pemetaan** = titik awal (selisih 0), agar total lama tidak terhitung sekaligus. Pemetaan baru dibuat setiap kali papan dipasang, diganti, atau dipindah, dan setiap kali sumber titik dialihkan ke perangkat tiruan atau dikembalikan (mode cadangan, `01-arsitektur.md` Bagian 3f). Dengan begitu, sisa total dari papan lain tidak pernah menjadi tangkapan palsu. Tangkapan yang terjadi selama sumber dialihkan tidak terhitung.
    - **Total turun** (mis. flash dihapus) = penghitung direset: selisih = `value`, tandai `counter_reset = true`. Tidak pernah menghasilkan angka negatif.
