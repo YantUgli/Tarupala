@@ -5,8 +5,11 @@
 
 import os
 from collections.abc import Iterator
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -16,8 +19,12 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.config import Settings
 from app.db import get_session
 from app.main import create_app
+from app.routers.deps import get_now
+from app.services.seed import load_master_data
+from app.spec import load_demo_fixture
 
 API_DIR = Path(__file__).resolve().parents[1]
 
@@ -83,3 +90,54 @@ def make_client(engine: Engine, app: FastAPI | None = None) -> TestClient:
 @pytest.fixture
 def client(engine: Engine) -> TestClient:
     return make_client(engine)
+
+
+# ---------- A02: fake clock, seeded demo cooperative, signed-in clients ----------
+
+T = datetime(2026, 12, 16, 8, 55, tzinfo=ZoneInfo("Asia/Jakarta"))  # contract examples are computed for this T
+COOP_ID = "c0000000-0000-4000-8000-000000000001"
+OTHER_COOP_ID = "c0000000-0000-4000-8000-0000000000ff"  # never exists
+ACCOUNTS = {  # fixtures/README.md §7
+    "tarupala_admin": ("+6281200000001", "admin-peragaan"),
+    "manager": ("+6281200000002", "pengurus-peragaan"),
+    "ics_officer": ("+6281200000003", "ics-peragaan"),
+    "field_officer": ("+6281200000004", "petugas-peragaan"),
+}
+
+
+class FakeClock:
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, delta: timedelta) -> None:
+        self.now = self.now + delta
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock(T)
+
+
+@pytest.fixture
+def seeded(engine: Engine) -> None:
+    """Demo master data loaded at T (idempotent, so every test can ask for it)."""
+    with sessionmaker(bind=engine)() as session, session.begin():
+        load_master_data(session, load_demo_fixture(), T, Settings(app_env="dev"))
+
+
+@pytest.fixture
+def api(engine: Engine, clock: FakeClock, seeded: None) -> TestClient:
+    """Client on the seeded database with the fake clock."""
+    app = create_app()
+    app.dependency_overrides[get_now] = clock
+    return make_client(engine, app)
+
+
+def sign_in(client: TestClient, role: str) -> httpx.Response:
+    phone, password = ACCOUNTS[role]
+    response = client.post("/api/v1/auth/login", json={"phone_e164": phone, "password": password})
+    assert response.status_code == 200, response.text
+    return response

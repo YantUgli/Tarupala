@@ -1,12 +1,11 @@
 """FastAPI application. Routers live under /api/v1 (contract `servers`)."""
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from app.logging_setup import setup_logging
 from app.problems import install_problem_handlers
-from app.routers import health
-
-API_PREFIX = "/api/v1"
+from app.routers import auth, health, master_data
+from app.routers.deps import API_PREFIX, require_access
 
 
 def create_app() -> FastAPI:
@@ -16,9 +15,13 @@ def create_app() -> FastAPI:
         docs_url=f"{API_PREFIX}/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",
         redoc_url=None,
+        # Role guard on every route (K33): roles come from the contract's x-roles of the matched operation.
+        dependencies=[Depends(require_access)],
     )
     install_problem_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(master_data.router, prefix=API_PREFIX)
     return app
 
 

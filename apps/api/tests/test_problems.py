@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.main import create_app
 from app.problems import ProblemError, field_path
+from app.routers.deps import Access, require_access
 from tests.contract import schema_errors
 
 PROBLEM_SCHEMA = "/components/schemas/Problem"
@@ -22,6 +23,8 @@ class _Payload(BaseModel):
 
 def _app_with_test_routes() -> FastAPI:
     app = create_app()
+    # The /_test routes are not in the contract, so the role guard (fail closed) would answer 500 for them.
+    app.dependency_overrides[require_access] = lambda: Access(user=None, token=None, cooperative_id=None)
 
     @app.post("/api/v1/_test/validate")
     def _validate(payload: _Payload) -> dict[str, bool]:
