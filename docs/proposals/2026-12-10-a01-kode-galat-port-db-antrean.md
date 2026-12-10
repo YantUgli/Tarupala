@@ -1,6 +1,6 @@
 # Usulan dari A01 (kerangka api): kode galat, port db dev, indeks antrean
 
-**Dari:** Agent 1 (api), tiket A01 · **Tanggal:** 10 Des 2026 · **Status:** menunggu keputusan Bryant
+**Dari:** Agent 1 (api), tiket A01 · **Tanggal:** 10 Des 2026 · **Status:** diterima Bryant 10 Des 2026 (K47)
 **Menyentuh:** `contracts/openapi.yaml` (`info.description`), `docs/01-arsitektur.md` §5b dan §5d, `docs/03-model-data.md` (`notifications`)
 
 Kode sudah berjalan dengan asumsi teraman di bawah; tidak ada berkas K40 yang diubah.

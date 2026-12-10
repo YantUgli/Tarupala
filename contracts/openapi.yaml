@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tarupala API
-  version: 1.0.1
+  version: 1.0.2
   description: |
     Kontrak API Tarupala (K31: kontrak ditulis lebih dulu dan menjadi patokan utama).
     Agent 1 menyesuaikan FastAPI ke kontrak ini; tes kontrak mengecek setiap respons terhadapnya.
@@ -28,7 +28,13 @@ info:
     Kode galat (`code`)
     unauthenticated, invalid_credentials, forbidden, not_found, validation_error,
     device_key_invalid, device_mismatch, device_inactive, alert_already_resolved,
-    auto_resolve_only, demo_mode_off, point_not_simulated, census_id_conflict, db_unavailable.
+    auto_resolve_only, demo_mode_off, point_not_simulated, census_id_conflict, db_unavailable,
+    internal_error (500; detail internal tidak dikirim), method_not_allowed (405).
+    - Permintaan pengubah data (POST/PUT/PATCH/DELETE) selain /ingest dan /webhooks wajib memakai
+      Content-Type: application/json, juga bila tanpa body (01 Bagian 7). Bila tidak: 422
+      validation_error dengan errors [{field: Content-Type}].
+    - Operasi di bawah /cooperatives/{cooperative_id} membalas 404 not_found bila koperasi tidak
+      ada (tarupala_admin); peran lain mendapat 403 forbidden untuk koperasi lain, ada atau tidak.
 
     Aturan perubahan kontrak: menambah field opsional atau endpoint baru boleh dengan sepengetahuan
     Bryant; mengubah atau menghapus yang sudah ada wajib dibahas dulu (00 Bagian 6a).
@@ -330,6 +336,7 @@ paths:
                       - 9
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/series/rain-daily:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -354,6 +361,7 @@ paths:
                   - {monitoring_point_id: 50000000-0000-4000-8000-000000000011, code: H1, is_simulated: false, values_mm: [0.0, 2.4, 1.0]}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/series/peat-depth:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -386,6 +394,7 @@ paths:
                   - {measured_at: '2026-12-16T02:20:10Z', depth_cm: 37.0}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/alerts:
@@ -437,6 +446,7 @@ paths:
                 next_before: null
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/alerts/{alert_id}:
     parameters:
@@ -546,6 +556,7 @@ paths:
               schema: {$ref: '#/components/schemas/ActionList'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [field]
       operationId: createAction
@@ -572,6 +583,7 @@ paths:
               schema: {$ref: '#/components/schemas/Action'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/census-surveys:
@@ -595,6 +607,7 @@ paths:
               schema: {$ref: '#/components/schemas/CensusSurveyList'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [field]
       operationId: submitCensusSurvey
@@ -638,6 +651,7 @@ paths:
               schema: {$ref: '#/components/schemas/CensusSurvey'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
@@ -684,6 +698,7 @@ paths:
                 next_before: null
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/reports/monthly:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -707,6 +722,7 @@ paths:
                     items: {$ref: '#/components/schemas/MonthlyReportFile'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/reports/monthly/{period}:
     parameters:
@@ -732,6 +748,7 @@ paths:
                   $ref: '#/components/examples/MonthlyReportDemo'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/reports/monthly/{period}/pdf:
@@ -766,6 +783,7 @@ paths:
               schema: {$ref: '#/components/schemas/MonthlyReportFile'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/settings:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -785,6 +803,7 @@ paths:
                   $ref: '#/components/examples/SettingsDemo'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     patch:
       tags: [master-data]
       operationId: updateSettings
@@ -805,6 +824,7 @@ paths:
               schema: {$ref: '#/components/schemas/Settings'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/blocks:
@@ -844,6 +864,7 @@ paths:
                       ends_on: '2027-04-15'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [master-data]
       operationId: createBlock
@@ -863,6 +884,7 @@ paths:
               schema: {$ref: '#/components/schemas/Block'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
@@ -934,6 +956,7 @@ paths:
                       active_from: '2026-12-16T01:55:00Z'
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [master-data]
       operationId: createMonitoringPoint
@@ -952,6 +975,7 @@ paths:
               schema: {$ref: '#/components/schemas/MonitoringPoint'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
@@ -1049,6 +1073,7 @@ paths:
                       - {sensor_key: us1, reading_kind: water_distance_cm, monitoring_point_id: 50000000-0000-4000-8000-000000000021, monitoring_point_code: G1}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [master-data]
       operationId: createDevice
@@ -1069,6 +1094,7 @@ paths:
               schema: {$ref: '#/components/schemas/DeviceWithKey'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
@@ -1138,6 +1164,7 @@ paths:
                     items: {$ref: '#/components/schemas/Recipient'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [master-data]
       operationId: createRecipient
@@ -1163,6 +1190,7 @@ paths:
               schema: {$ref: '#/components/schemas/Recipient'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/recipients/{recipient_id}:
@@ -1214,6 +1242,7 @@ paths:
                     items: {$ref: '#/components/schemas/User'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
     post:
       tags: [master-data]
       operationId: createUser
@@ -1233,6 +1262,7 @@ paths:
               schema: {$ref: '#/components/schemas/User'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
 
@@ -1282,6 +1312,7 @@ paths:
               example: {reset_at: '2026-12-16T02:00:00Z', fixtures_loaded: true}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/DemoForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/demo/evaluate:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -1306,6 +1337,7 @@ paths:
               example: {evaluated_at: '2026-12-16T02:30:00Z', scope: all, alerts_created: 1, alerts_updated: 0, alerts_resolved: 0}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/DemoForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /cooperatives/{cooperative_id}/demo/inject:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -1358,6 +1390,7 @@ paths:
               schema: {$ref: '#/components/schemas/SystemHealth'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 
   /webhooks/whatsapp:
     get:

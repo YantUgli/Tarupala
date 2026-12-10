@@ -106,6 +106,7 @@ Biaya barang Rp218.148 (+ resistor pembagi tegangan, milik sendiri atau ±Rp1.00
 | K44 | 10 Des | **Palet B brandsheet** (Des 2026) menggantikan palet A: hijau daun `#1F4D3A`, hijau pucuk `#8DBF5A` (hanya di atas hijau tua, logo, motif), cokelat tanah `#7A5A3A`, krem `#F3EDE2` (latar), kartu putih. Status tetap `#FFD54A`/`#B3261E`. Sementara: hijau grafik `#3E7A57`, biru Hujan `#2F6FA8`, judul 700 / angka besar 800; diuji di proyektor saat gladi teknis 1 |
 | K45 | 10 Des | **Login P0 sederhana** (nomor HP + kata sandi, sesi K30), karena navigasi per peran (D03b) butuh `getMe.role`. Kelola pengguna dan penerima tetap P1. Peragaan: laptop proyektor = akun pengurus + Mode panggung; HP presenter = akun admin (panel peragaan) dan pengisi sensus |
 | K46 | 10 Des | **Petugas tidak melihat teks pesan.** Untuk `field_officer`, `Overview.latest_notifications` dan `AlertDetail.notifications` dikembalikan sebagai larik kosong. "Terakhir diisi X hari lalu" di Beranda petugas tidak ada di P0; di P1 dihitung dari `listCensusSurveys` (tanpa field baru di `Block`) |
+| K47 | 10 Des | **Usulan A01 dan A02 diterima.** Kontrak 1.0.2: kode galat `internal_error` (500) dan `method_not_allowed` (405); 404 `not_found` di semua operasi `/cooperatives/{cooperative_id}` (admin, koperasi tidak ada; peran lain 403); pelanggaran aturan CSRF `Content-Type` = 422 `validation_error`, juga untuk permintaan tanpa body (web wajib mengirim header itu). `DB_HOST_PORT` (dev, db hanya di 127.0.0.1); indeks antrean `notifications`. `web` kembali wajib bagi caddy di Compose |
 
 ---
 

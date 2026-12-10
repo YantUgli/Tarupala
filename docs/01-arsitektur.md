@@ -253,7 +253,7 @@ ENV SPEC_DIR=/app/spec
 
 | Lingkungan | Dipakai untuk | Bedanya |
 |---|---|---|
-| `dev` | Agent bekerja | Agent 2 memakai MSW tanpa backend; Agent 1 memakai `compose.dev.yaml` (db dibuka ke host, kode dipasang sebagai volume, reload otomatis) |
+| `dev` | Agent bekerja | Agent 2 memakai MSW tanpa backend; Agent 1 memakai `compose.dev.yaml` (db dibuka hanya ke `127.0.0.1:${DB_HOST_PORT}`, kode dipasang sebagai volume, reload otomatis) |
 | `demo` | Gladi dan peragaan di laptop | `docker compose --profile demo up -d`; `WA_SENDER=preview` atau `cloud`; `cooperative_settings.demo_mode = true` |
 | `prod` | VPS | `compose.prod.yaml`: port 443, `SITE_ADDRESS=<domain>`, `WA_SENDER=cloud`, tanpa profil demo |
 
@@ -272,6 +272,7 @@ ENV SPEC_DIR=/app/spec
 | `WA_WEBHOOK_VERIFY_TOKEN` | — | Opsional, untuk webhook |
 | `REPORTS_DIR` | `/data/reports` | Lokasi PDF |
 | `SPEC_DIR` | `/app/spec` | Lokasi `fixtures/`, `whatsapp/`, `contracts/` di dalam image (K39) |
+| `DB_HOST_PORT` | `5434` | Hanya `dev`: port host untuk db di `compose.dev.yaml` (bawaan `5432`; ganti bila PostgreSQL lokal sudah memakai 5432). Diikat ke `127.0.0.1` saja (K47) |
 | `DEMO_RECIPIENT_PHONES` | `+62812…,+62813…` | Hanya `demo`: nomor E.164 dipisah koma yang menggantikan nomor penerima koperasi contoh secara berurutan saat reset, untuk uji WhatsApp tanpa memasukkan nomor pribadi ke Git (K37, `fixtures/README.md`) |
 
 `.env` tidak pernah masuk Git. Repo menyimpan `.env.example` tanpa rahasia. Variabel tambahan dari 05 §12 (`WA_GRAPH_VERSION`, `WA_SEND_MODE`, `WA_APP_SECRET`) dicantumkan di `.env.example` sebagai komentar sampai 05 dikunci.
@@ -326,7 +327,7 @@ Nilai awal diambil dari *build flag* saat flash pertama. Setelah itu, NVS yang b
 | Kunci perangkat | Acak 32 byte, ditampilkan sekali saat perangkat didaftarkan; disimpan sebagai SHA-256 (`devices.api_key_hash`) |
 | Kata sandi pengguna | argon2id |
 | Sesi login | Token acak di cookie `trp_session` (httpOnly, SameSite=Lax, Secure di produksi). Server menyimpan hash token di tabel `sessions` (03), berlaku 7 hari sejak terakhir dipakai (K30). Keluar = baris sesi dihapus |
-| CSRF | Satu origin lewat caddy + SameSite=Lax + permintaan pengubah data wajib `Content-Type: application/json` |
+| CSRF | Satu origin lewat caddy + SameSite=Lax + permintaan pengubah data (POST/PUT/PATCH/DELETE, selain `/ingest` dan `/webhooks`) wajib `Content-Type: application/json`, juga bila tanpa body. Bila tidak: 422 `validation_error` dengan `errors[].field = "Content-Type"` (K47) |
 | Peran | Diperiksa di api untuk setiap endpoint (03 `users.role`); web hanya menyembunyikan tombol |
 | Endpoint admin peragaan | Hanya `tarupala_admin`, dan hanya bila `demo_mode = true` (04 PN-08) |
 | Basis data | Tidak dibuka ke host di lingkungan `demo` dan `prod` |

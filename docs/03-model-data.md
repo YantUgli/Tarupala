@@ -286,6 +286,8 @@ Indeks unik: `(cooperative_id, dedupe_key)` untuk baris dengan `status <> 'resol
 | error | text, null | |
 | sent_at, status_updated_at | timestamptz, null | |
 
+Indeks: parsial `(next_attempt_at) WHERE status = 'queued'` untuk pengambilan antrean worker (`FOR UPDATE SKIP LOCKED`, 01 §3c; K47).
+
 ### monthly_reports
 | Kolom | Tipe | Keterangan |
 |---|---|---|
