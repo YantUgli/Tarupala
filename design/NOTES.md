@@ -207,6 +207,8 @@ Sisa (P2/P3, belum dikerjakan): judul peringatan ketiga di B masih patah di "eko
 
 # D03 — Revisi mobile-first (HP 360 px jadi patokan)
 
+> Aturan 'layar lebar = isi sama diperbesar' diganti K43 (10 Des 2026); lihat D04 dan D05.
+
 **Status:** usulan, belum keputusan. **Tanggal:** 9 Des 2026 · **Alat:** FigCraft (headless) + skill Impeccable (distill/adapt) · **Token:** tetap `DESIGN.md` (palet A), tidak ada warna baru kecuali `#DCEBE1` (pil tab aktif) dan `#E6EFE9` (latar "Yang harus dilakukan" dan ubin ikon).
 
 **Alasan (dari Bryant):** layar v2 memuat terlalu banyak teks dan angka sekaligus, sedangkan pengguna (pengurus koperasi, ICS, petugas lapangan) banyak yang literasi digitalnya terbatas. Karena itu HP 360 px dijadikan patokan. Layar lebar (proyektor 1366×768) **memakai isi yang sama, disusun 2 kolom dan diperbesar 1,4×**, tanpa informasi tambahan (keputusan Bryant, 9 Des).
@@ -349,3 +351,171 @@ Petugas tidak menutup peringatan (K33), tetapi hasil ceknya tetap dicatat: **"Ca
 
 1. Layar admin Tarupala (pengaturan, perangkat, reset peragaan) belum didesain. Perlu di putaran berikutnya?
 2. Apakah layar Rekap ICS perlu isi tambahan khusus audit (mis. daftar tindakan per peringatan), atau cukup sama dengan Rekap pengurus seperti sekarang?
+
+---
+
+# D05 — Token palet B (K44) dan skala Mode panggung
+
+**Status:** palet B disetujui Bryant (K44, 10 Des 2026). `chart-mid`, `module-rain`, dan bobot 700/800 **sementara** sampai gladi teknis 1 di proyektor. Token netral turunan di bawah adalah usulan D05 (dihitung ulang terhadap krem). **Tanggal:** 10 Des 2026 · **Alat:** FigCraft (headless) + `design/tools/contrast.py`.
+
+## Berkas
+
+| Berkas | Isi |
+|---|---|
+| `design/tarupala-tokens-v3.figcraft` | Halaman `Token palet B`: kepala (contoh sah hijau pucuk di atas primary), Merek, Grafik dan modul, Status, Netral turunan, Tipografi + skala Mode panggung, Contoh pasangan (lencana di putih dan di primary, batang grafik + garis batas) |
+| `design/exports/v4/tokens.png` | Ekspor halaman di atas, skala 2 |
+| `design/tools/contrast.py` | Skrip rasio kontras WCAG 2.x (luminans relatif sRGB). Daftar token dan pasangan ada di skrip; `--strict` keluar dengan kode 1 bila ada pasangan wajib yang gagal |
+| `DESIGN.md`, `.impeccable/design-full.md` | Frontmatter `colors`/`typography` palet B + token `stage-*`; Do/Don't K43/K44 |
+
+## Token final
+
+Kolom kontras dari keluaran skrip di bawah. Teks ≥4,5; teks besar dan grafis ≥3.
+
+| Token | Hex | Peran | Kontras |
+|---|---|---|---|
+| `primary` | `#1F4D3A` | Header, navigasi aktif, tombol utama, judul, batang minggu ini | putih 9,63 · krem 8,26 |
+| `primary-foreground` | `#FFFFFF` | Teks di primary | 9,63 |
+| `primary-raised` | `#2E6A4E` | Chip PERAGAAN, kalimat tindakan | putih di atasnya 6,39 · di krem 5,48 |
+| `primary-muted-foreground` | `#D3E6DA` | Teks sekunder di header | 7,38 |
+| `primary-subtle` | `#E3EDE6` | Pil tab aktif, blok "Yang harus dilakukan" | primary di atasnya 8,03 |
+| `accent-sprout` | `#8DBF5A` | Hanya di atas primary, logo, motif (K44) | di primary 4,46 (teks besar/grafis) · krem 1,85 / putih 2,16 dilarang |
+| `earth` = `module-peat` | `#7A5A3A` | Modul Gambut (teks hanya di kartu putih), isi skala gambut | putih 6,27 · grafis di krem 5,38 |
+| `background` | `#F3EDE2` | Latar halaman | foreground 13,66 |
+| `card` | `#FFFFFF` | Kartu; tempat semua lencana | foreground 15,91 |
+| `foreground` | `#1B2420` | Teks utama, garis batas grafik | putih 15,91 · krem 13,66 |
+| `muted` | `#F7F3EC` | Blok banding angka | foreground 14,39 · muted-fg 6,48 |
+| `muted-foreground` | `#5C574E` | Teks sekunder, info, offline, DI ATAS BATAS | putih 7,17 · krem 6,15 |
+| `placeholder` | `#6B655B` | Placeholder isian | putih 5,77 |
+| `border` | `#DDD3C3` | Garis kartu (dekoratif) | putih 1,48 |
+| `input` | `#7A7266` | Garis kolom isian | putih 4,74 |
+| `sim` / `sim-foreground` | `#E3E7EA` / `#2B333B` | Lencana SIMULASI, banner tersimpan di HP | 10,30 |
+| `chart-mid` | `#3E7A57` | Batang minggu lalu, ubin Kumbang (sementara; teks hanya di kartu putih) | putih 5,09 · grafis di krem 4,37 |
+| `module-rain` | `#2F6FA8` | Modul Hujan (sementara; teks hanya di kartu putih) | putih 5,30 · grafis di krem 4,55 |
+| `alert-yellow` / `-foreground` | `#FFD54A` / `#3B2F00` | Lencana Kuning (hanya di kartu putih) | 9,34 |
+| `alert-yellow-text` | `#5C4A00` | Kata KUNING di putih | 8,63 |
+| `alert-red` / `-foreground` | `#B3261E` / `#FFFFFF` | Lencana Merah (hanya di kartu putih), kata MERAH | 6,54 |
+| `peat-near` / `-foreground` | `#EFE4D4` / `#5A4127` | Chip zona Mendekati batas | 7,53 |
+| `peat-track` | `#E8DECF` | Lintasan skala gambut | isi earth 4,71 |
+| `scrim` | `#0B1F15` @72% | Tirai modal | — |
+| `stage-background-fallback` | `#F7F7F7` | Cadangan latar Mode panggung (BK-6), hanya bila krem tampak kuning saat gladi | foreground 14,85 |
+
+**Tipografi:** judul 700; 800 hanya angka ≥36 px (`display`, `metric`, `metric-sm`); lencana 13/700 kapital penuh. **Mode panggung** (`stage-*`): ×1,25 dibulatkan, minimum 18, judul/angka/lencana ≥30 → display 80, metric 60, metric-sm 45, message-lg 40, title 35, heading 30, judul baris peringatan 30, body-lg 23, body 20, label 18, badge 30. Tabel lengkap di `.impeccable/design-full.md` bagian Typography.
+
+## Keluaran `python3 design/tools/contrast.py`
+
+| Depan | Latar | Rasio | Peran | Batas | Hasil | Dipakai untuk |
+|---|---|---|---|---|---|---|
+| `foreground` #1B2420 | `background` #F3EDE2 | 13,66 | text | 4,50 | lolos | Teks utama di latar halaman |
+| `muted-foreground` #5C574E | `background` #F3EDE2 | 6,15 | text | 4,50 | lolos | Teks sekunder, keterangan di latar |
+| `primary` #1F4D3A | `background` #F3EDE2 | 8,26 | text | 4,50 | lolos | Judul layar, tautan |
+| `primary-raised` #2E6A4E | `background` #F3EDE2 | 5,48 | text | 4,50 | lolos | Kalimat tindakan di luar kartu |
+| `alert-red` #B3261E | `background` #F3EDE2 | 5,61 | text | 4,50 | lolos | Kata MERAH (bila di luar kartu) |
+| `sim-foreground` #2B333B | `background` #F3EDE2 | 10,99 | text | 4,50 | lolos | Teks banner netral |
+| `foreground` #1B2420 | `card` #FFFFFF | 15,91 | text | 4,50 | lolos | Teks utama di kartu |
+| `muted-foreground` #5C574E | `card` #FFFFFF | 7,17 | text | 4,50 | lolos | Teks sekunder, label, DI ATAS BATAS |
+| `placeholder` #6B655B | `card` #FFFFFF | 5,77 | text | 4,50 | lolos | Placeholder isian |
+| `primary` #1F4D3A | `card` #FFFFFF | 9,63 | text | 4,50 | lolos | Judul panel, tombol sekunder |
+| `primary-raised` #2E6A4E | `card` #FFFFFF | 6,39 | text | 4,50 | lolos | Kalimat tindakan + panah |
+| `earth` #7A5A3A | `card` #FFFFFF | 6,27 | text | 4,50 | lolos | Teks modul Gambut (hanya di kartu putih) |
+| `module-rain` #2F6FA8 | `card` #FFFFFF | 5,30 | text | 4,50 | lolos | Teks/judul modul Hujan (hanya di kartu putih) |
+| `chart-mid` #3E7A57 | `card` #FFFFFF | 5,09 | text | 4,50 | lolos | Teks modul Kumbang, label minggu lalu (hanya di kartu putih) |
+| `alert-red` #B3261E | `card` #FFFFFF | 6,54 | text | 4,50 | lolos | Kata MERAH di baris putih |
+| `alert-yellow-text` #5C4A00 | `card` #FFFFFF | 8,63 | text | 4,50 | lolos | Kata KUNING di baris putih |
+| `sim-foreground` #2B333B | `card` #FFFFFF | 12,81 | text | 4,50 | lolos | Lencana netral di kartu |
+| `foreground` #1B2420 | `muted` #F7F3EC | 14,39 | text | 4,50 | lolos | Blok banding angka |
+| `muted-foreground` #5C574E | `muted` #F7F3EC | 6,48 | text | 4,50 | lolos | Label di blok banding |
+| `primary` #1F4D3A | `primary-subtle` #E3EDE6 | 8,03 | text | 4,50 | lolos | Pil tab aktif, blok 'Yang harus dilakukan' |
+| `primary-foreground` #FFFFFF | `primary` #1F4D3A | 9,63 | text | 4,50 | lolos | Kepala, tombol utama |
+| `primary-muted-foreground` #D3E6DA | `primary` #1F4D3A | 7,38 | text | 4,50 | lolos | Teks sekunder di kepala |
+| `accent-sprout` #8DBF5A | `primary` #1F4D3A | 4,46 | large | 3,00 | lolos | Teks besar/motif di kepala, sampul (K44) |
+| `primary-foreground` #FFFFFF | `primary-raised` #2E6A4E | 6,39 | text | 4,50 | lolos | Chip MODE PERAGAAN |
+| `alert-yellow-foreground` #3B2F00 | `alert-yellow` #FFD54A | 9,34 | text | 4,50 | lolos | Lencana KUNING |
+| `alert-red-foreground` #FFFFFF | `alert-red` #B3261E | 6,54 | text | 4,50 | lolos | Lencana MERAH |
+| `sim-foreground` #2B333B | `sim` #E3E7EA | 10,30 | text | 4,50 | lolos | Lencana SIMULASI |
+| `peat-near-foreground` #5A4127 | `peat-near` #EFE4D4 | 7,53 | text | 4,50 | lolos | Chip zona 'Mendekati batas' |
+| `primary-foreground` #FFFFFF | `chart-mid` #3E7A57 | 5,09 | text | 4,50 | lolos | Ikon/teks di ubin modul Kumbang |
+| `primary-foreground` #FFFFFF | `module-rain` #2F6FA8 | 5,30 | text | 4,50 | lolos | Ikon/teks di ubin modul Hujan |
+| `primary-foreground` #FFFFFF | `module-peat` #7A5A3A | 6,27 | text | 4,50 | lolos | Ikon/teks di ubin modul Gambut |
+| `alert-yellow` #FFD54A | `card` #FFFFFF | 1,41 | info | - | info | Tepi lencana/penanda Kuning di putih (kata+segitiga membawa arti) |
+| `alert-red` #B3261E | `card` #FFFFFF | 6,54 | graphic | 3,00 | lolos | Lencana/penanda Merah di putih |
+| `primary` #1F4D3A | `card` #FFFFFF | 9,63 | graphic | 3,00 | lolos | Batang minggu berjalan di kartu |
+| `primary` #1F4D3A | `background` #F3EDE2 | 8,26 | graphic | 3,00 | lolos | Batang minggu berjalan di latar |
+| `chart-mid` #3E7A57 | `card` #FFFFFF | 5,09 | graphic | 3,00 | lolos | Batang minggu lalu di kartu |
+| `chart-mid` #3E7A57 | `background` #F3EDE2 | 4,37 | graphic | 3,00 | lolos | Batang minggu lalu di latar |
+| `chart-mid` #3E7A57 | `primary` #1F4D3A | 1,89 | info | - | info | Minggu lalu vs minggu ini (dibedakan label 'Minggu ini') |
+| `module-rain` #2F6FA8 | `card` #FFFFFF | 5,30 | graphic | 3,00 | lolos | Batang hujan harian (P1) |
+| `module-rain` #2F6FA8 | `background` #F3EDE2 | 4,55 | graphic | 3,00 | lolos | Ikon Hujan di latar |
+| `foreground` #1B2420 | `card` #FFFFFF | 15,91 | graphic | 3,00 | lolos | Garis batas putus-putus di grafik |
+| `earth` #7A5A3A | `peat-track` #E8DECF | 4,71 | graphic | 3,00 | lolos | Isi skala gambut di lintasan |
+| `earth` #7A5A3A | `card` #FFFFFF | 6,27 | graphic | 3,00 | lolos | Garis chip zona gambut |
+| `input` #7A7266 | `card` #FFFFFF | 4,74 | graphic | 3,00 | lolos | Garis kolom isian, kotak centang |
+| `border` #DDD3C3 | `card` #FFFFFF | 1,48 | info | - | info | Garis kartu (dekoratif) |
+| `sim` #E3E7EA | `card` #FFFFFF | 1,24 | info | - | info | Chip SIMULASI di putih (dibedakan oleh kata, bukan warna) |
+| `peat-near` #EFE4D4 | `card` #FFFFFF | 1,26 | info | - | info | Chip zona gambut di putih (dibedakan oleh kata, bukan warna) |
+| `card` #FFFFFF | `background` #F3EDE2 | 1,17 | info | - | info | Kartu putih di latar krem (dibantu border) |
+| `accent-sprout` #8DBF5A | `background` #F3EDE2 | 1,85 | forbid | - | dilarang | Hijau pucuk di krem: DILARANG (K44) |
+| `accent-sprout` #8DBF5A | `card` #FFFFFF | 2,16 | forbid | - | dilarang | Hijau pucuk di putih: DILARANG (K44) |
+| `accent-sprout` #8DBF5A | `alert-yellow` #FFD54A | 1,53 | forbid | - | dilarang | Hijau pucuk vs Kuning: tidak boleh berdampingan |
+| `alert-yellow` #FFD54A | `background` #F3EDE2 | 1,21 | forbid | - | dilarang | Lencana Kuning langsung di krem: DILARANG (BK-6) |
+| `alert-yellow` #FFD54A | `primary` #1F4D3A | 6,82 | forbid | - | dilarang | Lencana status di kepala: DILARANG (D05 no. 3) |
+| `alert-red` #B3261E | `primary` #1F4D3A | 1,47 | forbid | - | dilarang | Lencana status di kepala: DILARANG (D05 no. 3) |
+| `module-rain` #2F6FA8 | `background` #F3EDE2 | 4,55 | forbid | - | dilarang | Teks warna modul di krem: DILARANG (D05 no. 1) |
+| `chart-mid` #3E7A57 | `background` #F3EDE2 | 4,37 | forbid | - | dilarang | Teks warna modul di krem: DILARANG (D05 no. 1; batang tetap boleh) |
+| `earth` #7A5A3A | `background` #F3EDE2 | 5,38 | forbid | - | dilarang | Teks warna modul di krem: DILARANG (D05 no. 1) |
+| `foreground` #1B2420 | `stage-background-fallback` #F7F7F7 | 14,85 | text | 4,50 | lolos | Mode panggung, latar cadangan |
+| `muted-foreground` #5C574E | `stage-background-fallback` #F7F7F7 | 6,69 | text | 4,50 | lolos | Mode panggung, latar cadangan |
+| `chart-mid` #3E7A57 | `stage-background-fallback` #F7F7F7 | 4,75 | graphic | 3,00 | lolos | Mode panggung, latar cadangan |
+
+Jarak hue hijau pucuk #8DBF5A (90°) - Kuning #FFD54A (46°): 44°; kontras 1,53:1.
+Pasangan wajib yang gagal: 0
+
+## Perubahan dari palet A
+
+| Palet A (D02) | Palet B (D05) | Alasan |
+|---|---|---|
+| `primary #084125` | `#1F4D3A` | K44 (brandsheet) |
+| `primary-raised #1D5C3D` | `#2E6A4E` | Lebih terang dari primary baru agar chip tetap terlihat (1,51 vs primary); putih 6,39 |
+| `chart-past #5F8A72` | `chart-mid #3E7A57` | K44; `#5F8A72` hanya 3,36 di krem |
+| (tidak ada) | `accent-sprout #8DBF5A` | K44, dengan batasan tempat (dulu dilarang di UI) |
+| (tidak ada) | `module-rain #2F6FA8`, `module-peat` = earth | K44, BK-7 |
+| (tidak ada) | `primary-subtle #E3EDE6` | Meresmikan `#E6EFE9`/`#DCEBE1` liar dari D03 jadi satu token |
+| `background #F7F7F7` | `#F3EDE2` | K44; `#F7F7F7` jadi `stage-background-fallback` |
+| `muted #F2F4F3` | `#F7F3EC` | Netral hangat; abu kehijauan tampak kusam di krem |
+| `muted-foreground #4A5560` | `#5C574E` | Netral hangat; 6,15 di krem (sebelumnya 6,53, tetap jauh di atas 4,5) |
+| `placeholder #5B6670` | `#6B655B` | Netral hangat; 5,77 di putih |
+| `border #D5DBD6` | `#DDD3C3` | Garis hangat; tetap dekoratif |
+| `input #6B757E` | `#7A7266` | Netral hangat; 4,74 di putih |
+| `peat-near #F1E8DD` | `#EFE4D4` | `#F1E8DD` hampir sama dengan krem (1,02) |
+| `peat-track #ECE4D8` | `#E8DECF` | Lintasan tetap terlihat di kartu; isi earth 4,71 |
+| `badge` 13/800 | 13/700 | K44: 800 hanya angka ≥36 px |
+| (tidak ada) | token `stage-*` | K43 Mode panggung |
+| Tetap | `earth`, `card`, `foreground`, `sim`, `sim-foreground`, `alert-*`, `primary-muted-foreground`, `scrim` | Tetap lolos terhadap krem |
+
+## Keputusan desain dan alasannya
+
+1. **Lencana status tidak pernah langsung di krem.** Kuning di krem hanya 1,21 (di putih 1,41); keduanya rendah, tetapi kartu putih memberi bingkai yang konsisten dan menekan risiko BK-6. Arti tetap dibawa kata + bentuk.
+2. **Tidak ada lencana status di kepala** (keputusan Bryant, menggantikan usulan garis putih). Merah di `primary` hanya 1,47; kepala, termasuk kepala Mode panggung, hanya memuat logo, nama koperasi, "Diperbarui", dan PERAGAAN.
+3. **Teks warna modul hanya di kartu putih** (keputusan Bryant): `chart-mid` 4,37 dan `module-rain` 4,55 di krem; `earth`/`module-peat` ikut aturan yang sama. Di krem warna modul hanya untuk batang dan ikon. Nilai tidak diubah (K44).
+4. **Dua hijau di grafik** (`chart-mid` vs `primary`, 1,89 satu sama lain) dibedakan oleh label "Minggu ini", bukan warna saja (WCAG 1.4.1).
+5. **`sim` tetap abu dingin** `#E3E7EA` agar SIMULASI tidak tertukar dengan chip gambut yang krem-cokelat.
+6. Contoh batang di halaman token adalah ilustrasi bentuk, bukan data kontrak (tanpa angka).
+7. `design.audit` FigCraft (preset umum) melaporkan radius 6/14, jarak 5/10/14, dan bobot 700/800 sebagai "di luar skala". Itu token proyek dan keputusan K44, jadi tidak diubah. Tidak ada temuan kontras.
+
+## Perintah FigCraft tambahan (D05)
+
+- Hapus layer: `edit.delete {ids}` (bukan `node.delete`).
+- Kartu berulang: buat satu, lalu `edit.duplicate {ids, map:true}` dan rujuk anaknya dengan `{"$ref": "x", "field": "map/<id lama>"}` di batch yang sama. Salinan disisipkan tepat setelah aslinya, jadi gandakan dalam urutan terbalik.
+- Garis satu sisi: `node.set {strokeTopWeight:0, strokeLeftWeight:0, strokeRightWeight:0, strokeBottomWeight:1}`.
+- `export` gagal bila folder tujuan belum ada; buat dulu (`mkdir -p design/exports/v4`).
+
+## Keputusan Bryant (D05, 10 Des 2026)
+
+1. **Teks warna modul hanya di kartu putih** (aturan umum, bukan hanya Hujan). Berlaku untuk `chart-mid`, `module-rain`, dan `earth`/`module-peat`; grafis (batang, ikon) tetap boleh di krem.
+2. **`chart-mid` dibatasi** ke batang grafik, ikon, dan teks di kartu putih; nilai `#3E7A57` tetap.
+3. **Lencana status (Kuning dan Merah) tidak pernah di kepala.** Kepala panggung D04 hanya memuat logo, nama koperasi, "Diperbarui", dan PERAGAAN. Contoh "Di kepala / pita panggung" di `exports/v4/tokens.png` dan `tarupala-tokens-v3.figcraft` sudah usang dan **dibetulkan di D06**.
+4. **Lencana 13/700** dibandingkan dengan 800 di proyektor saat gladi teknis 1, bersama judul 700 vs 800.
+5. **Netral hangat disetujui.** Catatan: chip SIMULASI (`sim`, 1,24 di putih) dan chip gambut (`peat-near`, 1,26) hampir sama terangnya; yang membedakan adalah kata di dalamnya, dan itu cukup menurut aturan "jangan bergantung pada warna saja".
+
+## Pertanyaan terbuka (D05)
+
+Tidak ada. Uji proyektor (bobot, krem vs `stage-background-fallback`, `chart-mid`, `module-rain`) tetap dijadwalkan di gladi teknis 1.
