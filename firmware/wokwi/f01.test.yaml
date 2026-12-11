@@ -1,0 +1,54 @@
+# wokwi-cli scenario for ticket F01 (from firmware/):
+#   pio run -e esp32doit
+#   wokwi-cli --scenario wokwi/f01.test.yaml --timeout 60000 .
+# 3x IR, 5x IO0, distance 43.5 cm, then expect one PAYLOAD line with
+# catch_total 3, rain_tips_total 5 and water_distance_cm close to 43.5.
+name: F01 counters and distance
+version: 1
+author: Tarupala
+
+steps:
+  - wait-serial: 'Perintah: status'
+  - set-control:
+      part-id: us
+      control: distance
+      value: 43.5
+
+  # IR (E18), 3 objects, > 300 ms apart
+  - set-control: { part-id: btn_ir, control: pressed, value: 1 }
+  - delay: 50ms
+  - set-control: { part-id: btn_ir, control: pressed, value: 0 }
+  - delay: 500ms
+  - set-control: { part-id: btn_ir, control: pressed, value: 1 }
+  - delay: 50ms
+  - set-control: { part-id: btn_ir, control: pressed, value: 0 }
+  - delay: 500ms
+  - set-control: { part-id: btn_ir, control: pressed, value: 1 }
+  - delay: 50ms
+  - set-control: { part-id: btn_ir, control: pressed, value: 0 }
+  - delay: 500ms
+
+  # Rain button (IO0), 5 presses = 1 mm
+  - set-control: { part-id: btn_io0, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 0 }
+  - delay: 200ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 0 }
+  - delay: 200ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 0 }
+  - delay: 200ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 0 }
+  - delay: 200ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_io0, control: pressed, value: 0 }
+  - delay: 200ms
+
+  # First send happens TRP_FIRST_INTERVAL_S (10 s) after boot.
+  - wait-serial: '{"sensor":"ir1","kind":"catch_total","value":3},{"sensor":"btn1","kind":"rain_tips_total","value":5},{"sensor":"us1","kind":"water_distance_cm","value":43.'
