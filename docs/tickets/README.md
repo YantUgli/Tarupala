@@ -15,10 +15,12 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A02-masuk-dan-data-induk.md` | api | Masuk + sesi (K30/K45), penjaga peran dari `x-roles`, pemuat data induk fixture, 5 endpoint data induk | Selesai 10 Des | Lolos kurasi, di `main`; usulan A02 diterima (K47) |
 | `W04-peringatan.md` | web | Daftar + rincian peringatan (HP/desktop), perbaikan Keluar (`Content-Type`), usulan contoh `AlertDetail` Merah/gambut | Selesai 10 Des | Lolos kurasi; usulan contoh diterima (K48) |
 | `A03-ingest-riwayat-reset.md` | api | Ingest 02 §6, titik sambung aturan, pemutaran riwayat fixture, `resetDemo`, `web` wajib di Compose | Selesai 10 Des | Lolos kurasi, di `main`; usulan A03 diterima (K48) |
-| `A04-aturan-dan-pesan.md` | api | Aturan P0 4.1/4.3/4.4, lapisan penerap, antrean pesan + worker + pengirim pratinjau | Selesai 11 Des | Lolos kurasi, di-merge; usulan A04 menunggu Bryant |
+| `A04-aturan-dan-pesan.md` | api | Aturan P0 4.1/4.3/4.4, lapisan penerap, antrean pesan + worker + pengirim pratinjau | Selesai 11 Des | Lolos kurasi, di `main`; usulan A04 diterima (K49) |
 | `W05-sensus-per-langkah.md` | web | Langkah 0 kontrak 1.0.3 (tes K48), sensus 4 langkah + Terkirim/Belum terkirim | Selesai 11 Des | Lolos kurasi |
-| `A05-dasbor-peringatan-pesan.md` | api | `getOverview`, seri 9 minggu, `listAlerts`/`getAlert`, `listNotifications`, K46; uji web terhadap API sungguhan | Selesai 11 Des | Lolos kurasi (worktree, belum di-merge); usulan A05 menunggu Bryant |
-| A06 / simulator / W06+ | api / web | A06 sensus HTTP, rekap, input tiruan, pindah sumber · simulator S2–S4 · W06 Rekap + panel peragaan | Berurutan | Belum ditulis |
+| `A05-dasbor-peringatan-pesan.md` | api | `getOverview`, seri 9 minggu, `listAlerts`/`getAlert`, `listNotifications`, K46; uji web terhadap API sungguhan | Selesai 11 Des | Lolos kurasi, di `main`; usulan A05 diterima (K49) |
+| `A06-sensus-rekap-cadangan.md` | api | Langkah 0 kontrak 1.0.4, `submitCensusSurvey`, `setMonitoringPointSource`, `injectDemoReading`, `getMonthlyReportData` (struktur inti) | Siap | Belum dikerjakan |
+| `S01-simulator-s2-s4.md` | api (alat) | Simulator `TRP-SIM-02..04` di profil `demo`, interval dari server, tanpa tangkapan tambahan | Siap (paralel dengan A06, worktree `just agent sim`) | Belum dikerjakan |
+| W06+ | web | W06 langkah 0 kontrak 1.0.4, Rekap + panel peragaan (pindah sumber, input tiruan) | Setelah A06 | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
