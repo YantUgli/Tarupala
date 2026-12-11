@@ -113,7 +113,7 @@ def test_step5_peat_yellow_equals_the_contract_then_escalates_to_red_with_a_new_
     assert {n.rendered_text for n in messages[3:]} == {
         "Tarupala – PERINGATAN MERAH. Muka air gambut di sumur pantau G1 blok B3 berada 42 cm di bawah permukaan, "
         "melewati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. "
-        "Rincian di dasbor Tarupala."
+        "Sumber data: sensor lapangan. Rincian di dasbor Tarupala."  # 1.0.4 (K49): peat names its source
     }
 
     board.depth(36)
