@@ -21,7 +21,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A06-sensus-rekap-cadangan.md` | api | Langkah 0 kontrak 1.0.4, `submitCensusSurvey`, `setMonitoringPointSource`, `injectDemoReading`, `getMonthlyReportData` (struktur inti) | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan dengan S01); usulan A06 menunggu Bryant |
 | `S01-simulator-s2-s4.md` | api (alat) | Simulator `TRP-SIM-02..04` di profil `demo`, interval dari server, tanpa tangkapan tambahan | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan: online 9/10/9, offline >30 dtk saat dihentikan) |
 | `F01-firmware-satu-papan.md` | firmware | PlatformIO `TRP-D01`: IR/IO0/JSN, NVS + `seq`, kirim payload 02, perintah Serial, tes native, Wokwi; uji papan tanpa resistor oleh Bryant | Selesai 11 Des | Lolos kurasi (native + build + skema); langkah 8 papan menunggu Bryant; usulan ECHO pull-down menunggu Bryant |
-| `W06-peragaan-perangkat-rekap.md` | web | Langkah 0 kontrak 1.0.4, panel peragaan (pindah sumber, input tiruan, reset), Perangkat (baca), Rekap + versi cetak | Bisa mulai 11 Des | Siap |
+| `W06-peragaan-perangkat-rekap.md` | web | Langkah 0 kontrak 1.0.4, panel peragaan (pindah sumber, input tiruan, reset), Perangkat (baca), Rekap + versi cetak | Selesai 11 Des | Lolos kurasi (180 tes, uji stack: 409 `point_not_simulated`, pindah sumber dua arah, +1 tangkapan, G1 36/37 → Kuning, image tanpa MSW) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
@@ -29,6 +29,11 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 - **Tiket api berikutnya (A06):** `messages.py` mengisi `sumber` untuk `tarupala_alert_peat` dari `evidence.simulated_points` (`fmt_source(evidence.get("simulated_points", []), [kode titik])`). Lima tes yang patah terhadap 1.0.4 harus hijau lagi: `test_alert_applier.py` (×2), `test_dashboard.py` (×2, termasuk butir info dan 5 pesan `OverviewDemo`), `test_demo_alerts.py` (×1). Tambahkan tes 422 untuk parameter kueri.
 - **Tiket web berikutnya (W06):** `pnpm gen:api`. 15 tes gagal karena `OverviewDemo` sekarang memuat butir info `a…00f2` dan 5 pesan (`alerts.test.tsx`, Beranda, mode panggung, daftar petugas). Sesuaikan tes dan handler MSW; Beranda tetap menampilkan butir info dengan gaya netral.
+
+**Catatan untuk W07+ (dari kurasi W06):**
+- Perangkat: penanda keadaan "Belum pernah mengirim" tampil seperti huruf "o" kecil di 1280 px; samakan bentuknya dengan titik Online/Offline atau pakai ikon yang jelas.
+- Perangkat: `TRP-SIM-01` tertulis "tiap 365 hari (khusus perangkat ini)". Perangkat milik server ini tidak mengirim sendiri; tulis "Dipakai server (riwayat dan input tiruan)" dan jangan tampilkan intervalnya.
+- Setelah titik dikembalikan ke papan, `overview` tetap menandai S1 simulasi selama minggu itu memuat bacaan simulasi (benar menurut K9). Panel sudah menulis sumber "Papan TRP-D01"; jelaskan di skenario 07 agar presenter tidak bingung.
 
 **Catatan untuk W06+ (dari kurasi W05):**
 - `public/mockServiceWorker.js` ikut ke image produksi (tanpa data, tidak didaftarkan). Keluarkan dari build produksi (mis. hapus di tahap `runner` Dockerfile bila `NEXT_PUBLIC_API_MOCKING` tidak `enabled`) dan buktikan dengan `ls` di image.
