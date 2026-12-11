@@ -19,10 +19,11 @@ check-spec:
     @{{py}} whatsapp/build_templates.py | tail -1
     @git diff --quiet -- whatsapp/templates/ 2>/dev/null || (echo "GAGAL: whatsapp/templates/*.json berubah — teks template harus sama dengan yang diajukan ke Meta (K40)"; exit 1)
 
-# Tes api dan web (yang sudah ada)
+# Tes api, web, dan simulator perangkat
 test:
     @if [ -f apps/api/pyproject.toml ]; then cd apps/api && uv run pytest -q && uv run ruff check .; else echo "apps/api belum dibuat (tiket A01)"; fi
     @if [ -f apps/web/package.json ]; then cd apps/web && pnpm lint && pnpm typecheck && pnpm test; else echo "apps/web belum dibuat (tiket W01)"; fi
+    @cd tools/simulator && uv run pytest -q
 
 # Compose untuk pengembangan: semua layanan (caddy, web, api, worker, db)
 dev:
