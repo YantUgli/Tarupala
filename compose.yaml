@@ -42,8 +42,14 @@ services:
       interval: 5s
       retries: 10
     restart: unless-stopped
-  simulator:
+  simulator:  # S2–S4 (TRP-SIM-02..04); kunci contoh fixture, bukan rahasia (S01)
     build: tools/simulator
+    image: tarupala-simulator
     profiles: [demo]
+    environment:
+      SIM_INGEST_URL: ${SIM_INGEST_URL:-http://caddy/api/v1/ingest}
+      SIM_DEVICES: ${SIM_DEVICES:-TRP-SIM-02:trp-demo-key-sim02,TRP-SIM-03:trp-demo-key-sim03,TRP-SIM-04:trp-demo-key-sim04}
+      SIM_MAX_INTERVAL_S: ${SIM_MAX_INTERVAL_S:-30}
     depends_on: [caddy]
+    restart: unless-stopped
 volumes: {pgdata: {}, reports: {}, caddy_data: {}}

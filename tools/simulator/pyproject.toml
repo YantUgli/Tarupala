@@ -1,0 +1,26 @@
+[project]
+name = "tarupala-simulator"
+version = "0.1.0"
+description = "Device simulator for TRP-SIM-02..04 (demo profile)"
+requires-python = ">=3.12,<3.13"
+dependencies = []  # standard library only at runtime
+
+[dependency-groups]
+dev = ["pytest>=8", "jsonschema>=4.23"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["simulator"]
