@@ -147,14 +147,14 @@ export function AlertsScreen() {
   }
 
   return (
-    <div className="grid grid-cols-[368px_minmax(0,1fr)] items-start gap-6">
+    <div className="mx-auto grid max-w-[1360px] grid-cols-[368px_minmax(0,1fr)] items-start gap-6">
       <div data-testid="alerts-list-column" className="min-w-0">
         <h1 className="mb-4 text-title">Peringatan</h1>
         {listPanel}
       </div>
       <div
         data-testid="alert-panel"
-        className="sticky top-6 max-h-[calc(100dvh-7rem)] min-w-0 overflow-y-auto rounded-lg border border-border bg-card p-5"
+        className="sticky top-6 max-h-[calc(100dvh-3rem)] min-w-0 overflow-y-auto rounded-lg border border-border bg-card p-6"
       >
         {selectedId ? (
           <DetailLoader key={selectedId} id={selectedId} wide />

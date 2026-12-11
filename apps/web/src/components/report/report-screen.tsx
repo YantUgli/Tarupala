@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { LevelBadge } from "@/components/home/badges";
+import { TarupalaEmblem } from "@/components/shell/logo";
 import { SimBadge } from "@/components/sim-badge";
 import { PageSkeleton } from "@/components/states/skeleton";
 import { Button } from "@/components/ui/button";
@@ -55,11 +56,11 @@ export function ReportScreen() {
         </Button>
       </div>
 
-      <nav aria-label="Pilih bulan" className="mt-4 flex items-center gap-2 print:hidden">
+      <nav aria-label="Pilih bulan" className="mt-4 inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 print:hidden">
         <Button variant="ghost" size="icon" aria-label="Bulan sebelumnya" onClick={() => setChosen(shiftPeriod(period, -1))}>
           <ChevronLeft aria-hidden className="size-6" />
         </Button>
-        <p data-testid="report-month" aria-live="polite" className="min-w-0 text-title-mobile lg:text-title">
+        <p data-testid="report-month" aria-live="polite" className="min-w-[160px] px-2 text-center text-body-lg font-bold lg:text-heading">
           {fmtMonth(period)}
         </p>
         <Button
@@ -130,17 +131,20 @@ function ReportBody({ report, tz, full }: { report: MonthlyReport; tz: string; f
   );
 }
 
-/** Print-only letterhead (L-R2): text "Tarupala" until the official SVG logo exists (no raster). */
+/** Print-only letterhead (L-R2): official monochrome SVG Tarupala emblem + wordmark (crisp in B&W print). */
 function Letterhead({ report, tz }: { report: MonthlyReport; tz: string }) {
   const c = report.cooperative;
   return (
-    <header data-testid="print-letterhead" className="hidden border-b-2 border-foreground pb-3 print:block">
-      <p className="text-heading font-bold tracking-tight">Tarupala</p>
-      <p className="mt-2 text-title">Rekap bulanan PHT {fmtMonth(report.period)}</p>
+    <header data-testid="print-letterhead" className="hidden border-b-2 border-foreground pb-3.5 print:block">
+      <div className="flex items-center gap-2.5">
+        <TarupalaEmblem variant="mono" className="size-9 text-foreground" />
+        <p className="text-heading font-bold tracking-tight">Tarupala</p>
+      </div>
+      <p className="mt-2.5 text-title">Rekap bulanan PHT {fmtMonth(report.period)}</p>
       <p className="text-body">
         {c.name} · {c.district}, {c.province} · {fmtNum(c.total_area_ha)} ha
       </p>
-      <p className="text-label">Dibuat {fmtDateTime(report.generated_at, tz)}</p>
+      <p className="mt-0.5 text-label text-muted-foreground tabular">Dibuat {fmtDateTime(report.generated_at, tz)}</p>
     </header>
   );
 }

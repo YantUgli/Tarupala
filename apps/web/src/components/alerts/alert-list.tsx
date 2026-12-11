@@ -41,8 +41,8 @@ export function Segments<T extends string>({
             aria-checked={item === "radio" ? active : undefined}
             onClick={() => onChange(o.value)}
             className={cn(
-              "min-h-11 flex-auto rounded-md px-3 text-label whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              active ? "bg-primary-subtle font-bold text-primary" : "text-muted-foreground hover:bg-muted",
+              "min-h-11 flex-auto cursor-pointer rounded-md px-3 text-label whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              active ? "bg-primary-subtle font-bold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {o.label}

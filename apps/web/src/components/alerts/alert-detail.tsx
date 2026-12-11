@@ -49,15 +49,27 @@ function Fold({ title, open, testId, children }: { title: string; open: boolean;
 /** Neutral bar: fill up to the value, a tick at the limit (D06 "Kenapa muncul?"). */
 function LimitBar({ value, limit }: { value: number; limit: number }) {
   const max = Math.max(value, limit) * 1.25 || 1;
+  const ratio = Math.min(1, Math.max(0, limit / max));
   const pct = (x: number) => `${Math.min(100, Math.max(0, (x / max) * 100))}%`;
+  const nearRight = ratio >= 0.78;
+  const nearLeft = ratio <= 0.18;
   return (
-    <div className="mt-3" aria-hidden>
+    <div className="mt-3.5" aria-hidden>
       <div className="relative h-3 rounded-full bg-border">
         <div className="h-3 rounded-full bg-foreground" style={{ width: pct(value) }} />
-        <div className="absolute -top-1.5 h-6 w-1 -translate-x-1/2 rounded-sm bg-foreground" style={{ left: pct(limit) }} />
+        <div className="absolute -top-1.5 h-6 w-[3px] -translate-x-1/2 rounded-full bg-foreground" style={{ left: pct(limit) }} />
       </div>
       <div className="relative h-6">
-        <span className="absolute top-1 -translate-x-1/2 text-label font-bold whitespace-nowrap" style={{ left: pct(limit) }}>
+        <span
+          className={
+            nearRight
+              ? "absolute top-1.5 right-0 text-label font-bold whitespace-nowrap tabular"
+              : nearLeft
+                ? "absolute top-1.5 left-0 text-label font-bold whitespace-nowrap tabular"
+                : "absolute top-1.5 -translate-x-1/2 text-label font-bold whitespace-nowrap tabular"
+          }
+          style={nearRight || nearLeft ? undefined : { left: pct(limit) }}
+        >
           batas {fmtNum(limit)}
         </span>
       </div>

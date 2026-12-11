@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock, WifiOff } from "lucide-react";
 import { SimBadge } from "@/components/sim-badge";
 import { EmptyState } from "@/components/states/empty-state";
 import { PageSkeleton } from "@/components/states/skeleton";
@@ -8,13 +9,18 @@ import { fmtInterval, HARDWARE_WORD, onlineWord, type Device } from "@/lib/demo"
 import { fmtTime } from "@/lib/format";
 import { useSession } from "@/lib/session/context";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
-import { cn } from "@/lib/utils";
 
 function lastTime(d: Device, tz: string): string {
   return d.last_seen_at ? fmtTime(d.last_seen_at, tz, true) : "belum ada";
 }
 
+/** Server-owned virtual device (TRP-SIM-01) does not report on an interval (W06 curation note). */
+function isServerVirtualDevice(d: Device): boolean {
+  return d.is_simulated && d.device_uid === "TRP-SIM-01";
+}
+
 function interval(d: Device): string {
+  if (isServerVirtualDevice(d)) return "Dipakai server (riwayat dan input tiruan)";
   return `tiap ${fmtInterval(d.effective_interval_s)}${d.report_interval_s !== null ? " (khusus perangkat ini)" : ""}`;
 }
 
@@ -31,19 +37,35 @@ function Sensors({ d }: { d: Device }) {
   );
 }
 
-/** Neutral online word with a shape (filled / hollow dot), so it reads without colour. */
+/** Neutral online word with distinct non-squishable icons/shapes, readable without colour (W06 curation note). */
 function OnlineWord({ d }: { d: Device }) {
-  const on = !d.is_offline && Boolean(d.last_seen_at);
+  const word = onlineWord(d);
+  if (!d.last_seen_at) {
+    return (
+      <span data-testid="device-online" className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap text-muted-foreground">
+        <Clock aria-hidden className="size-4 shrink-0" />
+        {word}
+      </span>
+    );
+  }
+  if (d.is_offline) {
+    return (
+      <span data-testid="device-online" className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap text-muted-foreground">
+        <WifiOff aria-hidden className="size-4 shrink-0" />
+        {word}
+      </span>
+    );
+  }
   return (
-    <span data-testid="device-online" className="inline-flex items-center gap-1.5 font-semibold">
-      <span aria-hidden className={cn("size-2.5 rounded-full border-2 border-foreground", on && "bg-foreground")} />
-      {onlineWord(d)}
+    <span data-testid="device-online" className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap text-foreground">
+      <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-primary" />
+      {word}
     </span>
   );
 }
 
 function Kind({ d }: { d: Device }) {
-  return d.is_simulated ? <SimBadge /> : <span>Fisik · {HARDWARE_WORD[d.hardware]}</span>;
+  return d.is_simulated ? <SimBadge /> : <span className="whitespace-nowrap">Fisik · {HARDWARE_WORD[d.hardware]}</span>;
 }
 
 /**
@@ -65,33 +87,33 @@ export function DevicesScreen() {
 
   if (desktop) {
     return (
-      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <div className="mx-auto max-w-[1360px] overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full text-left text-body">
-          <thead className="border-b border-border text-label text-muted-foreground">
+          <thead className="border-b border-border bg-muted text-label text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-semibold">Perangkat</th>
-              <th className="px-4 py-3 font-semibold">Jenis</th>
-              <th className="px-4 py-3 font-semibold">Keadaan</th>
-              <th className="px-4 py-3 font-semibold">Data terakhir</th>
-              <th className="px-4 py-3 font-semibold">seq terakhir</th>
-              <th className="px-4 py-3 font-semibold">Interval</th>
-              <th className="px-4 py-3 font-semibold">Sensor → titik</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Perangkat</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Jenis</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Keadaan</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Data terakhir</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">seq terakhir</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Interval</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Sensor → titik</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {items.map((d) => (
-              <tr key={d.id} data-testid={`device-${d.device_uid}`}>
-                <td className="px-4 py-3 font-semibold">{d.device_uid}</td>
-                <td className="px-4 py-3">
+              <tr key={d.id} data-testid={`device-${d.device_uid}`} className="transition-colors duration-150 hover:bg-muted">
+                <td className="px-4 py-3.5 font-semibold whitespace-nowrap">{d.device_uid}</td>
+                <td className="px-4 py-3.5">
                   <Kind d={d} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3.5">
                   <OnlineWord d={d} />
                 </td>
-                <td className="px-4 py-3 tabular">{lastTime(d, tz)}</td>
-                <td className="px-4 py-3 tabular">{d.last_seq ?? "—"}</td>
-                <td className="px-4 py-3">{interval(d)}</td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3.5 whitespace-nowrap tabular">{lastTime(d, tz)}</td>
+                <td className="px-4 py-3.5 whitespace-nowrap tabular">{d.last_seq ?? "—"}</td>
+                <td className="px-4 py-3.5 text-muted-foreground">{interval(d)}</td>
+                <td className="px-4 py-3.5">
                   <Sensors d={d} />
                 </td>
               </tr>
@@ -110,10 +132,10 @@ export function DevicesScreen() {
             <h2 className="text-heading">{d.device_uid}</h2>
             <OnlineWord d={d} />
           </div>
-          <div className="mt-1 text-body">
+          <div className="mt-1.5 text-body">
             <Kind d={d} />
           </div>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
+          <dl className="mt-3.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-border pt-3 text-body">
             <dt className="text-muted-foreground">Data terakhir</dt>
             <dd className="tabular">{lastTime(d, tz)}</dd>
             <dt className="text-muted-foreground">seq terakhir</dt>

@@ -22,11 +22,14 @@ import { StageExit } from "./stage-toggle";
 /** Header-shaped placeholder while the session loads (no flashing animation). */
 export function FrameSkeleton() {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <div className="h-16 bg-primary stage:h-[84px]" />
-      <main className="flex-1 px-4 py-5 lg:px-8 lg:py-6">
-        <PageSkeleton />
-      </main>
+    <div className="flex min-h-full flex-1 flex-col lg:grid lg:grid-cols-[240px_minmax(0,1fr)] stage:flex stage:flex-col">
+      <div className="hidden bg-sidebar lg:block stage:hidden" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="h-16 bg-primary lg:h-14 lg:border-b lg:border-border lg:bg-background stage:h-[84px] stage:bg-primary" />
+        <main className="flex-1 px-4 py-5 lg:px-8 lg:py-6">
+          <PageSkeleton />
+        </main>
+      </div>
     </div>
   );
 }
@@ -106,25 +109,27 @@ function SignedIn({ me, pathname, children }: { me: Me; pathname: string; childr
   const demoMode = overview.data?.demo_mode ?? cooperative.demo_mode;
   const showTabs = !isDesktop;
 
+  const coopName = overview.data?.cooperative.name ?? cooperative.name;
+
   return (
     <SessionContext.Provider value={{ me, cooperative }}>
       <StageExit />
-      <div className="flex min-h-full flex-1 flex-col">
-        <AppHeader
-          cooperativeName={overview.data?.cooperative.name ?? cooperative.name}
-          updatedAt={lastTime}
-          demoMode={demoMode}
-          account={showTabs ? <AccountButton open={accountOpen} onToggle={() => setAccountOpen((o) => !o)} /> : undefined}
-        />
-        {offline && <OfflineBand lastTime={lastTime} />}
-        {showTabs && accountOpen && (
-          <div className="print:hidden">
-            <AccountPanel me={me} />
-          </div>
-        )}
-        <div className="flex-1 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] stage:block print:block">
-          {isDesktop && <SideNav me={me} pathname={pathname} />}
-          <main id="isi" className="min-w-0 px-4 pt-5 pb-28 lg:px-8 lg:py-6 stage:px-6 stage:pt-5 stage:pb-5 print:p-0">
+      <div className="flex min-h-full flex-1 flex-col lg:grid lg:grid-cols-[240px_minmax(0,1fr)] stage:flex stage:flex-col print:block">
+        {isDesktop && <SideNav me={me} cooperativeName={coopName} pathname={pathname} />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <AppHeader
+            cooperativeName={coopName}
+            updatedAt={lastTime}
+            demoMode={demoMode}
+            account={showTabs ? <AccountButton open={accountOpen} onToggle={() => setAccountOpen((o) => !o)} /> : undefined}
+          />
+          {offline && <OfflineBand lastTime={lastTime} />}
+          {showTabs && accountOpen && (
+            <div className="print:hidden">
+              <AccountPanel me={me} />
+            </div>
+          )}
+          <main id="isi" className="min-w-0 flex-1 px-4 pt-5 pb-28 lg:px-8 lg:pt-6 lg:pb-8 stage:px-6 stage:pt-5 stage:pb-5 print:p-0">
             {children}
           </main>
         </div>

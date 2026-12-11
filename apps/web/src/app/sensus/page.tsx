@@ -27,13 +27,13 @@ export default function FieldHomePage() {
       <Link
         href={DESTINATIONS.census.href}
         data-testid="census-card"
-        className="flex min-h-[88px] items-center gap-4 rounded-lg bg-primary px-4 py-4 text-primary-foreground hover:bg-primary-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group flex min-h-[88px] items-center gap-4 rounded-lg bg-primary px-5 py-4 text-primary-foreground transition-colors duration-150 hover:bg-primary-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span aria-hidden className="inline-flex size-14 shrink-0 items-center justify-center rounded-md bg-primary-raised">
+        <span aria-hidden className="inline-flex size-14 shrink-0 items-center justify-center rounded-md bg-primary-raised text-accent-sprout">
           <ClipboardList className="size-7" />
         </span>
         <span className="flex-1 text-title-mobile">Isi sensus</span>
-        <ChevronRight aria-hidden className="size-7 shrink-0" />
+        <ChevronRight aria-hidden className="size-7 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
       </Link>
 
       {!o ? (

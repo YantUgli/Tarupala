@@ -78,10 +78,11 @@ export function HomeStage({ overview, newIds }: { overview: Overview; newIds: Re
           <StageBars traps={g.traps} threshold={g.catch.threshold} />
         </section>
 
-        <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5">
-          <h2 className="mb-3 text-stage-heading font-bold leading-tight">Pesan terakhir</h2>
-          {message ? <LatestMessage message={message} timeZone={tz} /> : <NoMessage />}
-        </section>
+        {message ? (
+          <LatestMessage variant="anchored" message={message} timeZone={tz} className="min-w-0" />
+        ) : (
+          <NoMessage anchored />
+        )}
       </div>
 
       <div className="grid h-[94px] grid-cols-[minmax(0,1fr)_auto] gap-5">

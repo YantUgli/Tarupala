@@ -61,7 +61,7 @@ function GardenRow({
   return (
     <li data-testid={testId} className="border-t border-border first:border-t-0">
       {href ? (
-        <Link href={href} className={cn(cls, "hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring")}>
+        <Link href={href} className={cn(cls, "transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring")}>
           {body}
         </Link>
       ) : (
@@ -77,7 +77,7 @@ export function GardenRows({ overview, chartHref }: { overview: Overview; chartH
   const tz = overview.cooperative.timezone;
   return (
     <>
-      <ul className="rounded-lg border border-border bg-card">
+      <ul className="overflow-hidden rounded-lg border border-border bg-card">
         <GardenRow
           testId="garden-catch"
           valueTestId="avg-per-trap"

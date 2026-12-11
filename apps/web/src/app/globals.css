@@ -72,15 +72,15 @@
   --alert-red: #b3261e;
   --alert-red-foreground: #ffffff;
 
-  /* sidebar (shadcn) */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1b2420;
-  --sidebar-primary: #1f4d3a;
+  /* sidebar — anchored forest rail (Option B, palette B tokens only) */
+  --sidebar: #1f4d3a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #2e6a4e;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f7f3ec;
-  --sidebar-accent-foreground: #1b2420;
-  --sidebar-border: #ddd3c3;
-  --sidebar-ring: #2e6a4e;
+  --sidebar-accent: #2e6a4e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2e6a4e;
+  --sidebar-ring: #8dbf5a;
 }
 
 @theme inline {
@@ -237,12 +237,23 @@
   }
   html {
     @apply font-sans;
+    scrollbar-color: var(--border) var(--background);
   }
   body {
     @apply bg-background text-foreground text-body;
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background-color: var(--primary-subtle);
+    color: var(--primary);
   }
   ::placeholder {
     color: var(--placeholder);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   .tabular {
     font-variant-numeric: tabular-nums;

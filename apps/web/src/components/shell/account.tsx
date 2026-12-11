@@ -3,14 +3,26 @@
 import { CircleUserRound, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABEL, type Me } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 import { useSignOut } from "./use-sign-out";
 
+/** Two-letter initials for compact avatar chips. */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "TP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 /** Name + role of the signed-in user (L-U2). */
-export function AccountSummary({ me }: { me: Me }) {
+export function AccountSummary({ me, tone = "light" }: { me: Me; tone?: "light" | "dark" }) {
+  const dark = tone === "dark";
   return (
-    <div data-testid="account-summary">
-      <p className="text-body-lg">{me.user.name}</p>
-      <p className="text-label text-muted-foreground">{ROLE_LABEL[me.user.role]}</p>
+    <div data-testid="account-summary" className="min-w-0">
+      <p className={cn("truncate text-body-lg leading-snug", dark && "text-primary-foreground")}>{me.user.name}</p>
+      <p className={cn("truncate text-label", dark ? "text-primary-muted-foreground" : "text-muted-foreground")}>
+        {ROLE_LABEL[me.user.role]}
+      </p>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { ModuleIcon, type Module } from "@/components/home/module-icon";
 import { SimBadge } from "@/components/sim-badge";
 import { PageSkeleton } from "@/components/states/skeleton";
 import { Button } from "@/components/ui/button";
@@ -150,32 +151,36 @@ function PointCard({
   const busy = switchSource.isPending || inject.isPending;
   const canInject = enabled && simulated && !busy;
   const block = point.block_code ? ` · blok ${point.block_code}` : "";
+  const pointModule: Module = point.kind === "sentinel" ? "catch" : point.kind === "rain_gauge" ? "rain" : "peat";
 
   return (
     <section
       data-testid={`demo-point-${point.code}`}
       aria-labelledby={`demo-point-${point.code}-title`}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-3.5 rounded-lg border border-border bg-card p-5"
     >
-      <header>
-        <h2 id={`demo-point-${point.code}-title`} className="text-heading">
-          {point.code} <span className="text-body font-normal text-muted-foreground">{point.name}{block}</span>
-        </h2>
-        <p data-testid="demo-source" className="mt-1 flex flex-wrap items-center gap-2 text-body">
+      <header className="space-y-1.5">
+        <div className="flex items-center gap-2.5">
+          <ModuleIcon module={pointModule} className="size-9" />
+          <h2 id={`demo-point-${point.code}-title`} className="text-heading">
+            {point.code} <span className="text-body font-normal text-muted-foreground">{point.name}{block}</span>
+          </h2>
+        </div>
+        <p data-testid="demo-source" className="flex flex-wrap items-center gap-2 text-body">
           <span>
             Sumber: <strong className="font-semibold">{sourceLabel(point)}</strong>
           </span>
           {simulated && <SimBadge />}
         </p>
       </header>
-      <div>
-        <p data-testid="demo-value" className="text-body-lg font-semibold tabular">
+      <div className="rounded-md bg-muted px-3.5 py-2.5">
+        <p data-testid="demo-value" className="text-body-lg font-semibold tabular text-foreground">
           {latestValue(status)}
         </p>
         {status?.last_reading_at && (
-          <p className="text-label text-muted-foreground">Data terakhir {fmtTime(status.last_reading_at, tz, true)}</p>
+          <p className="mt-0.5 text-label text-muted-foreground tabular">Data terakhir {fmtTime(status.last_reading_at, tz, true)}</p>
         )}
-        {status?.is_offline && <p className="text-label text-muted-foreground">Perangkat sumber sedang tidak mengirim data.</p>}
+        {status?.is_offline && <p className="mt-0.5 text-label text-muted-foreground">Perangkat sumber sedang tidak mengirim data.</p>}
       </div>
 
       <Button
@@ -265,7 +270,7 @@ function InjectControls({
           disabled={!enabled}
           aria-invalid={depthError ? true : undefined}
           aria-describedby={depthError ? `depth-${point.id}-error` : undefined}
-          className="h-14 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-body-lg tabular disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:h-12"
+          className="h-14 min-w-0 flex-1 rounded-md border border-input bg-card px-3.5 text-body-lg tabular transition-colors hover:border-primary disabled:opacity-50 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring lg:h-12"
         />
         <Button type="submit" className="h-14 px-6 text-body-lg lg:h-12" disabled={!enabled}>
           Kirim

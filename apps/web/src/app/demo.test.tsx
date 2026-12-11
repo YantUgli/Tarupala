@@ -304,7 +304,7 @@ describe("Perangkat (L-D2)", () => {
 
     const sim1 = screen.getByTestId("device-TRP-SIM-01");
     expect(within(sim1).getByText(/^simulasi$/i)).toBeInTheDocument();
-    expect(sim1).toHaveTextContent("tiap 365 hari (khusus perangkat ini)");
+    expect(sim1).toHaveTextContent("Dipakai server (riwayat dan input tiruan)");
     expect(sim1).toHaveTextContent("Tidak memetakan titik mana pun");
     expect(screen.getByTestId("device-TRP-SIM-02")).toHaveTextContent("ir1 → S2");
   });
