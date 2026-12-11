@@ -18,9 +18,9 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A04-aturan-dan-pesan.md` | api | Aturan P0 4.1/4.3/4.4, lapisan penerap, antrean pesan + worker + pengirim pratinjau | Selesai 11 Des | Lolos kurasi, di `main`; usulan A04 diterima (K49) |
 | `W05-sensus-per-langkah.md` | web | Langkah 0 kontrak 1.0.3 (tes K48), sensus 4 langkah + Terkirim/Belum terkirim | Selesai 11 Des | Lolos kurasi |
 | `A05-dasbor-peringatan-pesan.md` | api | `getOverview`, seri 9 minggu, `listAlerts`/`getAlert`, `listNotifications`, K46; uji web terhadap API sungguhan | Selesai 11 Des | Lolos kurasi, di `main`; usulan A05 diterima (K49) |
-| `A06-sensus-rekap-cadangan.md` | api | Langkah 0 kontrak 1.0.4, `submitCensusSurvey`, `setMonitoringPointSource`, `injectDemoReading`, `getMonthlyReportData` (struktur inti) | Siap | Belum dikerjakan |
-| `S01-simulator-s2-s4.md` | api (alat) | Simulator `TRP-SIM-02..04` di profil `demo`, interval dari server, tanpa tangkapan tambahan | Siap (paralel dengan A06, worktree `just agent sim`) | Belum dikerjakan |
-| `F01-firmware-satu-papan.md` | firmware | PlatformIO `TRP-D01`: IR/IO0/JSN, NVS + `seq`, kirim payload 02, perintah Serial, tes native, Wokwi; uji papan tanpa resistor oleh Bryant | Siap (paralel, worktree `just agent fw`) | Belum dikerjakan |
+| `A06-sensus-rekap-cadangan.md` | api | Langkah 0 kontrak 1.0.4, `submitCensusSurvey`, `setMonitoringPointSource`, `injectDemoReading`, `getMonthlyReportData` (struktur inti) | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan dengan S01); usulan A06 menunggu Bryant |
+| `S01-simulator-s2-s4.md` | api (alat) | Simulator `TRP-SIM-02..04` di profil `demo`, interval dari server, tanpa tangkapan tambahan | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan: online 9/10/9, offline >30 dtk saat dihentikan) |
+| `F01-firmware-satu-papan.md` | firmware | PlatformIO `TRP-D01`: IR/IO0/JSN, NVS + `seq`, kirim payload 02, perintah Serial, tes native, Wokwi; uji papan tanpa resistor oleh Bryant | Selesai 11 Des | Lolos kurasi (native + build + skema); langkah 8 papan menunggu Bryant; usulan ECHO pull-down menunggu Bryant |
 | W06+ | web | W06 langkah 0 kontrak 1.0.4, Rekap + panel peragaan (pindah sumber, input tiruan) | Setelah A06 | Belum ditulis |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
