@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "author": "Tarupala",
+  "editor": "wokwi",
+  "//": "Skema Satu Papan (docs/08 §4) untuk simulasi. btn_ir meniru E18-D80NK (aktif LOW) di GPIO27, btn_io0 meniru tombol IO0 di GPIO0, us meniru JSN-SR04T dengan HC-SR04 di TRIG 26 / ECHO 25. Di Wokwi ECHO langsung ke GPIO25; RANGKAIAN NYATA WAJIB memakai pembagi tegangan 5 V -> 3,3 V di ECHO (08 §4c).",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_ir",
+      "top": -70,
+      "left": 180,
+      "attrs": { "color": "red", "label": "IR ir1 (GPIO27)", "key": "i" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_io0",
+      "top": 10,
+      "left": 180,
+      "attrs": { "color": "blue", "label": "IO0 hujan btn1", "key": "h" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "us",
+      "top": -160,
+      "left": -40,
+      "attrs": { "distance": "43.5" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "btn_ir:1.l", "esp:27", "green", [] ],
+    [ "btn_ir:2.l", "esp:GND.1", "black", [] ],
+    [ "btn_io0:1.l", "esp:0", "blue", [] ],
+    [ "btn_io0:2.l", "esp:GND.3", "black", [] ],
+    [ "us:VCC", "esp:5V", "red", [] ],
+    [ "us:GND", "esp:GND.2", "black", [] ],
+    [ "us:TRIG", "esp:26", "orange", [] ],
+    [ "us:ECHO", "esp:25", "purple", [] ]
+  ],
+  "dependencies": {}
+}

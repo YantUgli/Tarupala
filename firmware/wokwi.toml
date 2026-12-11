@@ -1,0 +1,5 @@
+# Wokwi (VS Code extension or wokwi-cli). Build first: pio run -e esp32doit
+[wokwi]
+version = 1
+firmware = '.pio/build/esp32doit/firmware.bin'
+elf = '.pio/build/esp32doit/firmware.elf'
