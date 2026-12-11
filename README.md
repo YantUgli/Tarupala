@@ -7,6 +7,7 @@ Pemantauan kumbang tanduk untuk koperasi sawit pasca-peremajaan — repo impleme
 | `docs/00-brief-dan-rencana-kerja.md` | Lingkup, jadwal, log keputusan |
 | `CLAUDE.md` | Aturan untuk agent AI dan peta dokumen |
 | `docs/tickets/README.md` | Tiket kerja dan cara memulainya |
+| `docs/09-panduan-menjalankan.md` | **Menjalankan stack, papan ESP32, simulator, dan menguji halaman sendiri** |
 
 ## Setup di WSL
 

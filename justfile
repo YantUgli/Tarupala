@@ -49,6 +49,22 @@ reset-demo:
     @c=$(mktemp); curl -sf -c $c -H 'Content-Type: application/json' -d '{"phone_e164":"+6281200000001","password":"admin-peragaan"}' http://localhost/api/v1/auth/login > /dev/null \
       && curl -sf -b $c -X POST -H 'Content-Type: application/json' http://localhost/api/v1/cooperatives/{{coop}}/demo/reset && echo; rm -f $c
 
+# Status perangkat (papan + simulator) dari API: online/offline, data terakhir, seq. Pakai: just status, atau watch -n 3 just status
+status:
+    @c=$(mktemp); curl -sf -c $c -H 'Content-Type: application/json' -d '{"phone_e164":"+6281200000001","password":"admin-peragaan"}' http://localhost/api/v1/auth/login > /dev/null \
+      || { echo "API belum menjawab di http://localhost (jalankan 'just demo', lalu 'just seed' bila DB baru)"; rm -f $c; exit 1; }; \
+      curl -sf -b $c http://localhost/api/v1/cooperatives/{{coop}}/devices \
+      | jq -r '.items[] | [.device_uid, (if .is_simulated then "simulasi" else "fisik" end), (if .last_seen_at == null then "BELUM KIRIM" elif .is_offline then "OFFLINE" else "online" end), (if .last_seen_at == null then "belum kirim" else (.last_seen_at | sub("\\.[0-9]+";"") | fromdateiso8601 + 25200 | strftime("%H.%M.%S WIB")) end), "seq \(.last_seq // "-")", ([.sensors[] | "\(.sensor_key)→\(.monitoring_point_code // "-")"] | join(" "))] | @tsv' \
+      | column -t -s $'\t'; rm -f $c
+
+# Ikuti log layanan: just logs (semua) atau just logs api simulator
+logs *svc:
+    docker compose --profile demo logs -f --tail 50 {{svc}}
+
+# Matikan semua layanan (data DB tetap tersimpan di volume)
+down:
+    docker compose --profile demo down
+
 # Cadangan basis data
 backup:
     @mkdir -p infra/backups

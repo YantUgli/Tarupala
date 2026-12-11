@@ -21,7 +21,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A06-sensus-rekap-cadangan.md` | api | Langkah 0 kontrak 1.0.4, `submitCensusSurvey`, `setMonitoringPointSource`, `injectDemoReading`, `getMonthlyReportData` (struktur inti) | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan dengan S01); usulan A06 menunggu Bryant |
 | `S01-simulator-s2-s4.md` | api (alat) | Simulator `TRP-SIM-02..04` di profil `demo`, interval dari server, tanpa tangkapan tambahan | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan: online 9/10/9, offline >30 dtk saat dihentikan) |
 | `F01-firmware-satu-papan.md` | firmware | PlatformIO `TRP-D01`: IR/IO0/JSN, NVS + `seq`, kirim payload 02, perintah Serial, tes native, Wokwi; uji papan tanpa resistor oleh Bryant | Selesai 11 Des | Lolos kurasi (native + build + skema); langkah 8 papan menunggu Bryant; usulan ECHO pull-down menunggu Bryant |
-| W06+ | web | W06 langkah 0 kontrak 1.0.4, Rekap + panel peragaan (pindah sumber, input tiruan) | Setelah A06 | Belum ditulis |
+| `W06-peragaan-perangkat-rekap.md` | web | Langkah 0 kontrak 1.0.4, panel peragaan (pindah sumber, input tiruan, reset), Perangkat (baca), Rekap + versi cetak | Bisa mulai 11 Des | Siap |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
