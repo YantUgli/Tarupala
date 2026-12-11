@@ -122,6 +122,9 @@ export interface paths {
          *     daftar peringatan terbuka (paling banyak 10, urut level lalu waktu), dan 5 pratinjau
          *     pesan terakhir. Mendukung ETag/If-None-Match (P1) agar polling hemat.
          *     Untuk `field_officer`, `latest_notifications` selalu larik kosong (K46).
+         *     `points` hanya titik pantau aktif, urut jenis lalu kode. "Terbuka" = status open atau
+         *     acknowledged; `open_alerts.items` urut level (red, yellow, info) lalu `opened_at` terbaru.
+         *     `rain.today_mm` = hari kalender di zona koperasi (K49).
          */
         get: operations["getOverview"];
         put?: never;
@@ -218,7 +221,8 @@ export interface paths {
         };
         /**
          * Rincian peringatan beserta tindakan dan pesan terkait
-         * @description Untuk `field_officer`, `notifications` selalu larik kosong (K46).
+         * @description Untuk `field_officer`, `notifications` selalu larik kosong (K46). `alert_id` yang bukan
+         *     UUID dibalas 404 not_found (K49).
          */
         get: operations["getAlert"];
         put?: never;
@@ -1947,6 +1951,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     getRainDailySeries: {
@@ -2095,6 +2100,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     getAlert: {
@@ -2403,6 +2409,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     listMonthlyReportFiles: {

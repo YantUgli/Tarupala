@@ -1,6 +1,13 @@
-import { NotYet } from "@/components/states/not-yet";
+"use client";
 
-/** L-D2 Perangkat (W03+). */
+import { DevicesScreen } from "@/components/devices/devices-screen";
+import { Screen } from "@/components/shell/screen";
+
+/** L-D2 Perangkat (admin, read only). */
 export default function DevicesPage() {
-  return <NotYet title="Perangkat" />;
+  return (
+    <Screen title="Perangkat">
+      <DevicesScreen />
+    </Screen>
+  );
 }

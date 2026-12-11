@@ -117,10 +117,14 @@ function SignedIn({ me, pathname, children }: { me: Me; pathname: string; childr
           account={showTabs ? <AccountButton open={accountOpen} onToggle={() => setAccountOpen((o) => !o)} /> : undefined}
         />
         {offline && <OfflineBand lastTime={lastTime} />}
-        {showTabs && accountOpen && <AccountPanel me={me} />}
-        <div className="flex-1 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] stage:block">
+        {showTabs && accountOpen && (
+          <div className="print:hidden">
+            <AccountPanel me={me} />
+          </div>
+        )}
+        <div className="flex-1 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] stage:block print:block">
           {isDesktop && <SideNav me={me} pathname={pathname} />}
-          <main id="isi" className="min-w-0 px-4 pt-5 pb-28 lg:px-8 lg:py-6 stage:px-6 stage:pt-5 stage:pb-5">
+          <main id="isi" className="min-w-0 px-4 pt-5 pb-28 lg:px-8 lg:py-6 stage:px-6 stage:pt-5 stage:pb-5 print:p-0">
             {children}
           </main>
         </div>

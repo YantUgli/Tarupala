@@ -248,3 +248,19 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Rekap versi cetak (L-R2): A4 portrait, white paper; the shell hides itself with print:hidden. */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 16mm;
+}
+@media print {
+  html,
+  body {
+    background: var(--card);
+  }
+  /* Badges keep their word and shape; tables do not split a row across pages. */
+  tr {
+    break-inside: avoid;
+  }
+}

@@ -63,6 +63,38 @@ export function useMonthlyReport(cooperativeId: string | undefined, period: stri
   });
 }
 
+/** listMonitoringPoints, loaded once; the demo panel invalidates it after a source change. */
+export function useMonitoringPoints(cooperativeId: string | undefined) {
+  return useQuery({
+    queryKey: ["monitoring-points", cooperativeId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/monitoring-points", { params: { path: { cooperative_id: cooperativeId! } } }),
+      ),
+    enabled: Boolean(cooperativeId),
+    staleTime: Infinity,
+  });
+}
+
+/** Reload interval of the Perangkat screen (W06): the only poll besides getOverview. */
+export const DEVICES_POLL_MS = 5000;
+
+/**
+ * listDevices. Loaded once by default; the Perangkat screen passes `poll` so it reloads every
+ * 5 s while that screen is open (TanStack stops the interval when its last observer unmounts).
+ */
+export function useDevices(cooperativeId: string | undefined, { poll = false }: { poll?: boolean } = {}) {
+  return useQuery({
+    queryKey: ["devices", cooperativeId],
+    queryFn: () =>
+      unwrap(api.GET("/cooperatives/{cooperative_id}/devices", { params: { path: { cooperative_id: cooperativeId! } } })),
+    enabled: Boolean(cooperativeId),
+    staleTime: poll ? 0 : Infinity,
+    refetchInterval: poll ? DEVICES_POLL_MS : false,
+    refetchIntervalInBackground: false,
+  });
+}
+
 export function useBlocks(cooperativeId: string | undefined) {
   return useQuery({
     queryKey: ["blocks", cooperativeId],

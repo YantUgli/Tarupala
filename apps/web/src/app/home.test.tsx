@@ -55,22 +55,30 @@ const cards = () => screen.getAllByTestId("alert-card");
 const hasSim = (el: HTMLElement) => within(el).queryByText(/^simulasi$/i) !== null;
 
 describe("Beranda HP 360 (L-B1)", () => {
-  it("OverviewDemo: 3 hal perlu dicek, red → yellow, Keadaan kebun with exact numbers", async () => {
+  it("OverviewDemo: 4 hal perlu dicek, red → yellow → info (neutral), Keadaan kebun with exact numbers", async () => {
     setViewport(360);
     await openAs("manager", "/dasbor");
-    expect(await screen.findByRole("heading", { level: 1, name: "3 hal perlu dicek" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "4 hal perlu dicek" })).toBeInTheDocument();
 
-    expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow"]);
+    expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow", "info"]);
     expect(cards().map((c) => c.getAttribute("href"))).toEqual(
-      ["a0000000-0000-4000-8000-000000000002", "a0000000-0000-4000-8000-000000000003", "a0000000-0000-4000-8000-000000000001"].map(
+      [
+        "a0000000-0000-4000-8000-000000000002",
+        "a0000000-0000-4000-8000-000000000003",
+        "a0000000-0000-4000-8000-000000000001",
+        "a0000000-0000-4000-8000-0000000000f2",
+      ].map(
         (id) => `/dasbor/peringatan/${id}`,
       ),
     );
     expect(cards()[0]).toHaveTextContent("MerahBanyak pokok terserangKendalikan kumbang di blok B3");
     expect(cards()[1]).toHaveTextContent("Air gambut turun");
     expect(cards()[2]).toHaveTextContent("Kumbang banyak tertangkapCek pucuk tanaman dekat S1");
+    // K49: the info item (masa rawan B3) shows last, in neutral style, without yellow/red
+    expect(cards()[3]).toHaveTextContent("PemberitahuanBlok B3 masuk masa rawan kumbang");
+    expect(cards()[3].querySelector("[class*='alert-yellow'], [class*='alert-red']")).toBeNull();
     // only the catch alert involves simulated data
-    expect(cards().map(hasSim)).toEqual([false, false, true]);
+    expect(cards().map(hasSim)).toEqual([false, false, true, false]);
 
     const kumbang = screen.getByTestId("garden-catch");
     expect(within(kumbang).getByTestId("avg-per-trap")).toHaveTextContent("10,3");
@@ -116,8 +124,8 @@ describe("Beranda desktop 1280 (D06 layar 1)", () => {
   it("points table, latest message in full, 9-week chart", async () => {
     setViewport(1280);
     await openAs("manager", "/dasbor");
-    await screen.findByRole("heading", { level: 1, name: "3 hal perlu dicek" });
-    expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow"]);
+    await screen.findByRole("heading", { level: 1, name: "4 hal perlu dicek" });
+    expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow", "info"]);
 
     const expected: Record<string, [string, boolean]> = {
       S1: ["13 ekor", false],
@@ -140,7 +148,7 @@ describe("Beranda desktop 1280 (D06 layar 1)", () => {
     expect(message).toHaveTextContent(MESSAGE_TEXT);
     expect(message).toHaveTextContent("pratinjau, tidak lewat WhatsApp");
     expect(message).toHaveTextContent("Ke Pengurus Contoh (Pengurus)");
-    expect(within(message).getByTestId("message-status")).toHaveTextContent("Terkirim 09.12");
+    expect(within(message).getByTestId("message-status")).toHaveTextContent("Terkirim 09.20") // newest of the 5 OverviewDemo messages (K49);
 
     expect(await screen.findByTestId("weekly-current")).toHaveTextContent("Minggu ini: 10,3 ekor per perangkap");
     const chart = screen.getByTestId("weekly-chart");
@@ -224,8 +232,10 @@ describe("Mode panggung 1366×768 (D06 layar 3)", () => {
     const stage = await openStage();
     // W02 hides the side navigation with CSS on stage (`stage:hidden`)
     expect(screen.getByTestId("side-nav").className).toContain("stage:hidden");
-    expect(within(stage).getByRole("heading", { level: 1 })).toHaveTextContent("3 hal perlu dicek");
+    expect(within(stage).getByRole("heading", { level: 1 })).toHaveTextContent("4 hal perlu dicek");
+    // stage shows the 3 most urgent; the info item is the "dan 1 lainnya" line (K49)
     expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow"]);
+    expect(screen.getByTestId("alerts-more")).toHaveTextContent("dan 1 lainnya");
 
     const zone = screen.getByTestId("stage-catch");
     expect(within(zone).getByTestId("avg-per-trap")).toHaveTextContent("10,3");
@@ -248,12 +258,12 @@ describe("Mode panggung 1366×768 (D06 layar 3)", () => {
     const extra = (i: number, level: "red" | "yellow") => ({ ...demo.open_alerts.items[2], id: `a0000000-0000-4000-8000-00000000010${i}`, level });
     serveOverview({
       ...demo,
-      open_alerts: { count_by_level: { red: 2, yellow: 3, info: 0 }, items: [...demo.open_alerts.items, extra(1, "yellow"), extra(2, "red")] },
+      open_alerts: { count_by_level: { red: 2, yellow: 3, info: 1 }, items: [...demo.open_alerts.items, extra(1, "yellow"), extra(2, "red")] },
     });
     await openStage();
     expect(cards().map((c) => c.dataset.level)).toEqual(["red", "red", "yellow"]);
-    expect(screen.getByTestId("alerts-more")).toHaveTextContent("dan 2 lainnya");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("5 hal perlu dicek");
+    expect(screen.getByTestId("alerts-more")).toHaveTextContent("dan 3 lainnya");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("6 hal perlu dicek");
   });
 
   it("no text below 18 px: only scale tokens that Mode panggung maps to ≥18 px", async () => {
@@ -288,12 +298,12 @@ describe("Beranda petugas /sensus (L-B2)", () => {
   it.each([360, 1280])("big 'Isi sensus' card, open alerts, no messages (%i px)", async (width) => {
     setViewport(width);
     await openAs("field_officer", "/sensus");
-    expect(await screen.findByRole("heading", { level: 1, name: "3 hal perlu dicek" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "4 hal perlu dicek" })).toBeInTheDocument();
     const census = screen.getByTestId("census-card");
     expect(census).toHaveAttribute("href", "/sensus/isi");
     expect(census).toHaveTextContent(/^Isi sensus$/);
     expect(document.body.textContent).not.toMatch(/Terakhir diisi/);
-    expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow"]);
+    expect(cards().map((c) => c.dataset.level)).toEqual(["red", "yellow", "yellow", "info"]);
     expect(cards()[2]).toHaveTextContent("Cek pucuk tanaman dekat S1");
     expect(hasSim(cards()[2])).toBe(true);
     expect(screen.queryByText("Pesan terakhir")).toBeNull();

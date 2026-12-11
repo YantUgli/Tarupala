@@ -54,6 +54,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code?: string,
+    /** Problem `detail`, or the first `errors[].message` of a 422: a plain sentence from the API. */
+    readonly detail?: string,
   ) {
     super(status === 0 ? "network" : `API ${status}${code ? ` ${code}` : ""}`);
     this.name = "ApiError";
@@ -76,8 +78,10 @@ export async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response
   }
   const { data, error, response } = result;
   if (error !== undefined || data === undefined) {
-    const code = typeof error === "object" && error && "code" in error ? String(error.code) : undefined;
-    throw new ApiError(response.status, code);
+    const problem = typeof error === "object" && error ? (error as Partial<Schemas["Problem"]>) : {};
+    const code = problem.code !== undefined ? String(problem.code) : undefined;
+    const detail = problem.errors?.[0]?.message ?? problem.detail;
+    throw new ApiError(response.status, code, typeof detail === "string" ? detail : undefined);
   }
   return data;
 }

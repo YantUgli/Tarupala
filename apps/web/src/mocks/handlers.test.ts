@@ -129,8 +129,9 @@ describe("listAlerts / getAlert mocks (W04 langkah 1–2)", () => {
     const p1 = (await get()).data!;
     expect(p1.items).toHaveLength(2);
     expect(p1.next_before).toBe(p1.items[1].opened_at);
+    // OverviewDemo has 4 open items since 1.0.4 (K49: info a…00f2), so 2 + 2.
     const p2 = (await get(p1.next_before!)).data!;
-    expect(p2.items).toHaveLength(1);
+    expect(p2.items).toHaveLength(2);
     expect(p2.next_before).toBeNull();
   });
 

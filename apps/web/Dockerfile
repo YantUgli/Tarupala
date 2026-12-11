@@ -11,8 +11,13 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 FROM base AS build
+# Mocks are build-time only (W03 langkah 7, W06): without "enabled" the mock entry module is
+# aliased away (next.config.ts) and the MSW worker script is not shipped in public/.
+ARG NEXT_PUBLIC_API_MOCKING=""
+ENV NEXT_PUBLIC_API_MOCKING=$NEXT_PUBLIC_API_MOCKING
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN if [ "$NEXT_PUBLIC_API_MOCKING" != "enabled" ]; then rm -f public/mockServiceWorker.js; fi
 RUN pnpm build
 
 FROM node:24-alpine AS runner

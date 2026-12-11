@@ -20,7 +20,7 @@ export function AppHeader({
   account?: ReactNode;
 }) {
   return (
-    <header data-testid="app-header" className="bg-primary text-primary-foreground">
+    <header data-testid="app-header" className="bg-primary text-primary-foreground print:hidden">
       <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6 stage:h-[84px]">
         <LogoMark />
         <span className="hidden text-heading lg:inline stage:text-stage-heading">Tarupala</span>

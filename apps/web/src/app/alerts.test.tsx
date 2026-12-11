@@ -18,7 +18,6 @@ import { setViewport } from "@/test/viewport";
 
 vi.mock("next/navigation", async () => (await import("@/test/navigation-mock")).navigationMock);
 
-type AlertSummary = Schemas["AlertSummary"];
 type AlertDetail = Schemas["AlertDetail"];
 
 const demo = contract.examples.OverviewDemo as Overview;
@@ -30,6 +29,7 @@ const LIST_PATH = `/api/v1/cooperatives/${COOP}/alerts`;
 const CATCH = "a0000000-0000-4000-8000-000000000001";
 const RED = "a0000000-0000-4000-8000-000000000002";
 const PEAT = "a0000000-0000-4000-8000-000000000003";
+const NOTICE = "a0000000-0000-4000-8000-0000000000f2"; // info item, OverviewDemo since 1.0.4 (K49)
 const MESSAGE_TEXT = detail.notifications[0].rendered_text;
 
 async function openAs(role: Role, url: string) {
@@ -57,41 +57,28 @@ const count = (log: { key: string }[], key: string) => log.filter((l) => l.key =
 const rows = () => screen.getAllByTestId("alert-row");
 const hasSim = (el: HTMLElement) => within(el).queryByText(/^simulasi$/i) !== null;
 
-/** An info notice made from a contract summary, for list ordering only (test data). */
-const notice: AlertSummary = {
-  ...(contract.examples.AlertSummaryCatchYellow as AlertSummary),
-  id: "a0000000-0000-4000-8000-0000000000f2",
-  type: "high_risk_period",
-  level: "info",
-  title: "Blok B3 masuk masa rawan kumbang (bulan ke-14 setelah tumbang)",
-  block_code: "B3",
-  opened_at: "2026-12-16T02:30:00Z",
-  involves_simulated: false,
-};
-
 describe("Daftar peringatan HP 360 (L-A1)", () => {
-  it("Terbuka: the 3 open alerts of OverviewDemo, Merah → Kuning, with status line and SIMULASI", async () => {
+  it("Terbuka: the 4 open items of OverviewDemo (K49), Merah → Kuning → Pemberitahuan, with status line and SIMULASI", async () => {
     setViewport(360);
     await recordRequests(async (log) => {
       await openAs("manager", "/dasbor/peringatan");
       expect(await screen.findByRole("heading", { level: 1, name: "Peringatan" })).toBeInTheDocument();
-      await waitFor(() => expect(rows()).toHaveLength(3));
+      await waitFor(() => expect(rows()).toHaveLength(4));
       const listCall = log.find((l) => l.key === `GET ${LIST_PATH}`)!;
       expect(listCall.url.searchParams.getAll("status")).toEqual(["open", "acknowledged"]);
     });
-    expect(rows().map((r) => r.dataset.level)).toEqual(["red", "yellow", "yellow"]);
-    expect(rows().map((r) => r.getAttribute("href"))).toEqual([RED, PEAT, CATCH].map((id) => `/dasbor/peringatan/${id}`));
+    expect(rows().map((r) => r.dataset.level)).toEqual(["red", "yellow", "yellow", "info"]);
+    expect(rows().map((r) => r.getAttribute("href"))).toEqual([RED, PEAT, CATCH, NOTICE].map((id) => `/dasbor/peringatan/${id}`));
     expect(rows()[0]).toHaveTextContent("MerahBanyak pokok terserangKendalikan kumbang di blok B3");
     expect(rows()[2]).toHaveTextContent("Kumbang banyak tertangkapCek pucuk tanaman dekat S1");
     expect(within(rows()[2]).getByTestId("alert-row-status")).toHaveTextContent("TerbukaDipicu 1×Dibuka 09.12");
-    expect(rows().map(hasSim)).toEqual([false, false, true]);
-    expect(screen.queryByTestId("notices")).toBeNull();
+    expect(rows().map(hasSim)).toEqual([false, false, true, false]);
   });
 
   it("Selesai: the resolved fixture alert (status=resolved), dated because it is not today", async () => {
     setViewport(360);
     await openAs("manager", "/dasbor/peringatan");
-    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() => expect(rows()).toHaveLength(4));
     await recordRequests(async (log) => {
       fireEvent.click(screen.getByRole("tab", { name: "Selesai" }));
       await waitFor(() => expect(location.search).toBe("?tab=selesai"));
@@ -112,9 +99,6 @@ describe("Daftar peringatan HP 360 (L-A1)", () => {
   });
 
   it("info notices sit under 'Pemberitahuan', below Merah and Kuning, in neutral style", async () => {
-    server.use(
-      http.get(LIST, () => HttpResponse.json({ items: [notice, ...contract.alertLists.open], next_before: null })),
-    );
     setViewport(360);
     await openAs("manager", "/dasbor/peringatan");
     await waitFor(() => expect(rows()).toHaveLength(4));
@@ -122,13 +106,14 @@ describe("Daftar peringatan HP 360 (L-A1)", () => {
     const notices = screen.getByTestId("notices");
     expect(within(notices).getByRole("heading", { name: "Pemberitahuan" })).toBeInTheDocument();
     expect(within(notices).getAllByTestId("alert-row")).toHaveLength(1);
+    expect(notices).toHaveTextContent("Blok B3 masuk masa rawan kumbang");
     expect(notices.querySelector("[class*='alert-yellow'], [class*='alert-red']")).toBeNull();
   });
 
   it("level filter: labelled segments, the API is asked for that level", async () => {
     setViewport(360);
     await openAs("manager", "/dasbor/peringatan");
-    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() => expect(rows()).toHaveLength(4));
     const filter = screen.getByRole("radiogroup", { name: "Saring tingkat" });
     expect(within(filter).getAllByRole("radio").map((b) => b.textContent)).toEqual(["Semua", "Merah", "Kuning", "Pemberitahuan"]);
     await recordRequests(async (log) => {
@@ -253,8 +238,8 @@ describe("Rincian peringatan HP 360 (L-A2)", () => {
   it("field officer list is the same list", async () => {
     setViewport(360);
     await openAs("field_officer", "/dasbor/peringatan");
-    await waitFor(() => expect(rows()).toHaveLength(3));
-    expect(rows().map((r) => r.dataset.level)).toEqual(["red", "yellow", "yellow"]);
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(rows().map((r) => r.dataset.level)).toEqual(["red", "yellow", "yellow", "info"]);
   });
 });
 
@@ -262,7 +247,7 @@ describe("Desktop 1280 (D06 layar 2)", () => {
   it("list + detail at once; without a choice the first alert (Merah) is open; a row opens its detail", async () => {
     setViewport(1280);
     await openAs("manager", "/dasbor/peringatan");
-    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() => expect(rows()).toHaveLength(4));
     expect(screen.getByTestId("alerts-list-column")).toBeInTheDocument();
     const panel = screen.getByTestId("alert-panel");
     expect(rows()[0]).toHaveAttribute("data-selected", "true");
@@ -281,7 +266,7 @@ describe("Desktop 1280 (D06 layar 2)", () => {
     act(() => location.go(rows()[2].getAttribute("href")!));
     await waitFor(() => expect(location.pathname).toBe(`/dasbor/peringatan/${CATCH}`));
     const view = await within(screen.getByTestId("alert-panel")).findByTestId("alert-detail");
-    expect(rows()).toHaveLength(3);
+    expect(rows()).toHaveLength(4);
     expect(rows()[2]).toHaveAttribute("data-selected", "true");
     expect(rows()[0]).not.toHaveAttribute("data-selected");
     expect(within(view).getByTestId("alert-meta")).toHaveTextContent("Dibuka Rabu, 16 Des 2026, 09.12 WIB · Terbuka · dipicu 1 kali");
@@ -298,7 +283,7 @@ describe("Desktop 1280 (D06 layar 2)", () => {
     setViewport(1280);
     await openAs("manager", `/dasbor/peringatan/${CATCH}`);
     await screen.findByTestId("alert-detail");
-    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() => expect(rows()).toHaveLength(4));
     const coloured = [...document.querySelectorAll<HTMLElement>("[class*='alert-yellow'], [class*='alert-red']")];
     expect(coloured.length).toBe(4); // 3 rows + the detail badge
     for (const el of coloured) {

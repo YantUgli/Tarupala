@@ -47,13 +47,14 @@ describe("9-week series from fixtures (W03 langkah 3)", () => {
 });
 
 describe("alert cards text (D03 map)", () => {
-  it("red first, then yellow; short titles and actions", () => {
+  it("red first, then yellow, then info (K49 a…00f2); short titles and actions", () => {
     const sorted = sortAlerts(demo.open_alerts.items);
-    expect(sorted.map((a) => a.level)).toEqual(["red", "yellow", "yellow"]);
+    expect(sorted.map((a) => a.level)).toEqual(["red", "yellow", "yellow", "info"]);
     expect(sorted.map((a) => alertText(a, demo.points))).toEqual([
       { title: "Banyak pokok terserang", action: "Kendalikan kumbang di blok B3" },
       { title: "Air gambut turun", action: "Periksa sekat kanal dekat G1" },
       { title: "Kumbang banyak tertangkap", action: "Cek pucuk tanaman dekat S1" },
+      { title: "Blok B3 masuk masa rawan kumbang (bulan ke-14 setelah tumbang)", action: null },
     ]);
   });
 

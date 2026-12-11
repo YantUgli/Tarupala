@@ -14,7 +14,7 @@ export function SideNav({ me, pathname }: { me: Me; pathname: string }) {
   const items = sideNavFor(me.user.role);
   const active = activeHref(items, pathname);
   return (
-    <aside data-testid="side-nav" className="hidden border-r border-border lg:flex lg:flex-col stage:hidden">
+    <aside data-testid="side-nav" className="hidden border-r border-border lg:flex lg:flex-col stage:hidden print:hidden">
       <nav aria-label="Navigasi utama" className="flex-1 p-3">
         <ul className="space-y-1">
           {items.map((d) => {

@@ -13,7 +13,7 @@ export function BottomTabs({ role, pathname }: { role: Role; pathname: string })
     <nav
       aria-label="Navigasi utama"
       data-testid="bottom-tabs"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden stage:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden stage:hidden print:hidden"
     >
       <ul className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((d) => {

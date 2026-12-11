@@ -12,6 +12,11 @@ type AlertStatus = components["schemas"]["AlertStatus"];
 type AlertList = components["schemas"]["AlertList"];
 type CensusSurvey = components["schemas"]["CensusSurvey"];
 type CensusSurveyCreate = components["schemas"]["CensusSurveyCreate"];
+type MonitoringPoint = components["schemas"]["MonitoringPoint"];
+type Device = components["schemas"]["Device"];
+type DemoInjectRequest = components["schemas"]["DemoInjectRequest"];
+type DemoInjectResult = components["schemas"]["DemoInjectResult"];
+type MonthlyReportData = components["schemas"]["MonthlyReportData"];
 
 /**
  * One handler per contract operation that has an example, serving that example verbatim.
@@ -46,6 +51,8 @@ export const contract = generated as {
   catchWeeklySeries: CatchWeeklySeries;
   /** listAlerts data (gen-mocks.ts): open = OverviewDemo.open_alerts.items, resolved = fixture alerts. */
   alertLists: { open: AlertSummary[]; resolved: AlertSummary[] };
+  /** All fixture points and devices in the MonitoringPointS1 / DeviceD01 shape (gen-mocks.ts). */
+  demoMaster: { monitoringPoints: MonitoringPoint[]; devices: Device[] };
 };
 
 /** "/cooperatives/{cooperative_id}" → "*\/api/v1/cooperatives/:cooperative_id" (any origin). */
@@ -210,6 +217,198 @@ function censusErrors(b: CensusSurveyCreate) {
 const listBlocks = op("listBlocks");
 const blockCode = (id: string) => (listBlocks.body as { items: { id: string; code: string }[] }).items.find((b) => b.id === id)?.code;
 
+
+// ---------------------------------------------------------------------------------------
+// Demo panel (W06): source switch, simulated input and reset, with the API's rules
+// (01 §3f, A06 proposal): 409 sensor_in_use, 409 point_not_simulated, 403 demo_mode_off,
+// 422 for a kind that does not fit the point. The overview follows the switches and inputs
+// so `pnpm dev` behaves like the demo; nothing else (alerts, messages) is simulated here.
+// ---------------------------------------------------------------------------------------
+
+type DemoState = {
+  sources: Map<string, MonitoringPoint["source"]>;
+  /** Added catch (S1…) and rain mm (H1) per point id; peat depth set per point id. */
+  catchAdded: Map<string, number>;
+  rainAdded: Map<string, number>;
+  peatDepth: Map<string, number>;
+  seq: Map<string, number>;
+  demoMode: boolean;
+};
+
+function freshDemoState(): DemoState {
+  return {
+    sources: new Map(contract.demoMaster.monitoringPoints.map((p) => [p.id, p.source])),
+    catchAdded: new Map(),
+    rainAdded: new Map(),
+    peatDepth: new Map(),
+    seq: new Map(),
+    demoMode: (getOverviewExample().demo_mode),
+  };
+}
+
+function getOverviewExample(): Overview {
+  return contract.examples.OverviewDemo as Overview;
+}
+
+let demo: DemoState | null = null;
+function demoState(): DemoState {
+  demo ??= freshDemoState();
+  return demo;
+}
+
+/** Back to the contract examples (tests call it after each test, like resetDemo). */
+export function resetDemoMock() {
+  demo = null;
+}
+
+/** Test helper: the cooperative's demo_mode as the mock API reports it. */
+export function setMockDemoMode(on: boolean) {
+  demoState().demoMode = on;
+}
+
+function mockPoints(): MonitoringPoint[] {
+  const st = demoState();
+  return contract.demoMaster.monitoringPoints.map((p) => ({ ...p, source: st.sources.get(p.id) ?? null }));
+}
+
+function mockDevices(): Device[] {
+  const points = mockPoints();
+  return contract.demoMaster.devices.map((d) => ({
+    ...d,
+    last_seq: demoState().seq.get(d.id) ?? d.last_seq,
+    sensors: points.flatMap((p) => {
+      if (p.source?.device_id !== d.id) return [];
+      const kept = d.sensors.find((x) => x.monitoring_point_id === p.id);
+      const kind = kept?.reading_kind ?? READING_KIND[p.kind];
+      return [{ sensor_key: p.source.sensor_key, reading_kind: kind, monitoring_point_id: p.id, monitoring_point_code: p.code }];
+    }),
+  }));
+}
+
+const READING_KIND = { sentinel: "catch_total", rain_gauge: "rain_tips_total", peat_well: "water_distance_cm" } as const;
+const INJECT_POINT_KIND = { catch: "sentinel", rain_tip: "rain_gauge", water_depth: "peat_well" } as const;
+
+/** OverviewDemo with the panel's switches and inputs applied (source label, S1 catch, H1 rain, G1 depth). */
+export function mockOverview(): Overview {
+  const base = getOverviewExample();
+  const st = demoState();
+  const points = base.points.map((p) => {
+    const source = st.sources.get(p.id);
+    const q = { ...p, is_simulated: source ? source.is_simulated : p.is_simulated };
+    const added = st.catchAdded.get(p.id);
+    if (q.catch && added) q.catch = { ...q.catch, week_to_date: q.catch.week_to_date + added };
+    const mm = st.rainAdded.get(p.id);
+    if (q.rain && mm) q.rain = { today_mm: q.rain.today_mm + mm, week_to_date_mm: q.rain.week_to_date_mm + mm };
+    const depth = st.peatDepth.get(p.id);
+    if (q.peat && depth !== undefined) q.peat = { ...q.peat, depth_cm: depth };
+    return q;
+  });
+  const traps = points.filter((p) => p.catch);
+  const avg = traps.length ? traps.reduce((a, p) => a + p.catch!.week_to_date, 0) / traps.length : null;
+  return {
+    ...base,
+    demo_mode: st.demoMode,
+    points,
+    catch: { ...base.catch, avg_per_trap: avg, above_threshold: avg !== null && avg >= base.catch.threshold },
+  };
+}
+
+const listMonitoringPoints = op("listMonitoringPoints");
+const listDevices = op("listDevices");
+const setMonitoringPointSource = op("setMonitoringPointSource");
+const injectDemoReading = op("injectDemoReading");
+const resetDemo = op("resetDemo");
+const getMonthlyReportData = op("getMonthlyReportData");
+
+const invalid = (field: string, message: string) => problem(422, "validation_error", "Ada isian yang tidak sah.", { errors: [{ field, message }] });
+
+/** getMonthlyReportData: MonthlyReportDemo for its month; an empty month otherwise (no invented data). */
+export function monthlyReport(period: string): MonthlyReportData {
+  const example = getMonthlyReportData.body as MonthlyReportData;
+  if (period === example.period) return example;
+  return {
+    ...example,
+    period,
+    summary: { alerts_total: 0, alerts_resolved: 0, alerts_unresolved: 0, actions_total: 0, census_total: 0, catch_total: 0, rain_total_mm: null },
+    alerts: [],
+    actions: [],
+    census_surveys: [],
+    catch_weekly: { ...example.catch_weekly, weeks: [], average: [], sentinels: example.catch_weekly.sentinels.map((x) => ({ ...x, values: [] })) },
+  };
+}
+
+const demoHandlers = [
+  http.get(toMswPath(listMonitoringPoints.path), () => guard(listMonitoringPoints.roles) ?? HttpResponse.json({ items: mockPoints() })),
+  http.get(toMswPath(listDevices.path), () => guard(listDevices.roles) ?? HttpResponse.json({ items: mockDevices() })),
+  http.put(toMswPath(setMonitoringPointSource.path), async ({ request, params }) => {
+    const refused = csrf(request) ?? guard(setMonitoringPointSource.roles);
+    if (refused) return refused;
+    const body = (await request.json().catch(() => null)) as { device_id?: string; sensor_key?: string } | null;
+    const point = mockPoints().find((p) => p.id === params.monitoring_point_id);
+    if (!point) return problem(404, "not_found", "Titik pantau tidak ditemukan.");
+    const device = contract.demoMaster.devices.find((d) => d.id === body?.device_id);
+    if (!device || !body?.sensor_key) return invalid("device_id", "Perangkat tidak ditemukan di koperasi ini.");
+    const same = point.source?.device_id === device.id && point.source.sensor_key === body.sensor_key;
+    if (!same) {
+      const taken = mockPoints().some((p) => p.id !== point.id && p.source?.device_id === device.id && p.source.sensor_key === body.sensor_key);
+      if (taken) return problem(409, "sensor_in_use", `Sensor ${body.sensor_key} di ${device.device_uid} sedang dipakai titik lain.`);
+      demoState().sources.set(point.id, {
+        device_id: device.id,
+        device_uid: device.device_uid,
+        sensor_key: body.sensor_key,
+        is_simulated: device.is_simulated,
+        active_from: new Date().toISOString(),
+      });
+    }
+    return HttpResponse.json(mockPoints().find((p) => p.id === point.id)!);
+  }),
+  http.post(toMswPath(injectDemoReading.path), async ({ request }) => {
+    const refused = csrf(request) ?? guard(injectDemoReading.roles);
+    if (refused) return refused;
+    const body = (await request.json().catch(() => null)) as DemoInjectRequest | null;
+    if (!body) return invalid("kind", "Wajib diisi.");
+    if (body.kind === "water_depth" && typeof body.depth_cm !== "number") return invalid("depth_cm", "Wajib diisi untuk water_depth.");
+    if (body.kind !== "water_depth" && !(typeof body.count === "number" && body.count >= 1 && body.count <= 50))
+      return invalid("count", "Isi 1 sampai 50.");
+    const st = demoState();
+    if (!st.demoMode) return problem(403, "demo_mode_off", "Fitur peragaan hanya aktif saat demo_mode menyala.");
+    const point = mockPoints().find((p) => p.id === body.monitoring_point_id);
+    if (!point) return problem(404, "not_found", "Titik pantau tidak ditemukan.");
+    if (point.kind !== INJECT_POINT_KIND[body.kind]) return invalid("kind", "Jenis input tidak cocok dengan jenis titik pantau.");
+    if (!point.source?.is_simulated) return problem(409, "point_not_simulated", "Sumber titik ini perangkat fisik. Alihkan dulu ke perangkat simulasi.");
+    const seq = (st.seq.get(point.source.device_id) ?? 41) + 1;
+    st.seq.set(point.source.device_id, seq);
+    let reading: DemoInjectResult["readings"][number];
+    if (body.kind === "catch") {
+      st.catchAdded.set(point.id, (st.catchAdded.get(point.id) ?? 0) + body.count!);
+      reading = { monitoring_point_code: point.code, kind: "catch", value: body.count! };
+    } else if (body.kind === "rain_tip") {
+      const mm = Math.round(body.count! * (point.mm_per_tip ?? 0) * 100) / 100;
+      st.rainAdded.set(point.id, (st.rainAdded.get(point.id) ?? 0) + mm);
+      reading = { monitoring_point_code: point.code, kind: "rain_mm", value: mm };
+    } else {
+      st.peatDepth.set(point.id, body.depth_cm!);
+      reading = { monitoring_point_code: point.code, kind: "water_depth_cm", value: body.depth_cm! };
+    }
+    const result: DemoInjectResult = { device_uid: point.source.device_uid, seq, readings: [reading] };
+    return HttpResponse.json(result);
+  }),
+  http.post(toMswPath(resetDemo.path), ({ request }) => {
+    const refused = csrf(request) ?? guard(resetDemo.roles);
+    if (refused) return refused;
+    if (!demoState().demoMode) return problem(403, "demo_mode_off", "Fitur peragaan hanya aktif saat demo_mode menyala.");
+    resetDemoMock();
+    return HttpResponse.json({ ...(resetDemo.body as object), reset_at: new Date().toISOString() });
+  }),
+  http.get(toMswPath(getMonthlyReportData.path), ({ params }) => {
+    const refused = guard(getMonthlyReportData.roles);
+    if (refused) return refused;
+    const period = String(params.period);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return invalid("period", "Format bulan YYYY-MM.");
+    return HttpResponse.json(monthlyReport(period));
+  }),
+];
+
 const authHandlers = [
   http.post(toMswPath(login.path), async ({ request }) => {
     const unsafe = csrf(request);
@@ -231,7 +430,7 @@ const authHandlers = [
   http.get(toMswPath(getOverview.path), () => {
     const refused = guard(getOverview.roles);
     if (refused) return refused;
-    const body = getOverview.body as Overview;
+    const body = mockOverview();
     return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, latest_notifications: [] } : body);
   }),
   http.get(toMswPath(listAlerts.path), ({ request }) => guard(listAlerts.roles) ?? HttpResponse.json(alertPage(new URL(request.url)))),
@@ -288,4 +487,4 @@ const exampleHandlers = contract.operations.map((o) =>
   }),
 );
 
-export const handlers = [...authHandlers, ...exampleHandlers];
+export const handlers = [...authHandlers, ...demoHandlers, ...exampleHandlers];
