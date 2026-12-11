@@ -8,7 +8,7 @@ K46: a field_officer never receives message text (latest_notifications / notific
 import logging
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -48,7 +48,7 @@ def _avg(value: Decimal | None) -> float | None:
     return None if value is None else round(float(value), 2)
 
 
-def _cooperative(session: Session, cooperative_id: uuid.UUID) -> Cooperative:
+def cooperative(session: Session, cooperative_id: uuid.UUID) -> Cooperative:
     coop = session.get(Cooperative, cooperative_id)
     if coop is None:
         raise ProblemError(404, "not_found", "Koperasi tidak ditemukan.")
@@ -98,7 +98,7 @@ def notification(row: repo.NotificationRow) -> dict[str, Any]:
 
 def overview(session: Session, cooperative_id: uuid.UUID, user: User, now: datetime) -> dict[str, Any]:
     started = time.perf_counter()
-    coop = _cooperative(session, cooperative_id)
+    coop = cooperative(session, cooperative_id)
     settings = snapshots.cooperative_settings(session, cooperative_id)
     threshold = settings.catch_yellow_per_trap_week
     tz = ZoneInfo(coop.timezone)
@@ -197,24 +197,38 @@ def overview(session: Session, cooperative_id: uuid.UUID, user: User, now: datet
 
 
 def catch_weekly_series(session: Session, cooperative_id: uuid.UUID, weeks: int, now: datetime) -> dict[str, Any]:
-    """`weeks` ISO weeks in the cooperative timezone, oldest first, ending with the running week.
+    """`weeks` ISO weeks in the cooperative timezone, oldest first, ending with the running week."""
+    coop = cooperative(session, cooperative_id)
+    current_start_utc, _ = week_bounds(now, coop.timezone)
+    current_monday = current_start_utc.astimezone(ZoneInfo(coop.timezone)).date()
+    mondays = [current_monday - timedelta(weeks=weeks - 1 - i) for i in range(weeks)]
+    return catch_series(session, coop, mondays, now)
+
+
+def catch_series(
+    session: Session, coop: Cooperative, mondays: list[date], now: datetime, *, live_running_week: bool = True
+) -> dict[str, Any]:
+    """CatchWeeklySeries for the ISO weeks starting on `mondays` (local dates, oldest first, none after the
+    running week). Also used by the monthly report (weeks touching the month).
 
     Finished weeks: total / sentinels with at least one catch row that week (04 §3c); null without any.
-    Running week: the same average as the overview and rule 4.1 (online sentinels).
+    Running week: the same average as the overview and rule 4.1 (online sentinels), or, with
+    `live_running_week=False` (printed report), like a finished week so the record never depends on which
+    devices happen to be online when it is printed.
     """
-    coop = _cooperative(session, cooperative_id)
-    settings = snapshots.cooperative_settings(session, cooperative_id)
+    settings = snapshots.cooperative_settings(session, coop.id)
     tz = ZoneInfo(coop.timezone)
-    snap = snapshots.catch_snapshot(session, cooperative_id, now)
+    snap = snapshots.catch_snapshot(session, coop.id, now)
 
     current_start_utc, current_end_utc = week_bounds(now, coop.timezone)
     current_monday = current_start_utc.astimezone(tz).date()
-    mondays = [current_monday - timedelta(weeks=weeks - 1 - i) for i in range(weeks)]
-    first = datetime(mondays[0].year, mondays[0].month, mondays[0].day, tzinfo=tz).astimezone(UTC)
-    totals = repo.weekly_catch(session, cooperative_id, coop.timezone, first, current_end_utc)
+    totals = {}
+    if mondays:
+        first = datetime(mondays[0].year, mondays[0].month, mondays[0].day, tzinfo=tz).astimezone(UTC)
+        totals = repo.weekly_catch(session, coop.id, coop.timezone, first, current_end_utc)
 
     sentinel_points = [
-        (p, code) for p, code in repo.active_points(session, cooperative_id) if p.kind == MonitoringPointKind.SENTINEL
+        (p, code) for p, code in repo.active_points(session, coop.id) if p.kind == MonitoringPointKind.SENTINEL
     ]
     simulated = {s.code: s.simulated for s in snap.sentinels}
     series = []
@@ -233,8 +247,8 @@ def catch_weekly_series(session: Session, cooperative_id: uuid.UUID, weeks: int,
         )
 
     average: list[float | None] = []
-    for i, _ in enumerate(mondays):
-        if i == len(mondays) - 1:
+    for i, monday in enumerate(mondays):
+        if monday == current_monday and live_running_week:
             average.append(_avg(running_week_average(snap.sentinels)))
             continue
         with_data = [s["values"][i] for s in series if s["values"][i] is not None]
@@ -267,6 +281,24 @@ def list_alerts(
     return {"items": [alert_summary(a, b, p) for a, b, p in rows], "next_before": next_before}
 
 
+def action(row: tuple[Any, str | None, str]) -> dict[str, Any]:
+    a, block_code, performer = row
+    return {
+        "id": a.id,
+        "alert_id": a.alert_id,
+        "block_id": a.block_id,
+        "block_code": block_code,
+        "monitoring_point_id": a.monitoring_point_id,
+        "action_type": a.action_type,
+        "performed_at": a.performed_at,
+        "performed_by": {"id": a.performed_by, "name": performer},
+        "quantity": a.quantity,
+        "unit": a.unit,
+        "description": a.description,
+        "created_at": a.created_at,
+    }
+
+
 def get_alert(session: Session, cooperative_id: uuid.UUID, alert_id: str, user: User) -> dict[str, Any]:
     try:
         parsed = uuid.UUID(alert_id)
@@ -281,23 +313,7 @@ def get_alert(session: Session, cooperative_id: uuid.UUID, alert_id: str, user: 
     def person(user_id: uuid.UUID | None) -> dict[str, Any] | None:
         return None if user_id is None else {"id": user_id, "name": names.get(user_id, "")}
 
-    actions = [
-        {
-            "id": a.id,
-            "alert_id": a.alert_id,
-            "block_id": a.block_id,
-            "block_code": action_block,
-            "monitoring_point_id": a.monitoring_point_id,
-            "action_type": a.action_type,
-            "performed_at": a.performed_at,
-            "performed_by": {"id": a.performed_by, "name": performer},
-            "quantity": a.quantity,
-            "unit": a.unit,
-            "description": a.description,
-            "created_at": a.created_at,
-        }
-        for a, action_block, performer in repo.alert_actions(session, alert.id)
-    ]
+    actions = [action(row) for row in repo.alert_actions(session, alert.id)]
     messages = [notification(r) for r in repo.alert_notifications(session, alert.id)] if sees_messages(user) else []
     return {
         **alert_summary(alert, block_code, point_code),

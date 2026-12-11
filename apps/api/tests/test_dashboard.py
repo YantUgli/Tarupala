@@ -108,11 +108,17 @@ def test_demo_end_to_end_overview_and_alert_details_equal_the_contract(engine):
     board.depth(37)
     send_queue(engine, board)
     ov = get(manager, "/overview")
-    assert ov["open_alerts"]["count_by_level"] == {**example["open_alerts"]["count_by_level"], "info": 1}
+    assert ov["open_alerts"]["count_by_level"] == example["open_alerts"]["count_by_level"]  # 1.0.4: info 1
     items = ov["open_alerts"]["items"]
     assert [i["type"] for i in items] == ["census_red", "peat_water_low", "catch_yellow", "high_risk_period"]
-    items = items[:3]  # Red -> Yellow -> Yellow, then the fixture notice
     assert [without(i) for i in items] == [without(i) for i in example["open_alerts"]["items"]]
+    assert items[3]["id"] == example["open_alerts"]["items"][3]["id"]  # fixture notice a...00f2 keeps its id
+    # 1.0.4: the five latest messages are the 3 peat yellow ones, then census red (Pengurus, ICS).
+    latest = ov["latest_notifications"]
+    assert [without(n) for n in latest] == [without(n) for n in example["latest_notifications"]]
+    assert {n["alert_id"] for n in latest[:3]} == {items[1]["id"]}
+    assert {n["alert_id"] for n in latest[3:]} == {items[0]["id"]}
+    items = items[:3]  # Red -> Yellow -> Yellow, then the fixture notice
     g1 = card(ov, "G1")
     assert g1["peat"]["depth_cm"] == 37.0 and g1["peat"]["zone"] == "near_limit"
     assert (g1["is_simulated"], g1["is_offline"]) == (False, False)
@@ -201,6 +207,35 @@ def test_catch_weekly_series_default_and_bounds(engine):
         response = client.get(f"{BASE}/series/catch-weekly", params={"weeks": bad})
         assert response.status_code == 422
         assert response.json()["code"] == "validation_error"
+
+
+BAD_QUERIES = [
+    ("/series/catch-weekly", {"weeks": "abc"}, "weeks"),
+    ("/series/catch-weekly", {"weeks": 0}, "weeks"),
+    ("/alerts", {"status": "closed"}, "status"),
+    ("/alerts", {"level": "orange"}, "level"),
+    ("/alerts", {"type": "flood"}, "type"),
+    ("/alerts", {"limit": 0}, "limit"),
+    ("/alerts", {"limit": 101}, "limit"),
+    ("/alerts", {"before": "yesterday"}, "before"),
+    ("/notifications", {"status": "lost"}, "status"),
+    ("/notifications", {"alert_id": "not-a-uuid"}, "alert_id"),
+    ("/notifications", {"limit": "many"}, "limit"),
+    ("/notifications", {"before": "2026-13-01"}, "before"),
+]
+
+
+@pytest.mark.parametrize(("path", "params", "field"), BAD_QUERIES)
+def test_invalid_query_parameters_are_422_validation_error(engine, path, params, field):
+    """K49: getCatchWeeklySeries, listAlerts and listNotifications answer 422 for a bad query parameter."""
+    demo_board(engine)
+    client = client_as(engine, FakeClock(T), "manager")
+    response = client.get(f"{BASE}{path}", params=params)
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert body["code"] == "validation_error"
+    assert any(field in e["field"] for e in body["errors"]), body["errors"]
+    assert_matches_contract(response)
 
 
 # ---------- lists: filters, order, paging ----------

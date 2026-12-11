@@ -96,6 +96,8 @@ def build_records(data: dict[str, Any], now: datetime) -> DemoRecords:
             **a,
             **{f: _uuid(a[f]) for f in ("id", "alert_id", "block_id", "monitoring_point_id", "performed_by")},
             "cooperative_id": coop_id,
+            # A fixture action is recorded when it was done (MonthlyReportDemo: created_at = performed_at).
+            "created_at": a.get("created_at", a["performed_at"]),
         }
         for a in resolved["actions"]
     ]

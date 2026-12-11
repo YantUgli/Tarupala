@@ -65,6 +65,7 @@ def peat_variables(evidence: dict[str, Any], level: AlertLevel, point_code: str,
         "titik": f"{point_code} blok {block_code}",
         "kedalaman": t.fmt_num(evidence["readings"][-1]["depth_cm"]),
         "keterangan": PEAT_ZONE_WORDS[evidence["zone"]],
+        "sumber": t.fmt_source(evidence.get("simulated_points", []), [point_code]),
     }
 
 
