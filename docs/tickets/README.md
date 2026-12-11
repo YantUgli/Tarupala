@@ -22,6 +22,11 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
+**Langkah 0 setelah kontrak 1.0.4 (K49):**
+
+- **Tiket api berikutnya (A06):** `messages.py` mengisi `sumber` untuk `tarupala_alert_peat` dari `evidence.simulated_points` (`fmt_source(evidence.get("simulated_points", []), [kode titik])`). Lima tes yang patah terhadap 1.0.4 harus hijau lagi: `test_alert_applier.py` (×2), `test_dashboard.py` (×2, termasuk butir info dan 5 pesan `OverviewDemo`), `test_demo_alerts.py` (×1). Tambahkan tes 422 untuk parameter kueri.
+- **Tiket web berikutnya (W06):** `pnpm gen:api`. 15 tes gagal karena `OverviewDemo` sekarang memuat butir info `a…00f2` dan 5 pesan (`alerts.test.tsx`, Beranda, mode panggung, daftar petugas). Sesuaikan tes dan handler MSW; Beranda tetap menampilkan butir info dengan gaya netral.
+
 **Catatan untuk W06+ (dari kurasi W05):**
 - `public/mockServiceWorker.js` ikut ke image produksi (tanpa data, tidak didaftarkan). Keluarkan dari build produksi (mis. hapus di tahap `runner` Dockerfile bila `NEXT_PUBLIC_API_MOCKING` tidak `enabled`) dan buktikan dengan `ls` di image.
 - Setelah A06: uji kirim sensus B3 dari web lewat Caddy, lalu pastikan Merah muncul di Beranda segera (cache overview dibatalkan sesudah kirim, W05).

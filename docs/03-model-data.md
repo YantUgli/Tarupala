@@ -276,7 +276,7 @@ Indeks unik: `(cooperative_id, dedupe_key)` untuk baris dengan `status <> 'resol
 | alert_id | uuid FK, null | |
 | message_type | text | salah satu jenis pesan di atas |
 | template_name | text | |
-| channel | enum `preview`, `whatsapp` | |
+| channel | enum `preview`, `whatsapp` | diisi dari `WA_SENDER` saat masuk antrean, ditimpa pengirim saat terkirim (K49) |
 | variables | jsonb | |
 | rendered_text | text | |
 | status | enum `queued`, `sent`, `delivered`, `read`, `failed` | `queued` = antrean yang dikirim worker (K26, K28) |

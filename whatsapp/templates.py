@@ -37,8 +37,9 @@ TEMPLATES = {
         "message_type": "alert_yellow_red", "trigger": "peat_water_low (04 §4.4), juga saat naik tingkat", "priority": "P0",
         "text": "Tarupala – PERINGATAN {{level}}. Muka air gambut di sumur pantau {{titik}} berada {{kedalaman}} cm di "
                 "bawah permukaan, {{keterangan}} 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di "
-                "sekitarnya. " + FOOTER,
-        "examples": {"level": "KUNING", "titik": "G1 blok B3", "kedalaman": "37", "keterangan": "mendekati batas"},
+                "sekitarnya. Sumber data: {{sumber}}. " + FOOTER,
+        "examples": {"level": "KUNING", "titik": "G1 blok B3", "kedalaman": "37", "keterangan": "mendekati batas",
+                     "sumber": "sensor lapangan"},
     },
     "tarupala_risk_period": {
         "message_type": "risk_period_notice", "trigger": "high_risk_period (04 §4.5)", "priority": "P1",

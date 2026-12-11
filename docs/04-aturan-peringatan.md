@@ -53,6 +53,7 @@ Perangkat dianggap offline bila `now − last_seen_at > max(device_offline_facto
 - Dengan nilai bawaan: **48 jam** di mode lapangan, **30 detik** di mode peragaan.
 - Perangkat yang belum pernah mengirim memakai `devices.created_at` sebagai pengganti `last_seen_at`.
 - Hanya perangkat `is_active = true` yang diperiksa.
+- Titik pantau tanpa pemetaan aktif, atau yang perangkatnya `is_active = false`, dihitung **offline** (K49). Penakar hujan dan sumur gambut ditandai simulasi bila perangkat pemetaan aktifnya simulasi.
 
 Definisi ini dipakai oleh `device_offline` (4.9) dan oleh penyebut rata-rata tangkapan (3c). Nilainya dihitung langsung dari `last_seen_at`, bukan dari tabel `alerts`.
 
@@ -62,6 +63,8 @@ Definisi ini dipakai oleh `device_offline` (4.9) dan oleh penyebut rata-rata tan
 - **Minggu selesai:** dibagi jumlah sentinel aktif yang punya minimal satu baris `readings` (`kind = catch`, nilai 0 pun dihitung) di minggu itu.
 - Bila penyebutnya 0, aturan tidak dijalankan. Bila penyebutnya 1, aturan tetap dijalankan dengan `evidence.low_coverage = true`.
 - Sentinel yang offline dicatat di `evidence.offline_points`, supaya pembaca tahu rata-rata itu berasal dari berapa sentinel.
+- **Sentinel simulasi** (`points[].simulated`, `simulated_points`): perangkat pemetaan aktifnya simulasi, **atau** ada tangkapan lebih dari 0 minggu ini dari perangkat simulasi. Bacaan titik awal 0 dari riwayat tidak membuat sentinel menjadi simulasi (K49).
+- Definisi rata-rata, online, dan simulasi di bagian ini dipakai bersama oleh aturan 4.1, ringkasan dasbor (`getOverview`), dan grafik mingguan (`getCatchWeeklySeries`), sehingga angka di Beranda selalu sama dengan angka di peringatan (K49).
 
 ### 3d. Parameter (`cooperative_settings`)
 
@@ -135,7 +138,7 @@ Setiap aturan menghasilkan niat dengan `dedupe_key` (siapa yang sama) dan `perio
 
 ### 4.3 `census_red` (P0)
 
-- **Dievaluasi:** saat isian sensus diterima server, termasuk kiriman tertunda dari antrean luring.
+- **Dievaluasi:** saat isian sensus diterima server, termasuk kiriman tertunda dari antrean luring. Evaluasi hanya dijalankan untuk isian **baru**; kiriman ulang isian yang sama (UUID sama, CR-07) tidak memanggil aturan lagi, sehingga `trigger_count` Merah yang terbuka tidak bertambah (K49).
 - **Masukan:** nilai turunan `damaged_frond_pct` dan `attacked_palms_per_ha` di `census_surveys`, yang dihitung server dari angka mentah isian (K24; rumus di 03). `damaged_frond_pct` bernilai `null` bila tidak ada pelepah yang diamati.
 - **Pemicu:** `damaged_frond_pct ≥ census_red_frond_pct` ATAU `attacked_palms_per_ha ≥ census_red_palms_per_ha`. Nilai `null` (mis. pelepah tidak diamati) dilewati, dan syarat lainnya tetap diperiksa.
 - **Kunci:** `dedupe_key = census_red:<block_id>`, `period_key = <census_survey_id>`. Paling banyak satu Merah per isian sensus. Isian yang terkirim dua kali dari antrean HP (UUID sama) tidak membuat Merah kedua.
@@ -170,6 +173,8 @@ Setiap aturan menghasilkan niat dengan `dedupe_key` (siapa yang sama) dan `perio
 - **Naik tingkat:** bila yellow masih terbuka dan pemicu red terpenuhi, peringatan yang sama naik ke red, `escalated_at` diisi, dan pesan baru dikirim. Level tidak pernah turun selama terbuka.
 - **Siaga ulang** (dihitung di fungsi aturan): bila tidak ada peringatan terbuka untuk titik ini, peringatan baru hanya dibuat bila (a) titik ini belum pernah punya peringatan, atau (b) ada bacaan `safe` sesudah `last_triggered_at` peringatan sebelumnya. Jadi bila pengurus menutup peringatan saat air masih di bawah batas, peringatan baru tidak muncul sampai air sempat kembali aman.
 - Kedalaman dan zona terkini **selalu tampil** di kartu titik pantau, terlepas dari ada tidaknya peringatan.
+- Bila bacaan pemicu berada di zona berbeda (mis. 38 dan 42), `evidence.zone` = zona **bacaan terakhir** (sama dengan `keterangan` di 05 §3.2) (K49).
+- Bila salah satu bacaan pemicu berasal dari perangkat simulasi (mode cadangan), `evidence` diberi `simulated_points: [<kode titik>]`; bila tidak, field ini tidak ada. Pesan memakai `sumber` dari sini (05 §3.2, K49).
 - **evidence:**
 
 ```json
@@ -258,10 +263,10 @@ Peringatan yang **masih terbuka di akhir bulan** masuk rekap ISPO sebagai "belum
 Fungsi aturan menghasilkan *niat* (Bagian 7). Lapisan penerap memproses tiap niat `raise` dalam satu transaksi:
 
 1. Cari peringatan **terbuka** (status ≠ `resolved`) dengan `dedupe_key` yang sama.
-   - Ada, dan level niat **lebih tinggi** → naikkan `level`, isi `escalated_at`, perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`, **kirim pesan**.
+   - Ada, dan level niat **lebih tinggi** → naikkan `level`, ganti `title` dengan judul niat baru, isi `escalated_at`, perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`, **kirim pesan**. `evidence` awal tetap (K49).
    - Ada, dan level sama atau lebih rendah → perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`. **Tanpa pesan.**
 2. Tidak ada yang terbuka, tetapi sudah ada peringatan (status apa pun) dengan `dedupe_key` dan `period_key` yang sama → **abaikan**.
-3. Selain itu → buat peringatan baru (`evidence` = `latest_evidence` = angka saat ini, `trigger_count` = 1), **kirim pesan**.
+3. Selain itu → buat peringatan baru (`evidence` = `latest_evidence` = angka saat ini, termasuk `points`, `trigger_count` = 1), **kirim pesan**.
 
 Niat `resolve` menutup peringatan terbuka dengan `dedupe_key` yang sama: `resolved_at` diisi, `resolved_by = null`, `resolution_note` dari niat, tanpa pesan.
 

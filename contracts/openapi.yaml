@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tarupala API
-  version: 1.0.3
+  version: 1.0.4
   description: |
     Kontrak API Tarupala (K31: kontrak ditulis lebih dulu dan menjadi patokan utama).
     Agent 1 menyesuaikan FastAPI ke kontrak ini; tes kontrak mengecek setiap respons terhadapnya.
@@ -19,7 +19,9 @@ info:
     - Galat memakai Problem Details RFC 9457 (application/problem+json) dengan tambahan `code`
       dan, untuk 422, daftar `errors` per isian.
     - Daftar panjang: ?limit= (1–100, bawaan 50) dan ?before= (penunjuk waktu). Respons
-      {items, next_before}; next_before null berarti tidak ada halaman berikutnya.
+      {items, next_before}; next_before null berarti tidak ada halaman berikutnya. Satu halaman
+      tidak pernah memotong butir yang waktunya sama sampai detik; karena itu halaman boleh
+      sedikit lebih panjang dari limit. Parameter kueri yang tidak sah dibalas 422 validation_error.
     - x-priority di tiap operasi: P0 (wajib untuk skenario peragaan) atau P1 (standar MVP).
     - x-roles di tiap operasi: peran yang boleh memanggil (K33). Peran: tarupala_admin, manager
       (pengurus), ics_officer, field_officer.
@@ -257,6 +259,9 @@ paths:
         daftar peringatan terbuka (paling banyak 10, urut level lalu waktu), dan 5 pratinjau
         pesan terakhir. Mendukung ETag/If-None-Match (P1) agar polling hemat.
         Untuk `field_officer`, `latest_notifications` selalu larik kosong (K46).
+        `points` hanya titik pantau aktif, urut jenis lalu kode. "Terbuka" = status open atau
+        acknowledged; `open_alerts.items` urut level (red, yellow, info) lalu `opened_at` terbaru.
+        `rain.today_mm` = hari kalender di zona koperasi (K49).
       x-priority: P0
       x-roles: [tarupala_admin, manager, ics_officer, field_officer]
       responses:
@@ -337,6 +342,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/series/rain-daily:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -447,6 +453,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/alerts/{alert_id}:
     parameters:
@@ -457,7 +464,8 @@ paths:
       operationId: getAlert
       summary: Rincian peringatan beserta tindakan dan pesan terkait
       description: |
-        Untuk `field_officer`, `notifications` selalu larik kosong (K46).
+        Untuk `field_officer`, `notifications` selalu larik kosong (K46). `alert_id` yang bukan
+        UUID dibalas 404 not_found (K49).
       x-priority: P0
       x-roles: [tarupala_admin, manager, ics_officer, field_officer]
       responses:
@@ -703,6 +711,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/reports/monthly:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -2573,6 +2582,11 @@ components:
           week: 2026-W51
           avg_per_trap: 10.25
           thresholds: {catch_yellow_per_trap_week: 10}
+          points:
+            - {code: S1, block: B3, catch: 13, simulated: false}
+            - {code: S2, block: B4, catch: 9, simulated: true}
+            - {code: S3, block: B5, catch: 10, simulated: true}
+            - {code: S4, block: B6, catch: 9, simulated: true}
           top_point: S1
           simulated_points: [S2, S3, S4]
           offline_points: []
@@ -2696,7 +2710,7 @@ components:
             template_name: tarupala_alert_peat
             channel: preview
             status: sent
-            rendered_text: 'Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Rincian di dasbor Tarupala.'
+            rendered_text: 'Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: sensor lapangan. Rincian di dasbor Tarupala.'
             attempt_count: 1
             error: null
             sent_at: '2026-12-16T02:20:12Z'
@@ -2818,7 +2832,7 @@ components:
             rain: null
             peat: {depth_cm: 37.0, zone: near_limit, measured_at: '2026-12-16T02:20:10Z'}
         open_alerts:
-          count_by_level: {red: 1, yellow: 2, info: 0}
+          count_by_level: {red: 1, yellow: 2, info: 1}
           items:
             - id: a0000000-0000-4000-8000-000000000002
               type: census_red
@@ -2853,20 +2867,83 @@ components:
               last_triggered_at: '2026-12-16T02:12:31Z'
               trigger_count: 1
               involves_simulated: true
+            - id: a0000000-0000-4000-8000-0000000000f2
+              type: high_risk_period
+              level: info
+              status: open
+              title: Blok B3 masuk masa rawan kumbang (bulan ke-14 setelah tumbang)
+              block_code: B3
+              monitoring_point_code: null
+              opened_at: '2026-11-15T23:00:00Z'
+              last_triggered_at: '2026-11-15T23:00:00Z'
+              trigger_count: 1
+              involves_simulated: false
         latest_notifications:
-          - id: 90000000-0000-4000-8000-000000000001
+          - id: 90000000-0000-4000-8000-000000000003
             recipient: {id: 9a000000-0000-4000-8000-000000000001, name: Pengurus Contoh, role_label: Pengurus}
-            alert_id: a0000000-0000-4000-8000-000000000001
+            alert_id: a0000000-0000-4000-8000-000000000003
             message_type: alert_yellow_red
-            template_name: tarupala_alert_catch
+            template_name: tarupala_alert_peat
             channel: preview
             status: sent
-            rendered_text: 'Tarupala – PERINGATAN KUNING. Rata-rata tangkapan kumbang minggu ini 10,3 ekor per perangkap (ambang 10). Tertinggi di sentinel S1 blok B3 dengan 13 ekor. Mohon cek pucuk tanaman di sekitar titik itu minggu ini dan catat hasilnya di Tarupala. Sumber data: sebagian simulasi (peragaan). Rincian di dasbor Tarupala.'
+            rendered_text: 'Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: sensor lapangan. Rincian di dasbor Tarupala.'
             attempt_count: 1
             error: null
-            sent_at: '2026-12-16T02:12:33Z'
-            status_updated_at: '2026-12-16T02:12:33Z'
-            created_at: '2026-12-16T02:12:31Z'
+            sent_at: '2026-12-16T02:20:12Z'
+            status_updated_at: '2026-12-16T02:20:12Z'
+            created_at: '2026-12-16T02:20:10Z'
+          - id: 90000000-0000-4000-8000-000000000004
+            recipient: {id: 9a000000-0000-4000-8000-000000000002, name: Petugas ICS Contoh, role_label: ICS}
+            alert_id: a0000000-0000-4000-8000-000000000003
+            message_type: alert_yellow_red
+            template_name: tarupala_alert_peat
+            channel: preview
+            status: sent
+            rendered_text: 'Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: sensor lapangan. Rincian di dasbor Tarupala.'
+            attempt_count: 1
+            error: null
+            sent_at: '2026-12-16T02:20:12Z'
+            status_updated_at: '2026-12-16T02:20:12Z'
+            created_at: '2026-12-16T02:20:10Z'
+          - id: 90000000-0000-4000-8000-000000000005
+            recipient: {id: 9a000000-0000-4000-8000-000000000003, name: Pendamping Dinas Contoh, role_label: Pendamping}
+            alert_id: a0000000-0000-4000-8000-000000000003
+            message_type: alert_yellow_red
+            template_name: tarupala_alert_peat
+            channel: preview
+            status: sent
+            rendered_text: 'Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: sensor lapangan. Rincian di dasbor Tarupala.'
+            attempt_count: 1
+            error: null
+            sent_at: '2026-12-16T02:20:12Z'
+            status_updated_at: '2026-12-16T02:20:12Z'
+            created_at: '2026-12-16T02:20:10Z'
+          - id: 90000000-0000-4000-8000-000000000002
+            recipient: {id: 9a000000-0000-4000-8000-000000000001, name: Pengurus Contoh, role_label: Pengurus}
+            alert_id: a0000000-0000-4000-8000-000000000002
+            message_type: alert_yellow_red
+            template_name: tarupala_alert_census
+            channel: preview
+            status: sent
+            rendered_text: 'Tarupala – PERINGATAN MERAH. Sensus 16 Des 2026 di blok B3 mencatat 6,0 pokok terserang per ha (ambang 5), melewati ambang pengendalian. Mohon segera lakukan pengendalian kumbang tanduk di blok tersebut dan catat tindakannya di Tarupala. Rincian di dasbor Tarupala.'
+            attempt_count: 1
+            error: null
+            sent_at: '2026-12-16T02:14:04Z'
+            status_updated_at: '2026-12-16T02:14:04Z'
+            created_at: '2026-12-16T02:14:02Z'
+          - id: 90000000-0000-4000-8000-000000000006
+            recipient: {id: 9a000000-0000-4000-8000-000000000002, name: Petugas ICS Contoh, role_label: ICS}
+            alert_id: a0000000-0000-4000-8000-000000000002
+            message_type: alert_yellow_red
+            template_name: tarupala_alert_census
+            channel: preview
+            status: sent
+            rendered_text: 'Tarupala – PERINGATAN MERAH. Sensus 16 Des 2026 di blok B3 mencatat 6,0 pokok terserang per ha (ambang 5), melewati ambang pengendalian. Mohon segera lakukan pengendalian kumbang tanduk di blok tersebut dan catat tindakannya di Tarupala. Rincian di dasbor Tarupala.'
+            attempt_count: 1
+            error: null
+            sent_at: '2026-12-16T02:14:04Z'
+            status_updated_at: '2026-12-16T02:14:04Z'
+            created_at: '2026-12-16T02:14:02Z'
     MonthlyReportDemo:
       value:
         period: 2026-12

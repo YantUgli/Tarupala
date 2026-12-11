@@ -97,7 +97,7 @@ Nilai variabel disusun dari `evidence` peringatan (04 Bagian 4) dan pengaturan k
 
 #### `tarupala_alert_peat` (P0)
 
-> Tarupala – PERINGATAN {{level}}. Muka air gambut di sumur pantau {{titik}} berada {{kedalaman}} cm di bawah permukaan, {{keterangan}} 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Rincian di dasbor Tarupala.
+> Tarupala – PERINGATAN {{level}}. Muka air gambut di sumur pantau {{titik}} berada {{kedalaman}} cm di bawah permukaan, {{keterangan}} 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: {{sumber}}. Rincian di dasbor Tarupala.
 
 | Variabel | Diisi dari | Contoh |
 |---|---|---|
@@ -105,6 +105,7 @@ Nilai variabel disusun dari `evidence` peringatan (04 Bagian 4) dan pengaturan k
 | `titik` | `{kode} blok {blok}` | G1 blok B3 |
 | `kedalaman` | bacaan terakhir di `evidence.readings` | 37 |
 | `keterangan` | zona bacaan terakhir (3.2) | mendekati batas |
+| `sumber` | `evidence.simulated_points` (3.2, K49) | sensor lapangan |
 
 #### `tarupala_risk_period` (P1)
 
@@ -160,7 +161,7 @@ Nilai variabel disusun dari `evidence` peringatan (04 Bagian 4) dan pengaturan k
 
 ### 3.2 Aturan pengisian khusus
 
-- **Sumber data** (`sumber`): `sensor lapangan` bila tidak ada titik simulasi; `sebagian simulasi (peragaan)` bila sebagian; `simulasi (peragaan)` bila semua. Dasarnya `evidence.simulated_points`.
+- **Sumber data** (`sumber`): `sensor lapangan` bila tidak ada titik simulasi; `sebagian simulasi (peragaan)` bila sebagian; `simulasi (peragaan)` bila semua. Dasarnya `evidence.simulated_points`. Untuk gambut (K49), `simulated_points` hanya ada bila salah satu bacaan pemicunya berasal dari perangkat simulasi (mode cadangan, 01 §3f); bila tidak ada, `sumber` = `sensor lapangan`. Template sensus tidak memakai `sumber` karena isian sensus selalu dari manusia.
 - **Tren** membutuhkan `points`, `top_point`, dan `simulated_points` untuk minggu W di `evidence`. Ini tambahan kecil untuk 04 §4.2 (Bagian 11).
 - **Merah sensus:** `temuan` memuat syarat yang terpenuhi. Bila keduanya terpenuhi, digabung dengan "dan", mis. `6,0% pelepah segar rusak (ambang 5%) dan 6,0 pokok terserang per ha (ambang 5)`.
 - **Gambut:** `keterangan` diambil dari zona bacaan terakhir: `mendekati batas` (35–40 cm) atau `melewati batas` (>40 cm). `level` = `KUNING` atau `MERAH` sesuai level peringatan saat pesan dibuat. Angka 40 cm dan PP 57/2016 ditulis tetap karena merupakan batas hukum.
@@ -211,6 +212,8 @@ Penerima bawaan koperasi contoh mengikuti Paket 7c: pengurus, ICS, dan pendampin
 | `WA_SENDER=preview` | Tidak ada jaringan. Status langsung `sent`, `channel = preview` |
 | `WA_SENDER=cloud`, `WA_SEND_MODE=template` (bawaan) | Kirim template lewat Cloud API |
 | `WA_SENDER=cloud`, `WA_SEND_MODE=text` | Cadangan bila template belum disetujui: kirim `rendered_text` sebagai pesan teks biasa. Hanya berhasil bila penerima sudah membalas dalam 24 jam terakhir (00 Bagian 9) |
+
+Selama pengirim Cloud API belum dibuat (P1), `WA_SENDER=cloud` membuat pesan langsung `failed` dengan galat "pengirim WhatsApp Cloud API belum tersedia (P1)" (K49). `notifications.channel` diisi dari `WA_SENDER` saat pesan masuk antrean, lalu ditimpa pengirim saat terkirim.
 
 ### 7.2 Permintaan ke Cloud API
 
@@ -326,11 +329,11 @@ Berkas `templates/*.json` dibuat ulang setiap kali skrip dijalankan. Pesan riway
 
 **Langkah 5, Gambut Kuning (37 cm)** (`tarupala_alert_peat`)
 
-> Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Rincian di dasbor Tarupala.
+> Tarupala – PERINGATAN KUNING. Muka air gambut di sumur pantau G1 blok B3 berada 37 cm di bawah permukaan, mendekati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: sensor lapangan. Rincian di dasbor Tarupala.
 
 **Langkah 5, Gambut naik ke Merah (42 cm)** (`tarupala_alert_peat`)
 
-> Tarupala – PERINGATAN MERAH. Muka air gambut di sumur pantau G1 blok B3 berada 42 cm di bawah permukaan, melewati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Rincian di dasbor Tarupala.
+> Tarupala – PERINGATAN MERAH. Muka air gambut di sumur pantau G1 blok B3 berada 42 cm di bawah permukaan, melewati batas 40 cm (PP 57/2016). Mohon periksa sekat kanal dan pintu air di sekitarnya. Sumber data: sensor lapangan. Rincian di dasbor Tarupala.
 
 **Pesan riwayat di fixture (Kuning minggu lalu)** (`tarupala_alert_catch`)
 
