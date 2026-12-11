@@ -1,7 +1,18 @@
-# Override untuk pengembangan (01 §5c): db dibuka ke host, kode api dipasang sebagai volume, reload otomatis.
+# Override untuk pengembangan (01 §5c): db dibuka ke host, kode api & web dipasang sebagai volume, reload otomatis.
 # Pakai: just dev
 # Port host db bisa diganti lewat DB_HOST_PORT di .env bila 5432 sudah dipakai PostgreSQL lokal.
 services:
+  web:
+    build:
+      context: apps/web
+      target: deps
+    command: pnpm dev:api -H 0.0.0.0 -p 3000
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./apps/web:/app
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
   db:
     ports: ["127.0.0.1:${DB_HOST_PORT:-5432}:5432"]
   api:
@@ -24,3 +35,7 @@ services:
       - ./whatsapp:/app/spec/whatsapp:ro
       - ./contracts:/app/spec/contracts:ro
       - reports:/data/reports
+
+volumes:
+  web_node_modules: {}
+  web_next: {}

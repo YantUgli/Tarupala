@@ -26,9 +26,13 @@ test:
     @cd tools/simulator && uv run pytest -q
     @if [ -f firmware/platformio.ini ]; then cd firmware && pio test -e native && uv run --quiet --no-project --python 3.12 --with jsonschema --with rfc3339-validator python tools/check_payload_samples.py ../contracts/device-payload.schema.json .pio/test-out; else echo "firmware belum dibuat (tiket F01)"; fi
 
-# Compose untuk pengembangan: semua layanan (caddy, web, api, worker, db)
+# Compose untuk pengembangan: semua layanan (caddy, web, api, worker, db) dengan hot reload
 dev:
     docker compose -f compose.yaml -f compose.dev.yaml up --build
+
+# Frontend lokal dengan hot reload (Turbopack HMR) menyambung ke API Docker di http://localhost
+dev-web:
+    cd apps/web && DEV_API_PROXY=http://localhost pnpm dev:api
 
 # Compose profil demo untuk gladi/peragaan, lalu tampilkan IP laptop untuk ESP32 dan HP
 demo:
