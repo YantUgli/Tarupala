@@ -2,6 +2,7 @@
 
     open alert, higher level   -> escalate: level, escalated_at, latest_evidence, last_triggered_at, +1, message
     open alert, same or lower  -> update: latest_evidence, last_triggered_at, +1, no message
+    open alert, same period, type in NOT_RETRIGGERED -> unchanged: nothing written (K51)
     no open alert, period used -> skip
     otherwise                  -> create (evidence = latest_evidence, trigger_count 1), message
     resolve intent             -> resolved_at, resolved_by null, note, no message
@@ -24,8 +25,12 @@ from app.rules.intents import LEVEL_RANK, AlertIntent
 
 logger = logging.getLogger(__name__)
 
-Outcome = Literal["create", "update", "escalate", "skip_period", "resolve", "nothing_open"]
+Outcome = Literal["create", "update", "escalate", "unchanged", "skip_period", "resolve", "nothing_open"]
 MAX_ATTEMPTS = 3
+
+# K51: an open notice of these types with the same period_key is left exactly as it is, so the 10 s check does
+# not bump trigger_count / last_triggered_at (which would make the web reload the alert list every 10 s).
+NOT_RETRIGGERED: frozenset[str] = frozenset({"device_offline"})
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,8 @@ def _raise(session: Session, intent: AlertIntent, now: datetime) -> Applied:
     for _ in range(MAX_ATTEMPTS):
         current = repo.open_alert(session, intent.cooperative_id, intent.dedupe_key)
         if current is not None:
+            if intent.type in NOT_RETRIGGERED and current.period_key == intent.period_key:
+                return Applied("unchanged", current)
             current.latest_evidence = intent.evidence
             current.last_triggered_at = now
             current.trigger_count = current.trigger_count + 1

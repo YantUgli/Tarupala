@@ -17,6 +17,7 @@ from app.models.enums import ReadingKind
 from app.repositories import rule_snapshots as snapshots
 from app.rules.catch import evaluate_catch_level
 from app.rules.census_red import evaluate_census_red
+from app.rules.device_offline import evaluate_device_offline
 from app.rules.intents import AlertIntent
 from app.rules.peat import evaluate_peat
 from app.services import alert_applier, messages
@@ -104,3 +105,22 @@ def on_census_stored(
         demo_mode=coop.demo_mode,
         settings=settings,
     )
+
+
+def check_devices_offline(
+    session: Session, cooperative_id: uuid.UUID, now: datetime, *, only_device: uuid.UUID | None = None
+) -> list[alert_applier.Applied]:
+    """4.9 for the devices of a cooperative (or one device): raise, or resolve what is open. Never queues a
+    message (04 §5c, 05: `device_offline` has no template). Called by the worker every 10 s and, for one device,
+    by ingest right after data arrived. Does not commit."""
+    results = []
+    for snap in snapshots.device_snapshots(session, cooperative_id, now, only_device):
+        intent = evaluate_device_offline(snap, now)
+        applied = alert_applier.apply_intent(session, intent, now)
+        if applied.outcome in ("create", "resolve"):
+            logger.info(
+                "aturan diterapkan",
+                extra={"type": intent.type, "outcome": applied.outcome, "device": snap.device_uid},
+            )
+        results.append(applied)
+    return results

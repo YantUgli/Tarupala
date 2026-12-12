@@ -112,6 +112,7 @@ Fungsi yang dipakai bersama (mis. "jalankan evaluasi harian untuk koperasi X pad
 - **Pengirim** dipilih lewat `WA_SENDER`:
   - `preview`: tidak ada jaringan; status langsung `sent`, channel `preview`.
   - `cloud`: kirim lewat WhatsApp Cloud API dengan httpx; `provider_message_id` disimpan.
+  - `openwa`: hanya uji/peragaan (K50, K52); kirim teks lewat OpenWA di profil Compose `openwa` (port hanya `127.0.0.1:2785`), hanya bila `APP_ENV=demo` dan hanya ke `DEMO_RECIPIENT_PHONES` (05 §7.1).
 - **Coba ulang:** paling banyak 3 kali (`attempt_count`), jeda 10 detik lalu 60 detik [H]. Setelah itu status `failed`, pesan galat disimpan, dan dasbor menampilkannya.
 - **Pratinjau selalu tampil** di dasbor dari `rendered_text`, apa pun pengirimnya. Bila internet putus saat peragaan, yang hilang hanya kiriman ke HP, bukan langkah peragaannya.
 - Template, variabel, dan penerima per jenis pesan diatur di 05.
@@ -267,13 +268,17 @@ ENV SPEC_DIR=/app/spec
 | `SITE_ADDRESS` | `:80` | Domain di produksi |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `tarupala` | Dipakai image postgres |
 | `DATABASE_URL` | `postgresql+psycopg://tarupala:…@db:5432/tarupala` | Dipakai api dan worker |
-| `WA_SENDER` | `preview` | `preview` atau `cloud` |
+| `WA_SENDER` | `preview` | `preview`, `cloud`, atau `openwa` (hanya `demo`, K50) |
 | `WA_PHONE_NUMBER_ID`, `WA_ACCESS_TOKEN` | — | Dari akun Meta developer; token *system user* permanen di P1 (00 Bagian 9) |
 | `WA_WEBHOOK_VERIFY_TOKEN` | — | Opsional, untuk webhook |
 | `REPORTS_DIR` | `/data/reports` | Lokasi PDF |
 | `SPEC_DIR` | `/app/spec` | Lokasi `fixtures/`, `whatsapp/`, `contracts/` di dalam image (K39) |
 | `DB_HOST_PORT` | `5434` | Hanya `dev`: port host untuk db di `compose.dev.yaml` (bawaan `5432`; ganti bila PostgreSQL lokal sudah memakai 5432). Diikat ke `127.0.0.1` saja (K47) |
 | `DEMO_RECIPIENT_PHONES` | `+62812…,+62813…` | Hanya `demo`: nomor E.164 dipisah koma yang menggantikan nomor penerima koperasi contoh secara berurutan saat reset, untuk uji WhatsApp tanpa memasukkan nomor pribadi ke Git (K37, `fixtures/README.md`) |
+| `OPENWA_BASE_URL` | `http://openwa:2785` | Hanya `WA_SENDER=openwa`: alamat OpenWA dalam jaringan Compose (bawaan sudah benar) |
+| `OPENWA_API_KEY` | (dibuat OpenWA saat boot pertama) | Hanya di `.env`, tidak pernah di Git |
+| `OPENWA_SESSION` | `sessionId` dari OpenWA | Id sesi yang sudah di-scan QR, bukan nama sesi (K52) |
+| `OPENWA_TIMEOUT_S` | `10` | Opsional: batas waktu satu permintaan kirim (detik) |
 
 `.env` tidak pernah masuk Git. Repo menyimpan `.env.example` tanpa rahasia. Variabel tambahan dari 05 §12 (`WA_GRAPH_VERSION`, `WA_SEND_MODE`, `WA_APP_SECRET`) dicantumkan di `.env.example` sebagai komentar sampai 05 dikunci.
 

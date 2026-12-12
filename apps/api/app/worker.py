@@ -11,7 +11,9 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.logging_setup import setup_logging
+from app.repositories import rule_snapshots
 from app.senders import Sender, get_sender
+from app.services import evaluation
 from app.services.message_queue import process_queue
 from app.timeutil import utc_now
 
@@ -19,6 +21,7 @@ logger = logging.getLogger("app.worker")
 
 
 QUEUE_INTERVAL_S = 2
+OFFLINE_CHECK_INTERVAL_S = 10  # 04 §6
 
 
 def send_queue(sender: Sender) -> None:
@@ -28,6 +31,19 @@ def send_queue(sender: Sender) -> None:
             process_queue(session, sender, utc_now())
     except Exception:
         logger.exception("antrean pesan gagal diproses")
+
+
+def check_offline() -> None:
+    """4.9 every 10 s, one transaction per cooperative. Errors are logged; the next tick tries again."""
+    now = utc_now()
+    try:
+        with get_sessionmaker()() as session:
+            cooperative_ids = rule_snapshots.cooperative_ids(session)
+        for cooperative_id in cooperative_ids:
+            with get_sessionmaker()() as session, session.begin():
+                evaluation.check_devices_offline(session, cooperative_id, now)
+    except Exception:
+        logger.exception("pemeriksaan perangkat offline gagal")
 
 
 def build_scheduler(sender: Sender | None = None) -> BlockingScheduler:
@@ -42,7 +58,15 @@ def build_scheduler(sender: Sender | None = None) -> BlockingScheduler:
         max_instances=1,
         misfire_grace_time=QUEUE_INTERVAL_S,
     )
-    # Later tickets add: offline check (10 s), daily/weekly jobs per cooperative (P1).
+    scheduler.add_job(
+        check_offline,
+        "interval",
+        seconds=OFFLINE_CHECK_INTERVAL_S,
+        id="device_offline",
+        max_instances=1,
+        misfire_grace_time=OFFLINE_CHECK_INTERVAL_S,
+    )
+    # Later tickets add: daily/weekly jobs per cooperative (P1).
     return scheduler
 
 

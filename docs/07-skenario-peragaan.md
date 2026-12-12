@@ -42,7 +42,14 @@ Memperagakan alur kerja ujung ke ujung **Tarupala (Kumbang, Hujan, Gambut)** dar
 4. Verifikasi dengan `just status`:
    - `TRP-D01` → `fisik online` (`ir1→S1 btn1→H1 us1→G1`)
    - `TRP-SIM-02..04` → `simulasi online` (`ir1→S2..S4`)
-5. *(Opsional jika menguji kirim pesan WhatsApp sungguhan)* Pastikan `WA_SENDER=openwa` (atau `cloud` setelah P1) aktif, sesi QR sudah tersambung dengan **nomor WA cadangan**, dan `DEMO_RECIPIENT_PHONES` mengarah ke HP penerima uji. Bila tidak, gunakan `WA_SENDER=preview` dan tunjukkan kartu **Pesan terakhir** di dasbor.
+5. *(Opsional, jalur uji K50/K52)* Siapkan kirim WhatsApp sungguhan:
+   1. Di `.env`: `APP_ENV=demo`, `WA_SENDER=openwa`, `DEMO_RECIPIENT_PHONES=<nomor HP uji>`.
+   2. `docker compose --profile demo --profile openwa up -d`.
+   3. Ambil kunci API: `docker compose exec openwa cat /app/data/.api-key`, isi `OPENWA_API_KEY` di `.env`.
+   4. Buka `http://127.0.0.1:2785`, buat sesi, mulai sesi, scan QR dengan **nomor WA cadangan** (bukan nomor pribadi). Isi `OPENWA_SESSION` dengan `sessionId` sesi itu, lalu `docker compose restart worker`.
+   5. Cek sebelum tampil: `just reset-demo`, lalu 13× +1 tangkapan S1; satu pesan Kuning tiba di HP uji dengan penanda simulasi.
+
+   Di peragaan sebut ini "jalur uji" dan tetap tunjukkan kartu **Pesan terakhir** sebagai cadangan (K28). Bila gagal, pakai `WA_SENDER=preview`.
 
 ---
 

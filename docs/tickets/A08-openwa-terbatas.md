@@ -16,7 +16,7 @@ Dengan `WA_SENDER=openwa`, pesan peringatan peragaan sampai ke HP uji lewat nomo
    - Daftar kosong → semua pesan `failed` dengan galat yang sama.
    - Nomor HP tidak boleh muncul di log maupun di `error` (aturan yang sudah ada di `message_queue.py`).
 3. **Image dipatok (K50 (4)).** Cari repositori sumber image `rmyndharis/openwa`, pilih versi rilis bertag, lalu tulis di `compose.yaml` sebagai `image: rmyndharis/openwa:<tag>@sha256:<digest>`.
-   - Di laporan, catat repositori sumber, tag, digest, lisensi, dan endpoint yang dipakai (`/api/sessions/{session}/messages/send`, header `X-API-Key`). Cocokkan endpoint itu dengan dokumentasi versi yang dipatok.
+   - Di laporan, catat repositori sumber, tag, digest, lisensi, dan endpoint yang dipakai (`/api/sessions/{sessionId}/messages/send-text`, header `X-API-Key`; dikoreksi K52). Cocokkan endpoint itu dengan dokumentasi versi yang dipatok.
    - Bila sumber image tidak jelas atau tidak ada tag versi, **berhenti di langkah ini** dan laporkan. Jangan memakai `latest`.
 4. **Compose dan env.**
    - Port tetap hanya `127.0.0.1`.

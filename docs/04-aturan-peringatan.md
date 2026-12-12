@@ -238,6 +238,7 @@ Setiap aturan menghasilkan niat dengan `dedupe_key` (siapa yang sama) dan `perio
 - **Dievaluasi:** tiap 10 detik (pemeriksaan ringan atas `devices.last_seen_at`), dengan definisi offline di 3b.
 - **Lingkup:** perangkat (papan), bukan titik pantau. Di percontohan satu papan membawa S1, H1, dan G1 sekaligus, jadi evidence mencantumkan semua titik pantau yang terdampak.
 - **Kunci:** `dedupe_key = device_offline:<device_id>`, `period_key = <last_seen_at>`, sehingga satu pemberitahuan dibuat per kejadian putus.
+- **Tidak dipicu ulang (K51):** selama pemberitahuan terbuka dengan `dedupe_key` dan `period_key` yang sama, pemeriksaan berikutnya tidak mengubah apa pun (tanpa `trigger_count` +1, `last_triggered_at`, atau `latest_evidence`). `trigger_count` tetap 1 dan `last_triggered_at` sama dengan saat dibuat.
 - **Ditutup** otomatis saat perangkat mengirim data lagi, atau saat perangkat dinonaktifkan (`is_active = false`).
 - **Judul:** "TRP-D01 tidak mengirim data sejak 09.12" atau, untuk perangkat yang belum pernah mengirim, "TRP-D01 belum pernah mengirim data".
 - **Pesan:** sementara tampil di dasbor saja. Penerima WhatsApp-nya diputuskan di 05.
@@ -265,6 +266,7 @@ Fungsi aturan menghasilkan *niat* (Bagian 7). Lapisan penerap memproses tiap nia
 1. Cari peringatan **terbuka** (status ≠ `resolved`) dengan `dedupe_key` yang sama.
    - Ada, dan level niat **lebih tinggi** → naikkan `level`, ganti `title` dengan judul niat baru, isi `escalated_at`, perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`, **kirim pesan**. `evidence` awal tetap (K49).
    - Ada, dan level sama atau lebih rendah → perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`. **Tanpa pesan.**
+   - Ada, jenisnya `device_offline`, dan `period_key` sama → **tidak berubah** (K51, 4.9).
 2. Tidak ada yang terbuka, tetapi sudah ada peringatan (status apa pun) dengan `dedupe_key` dan `period_key` yang sama → **abaikan**.
 3. Selain itu → buat peringatan baru (`evidence` = `latest_evidence` = angka saat ini, termasuk `points`, `trigger_count` = 1), **kirim pesan**.
 
