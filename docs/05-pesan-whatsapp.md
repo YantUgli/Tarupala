@@ -212,6 +212,7 @@ Penerima bawaan koperasi contoh mengikuti Paket 7c: pengurus, ICS, dan pendampin
 | `WA_SENDER=preview` | Tidak ada jaringan. Status langsung `sent`, `channel = preview` |
 | `WA_SENDER=cloud`, `WA_SEND_MODE=template` (bawaan) | Kirim template lewat Cloud API |
 | `WA_SENDER=cloud`, `WA_SEND_MODE=text` | Cadangan bila template belum disetujui: kirim `rendered_text` sebagai pesan teks biasa. Hanya berhasil bila penerima sudah membalas dalam 24 jam terakhir (00 Bagian 9) |
+| `WA_SENDER=openwa` | Hanya uji/peragaan (K50, K52). Kirim `rendered_text` apa adanya (teks biasa, tanpa template) lewat OpenWA v0.37.0: `POST /api/sessions/{sessionId}/messages/send-text`, header `X-API-Key`, `chatId = <digit>@c.us`, maks. 4096 karakter. Wajib `APP_ENV=demo`: worker menolak menyala di luar itu, dan setiap kirim di luar `demo` langsung `failed` ("pengirim OpenWA hanya untuk mode peragaan (K50)"). Penerima hanya nomor di `DEMO_RECIPIENT_PHONES`; nomor lain atau daftar kosong langsung `failed` ("nomor tidak ada di daftar uji") tanpa permintaan HTTP. 429, 5xx, dan timeout dicoba ulang sesuai §7.3; 4xx lain langsung `failed`. `channel = whatsapp`, `provider_message_id` dari `messageId` |
 
 Selama pengirim Cloud API belum dibuat (P1), `WA_SENDER=cloud` membuat pesan langsung `failed` dengan galat "pengirim WhatsApp Cloud API belum tersedia (P1)" (K49). `notifications.channel` diisi dari `WA_SENDER` saat pesan masuk antrean, lalu ditimpa pengirim saat terkirim.
 
