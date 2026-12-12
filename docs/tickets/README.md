@@ -22,7 +22,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `S01-simulator-s2-s4.md` | api (alat) | Simulator `TRP-SIM-02..04` di profil `demo`, interval dari server, tanpa tangkapan tambahan | Selesai 11 Des | Lolos kurasi, di `main` (uji gabungan: online 9/10/9, offline >30 dtk saat dihentikan) |
 | `F01-firmware-satu-papan.md` | firmware | PlatformIO `TRP-D01`: IR/IO0/JSN, NVS + `seq`, kirim payload 02, perintah Serial, tes native, Wokwi; uji papan tanpa resistor oleh Bryant | Selesai 11 Des | Lolos kurasi (native + build + skema); langkah 8 papan menunggu Bryant; usulan ECHO pull-down menunggu Bryant |
 | `W06-peragaan-perangkat-rekap.md` | web | Langkah 0 kontrak 1.0.4, panel peragaan (pindah sumber, input tiruan, reset), Perangkat (baca), Rekap + versi cetak | Selesai 11 Des | Lolos kurasi (180 tes, uji stack: 409 `point_not_simulated`, pindah sumber dua arah, +1 tangkapan, G1 36/37 → Kuning, image tanpa MSW) |
-| `G01-gladi-cadangan.md` | api (alat) | Skrip gladi 6 langkah lewat mode cadangan (tanpa papan), 2 putaran, daftar periksa manual | Sekarang | Belum mulai |
+| `G01-gladi-cadangan.md` | api (alat) | Skrip gladi 6 langkah lewat mode cadangan (tanpa papan), 2 putaran, daftar periksa manual | Sekarang | Selesai (2026-12-12) |
 | `A07-device-offline.md` | api (+ cek web) | Pemberitahuan `device_offline` (04 §4.9, DO-01..07), tutup otomatis, tanpa pesan | Setelah G01 lulus | Belum mulai |
 | `A08-openwa-terbatas.md` | api | Pengaman OpenWA K50 (hanya `demo`, hanya nomor uji), image dipatok, tes, tech-map | Sekarang (branch `agent/openwa`) | Belum mulai |
 
