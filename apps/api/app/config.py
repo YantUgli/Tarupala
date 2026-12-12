@@ -26,7 +26,11 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://tarupala:tarupala@localhost:5432/tarupala"
     app_env: Literal["dev", "demo", "prod"] = "dev"
-    wa_sender: Literal["preview", "cloud"] = "preview"
+    wa_sender: Literal["preview", "cloud", "openwa"] = "preview"
+    openwa_base_url: str = "http://openwa:2785"
+    openwa_api_key: str = ""
+    openwa_session: str = "tarupala"
+    openwa_timeout_s: float = 10.0
     reports_dir: Path = Path("/data/reports")
     spec_dir: Path = Field(default_factory=default_spec_dir)
     db_connect_timeout_s: int = 3

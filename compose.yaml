@@ -52,4 +52,11 @@ services:
       SIM_MAX_INTERVAL_S: ${SIM_MAX_INTERVAL_S:-30}
     depends_on: [caddy]
     restart: unless-stopped
-volumes: {pgdata: {}, reports: {}, caddy_data: {}}
+  openwa:  # Gerbang WhatsApp tidak resmi (opsional untuk uji/peragaan; aktifkan dengan --profile openwa)
+    image: rmyndharis/openwa:latest
+    profiles: [openwa]
+    ports: ["127.0.0.1:2785:2785"]
+    volumes: ["openwa_data:/app/data"]
+    stop_grace_period: 90s
+    restart: unless-stopped
+volumes: {pgdata: {}, reports: {}, caddy_data: {}, openwa_data: {}}
