@@ -22,6 +22,7 @@ from app.models.enums import AlertStatus, MonitoringPointKind, ReadingKind
 from app.rules import device_status
 from app.rules.catch import CatchSnapshot, SentinelWeek
 from app.rules.census_red import CensusSnapshot
+from app.rules.device_offline import DeviceSnapshot
 from app.rules.intents import RuleSettings, week_bounds
 from app.rules.peat import PeatReading, PeatSnapshot
 
@@ -200,3 +201,48 @@ def census_snapshot(session: Session, survey_id: uuid.UUID) -> CensusSnapshot:
         damaged_frond_pct=None if survey.damaged_frond_pct is None else Decimal(survey.damaged_frond_pct),
         attacked_palms_per_ha=None if survey.attacked_palms_per_ha is None else Decimal(survey.attacked_palms_per_ha),
     )
+
+
+def cooperative_ids(session: Session) -> list[uuid.UUID]:
+    return list(session.scalars(select(Cooperative.id).order_by(Cooperative.id)))
+
+
+def device_snapshots(
+    session: Session, cooperative_id: uuid.UUID, now: datetime, only: uuid.UUID | None = None
+) -> list[DeviceSnapshot]:
+    """Devices of a cooperative for 4.9, active or not (an inactive one yields the resolve intent, DO-05).
+
+    `affected_points` = codes of the points with a mapping active at `now`."""
+    coop = cooperative_settings(session, cooperative_id)
+    timezone = cooperative_timezone(session, cooperative_id)
+    stmt = select(Device).where(Device.cooperative_id == cooperative_id).order_by(Device.device_uid)
+    if only is not None:
+        stmt = stmt.where(Device.id == only)
+    snapshots = []
+    for device in session.scalars(stmt):
+        codes = session.scalars(
+            select(MonitoringPoint.code)
+            .join(DeviceSensor, DeviceSensor.monitoring_point_id == MonitoringPoint.id)
+            .where(DeviceSensor.device_id == device.id, _active_mapping(now))
+            .distinct()
+            .order_by(MonitoringPoint.code)
+        )
+        snapshots.append(
+            DeviceSnapshot(
+                cooperative_id=cooperative_id,
+                device_id=device.id,
+                device_uid=device.device_uid,
+                is_simulated=device.is_simulated,
+                is_active=device.is_active,
+                last_seen_at=device.last_seen_at,
+                created_at=device.created_at,
+                interval_s=device_status.effective_interval_s(
+                    device.report_interval_s, coop.demo_mode, coop.report_interval_s
+                ),
+                offline_factor=float(coop.device_offline_factor),
+                offline_min_s=coop.device_offline_min_s,
+                timezone=timezone,
+                affected_points=tuple(codes),
+            )
+        )
+    return snapshots

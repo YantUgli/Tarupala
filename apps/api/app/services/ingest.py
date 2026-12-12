@@ -155,6 +155,8 @@ def ingest(
             readings=stored,
             now=received_at,
         )
+    if evaluate_rules:  # 4.9: data from the device closes its offline notice, even without a stored reading
+        evaluation.check_devices_offline(session, device.cooperative_id, received_at, only_device=device.id)
     logger.info("kiriman diterima", extra={**log, "readings": len(stored)})
     return IngestResult(
         duplicate=False,
