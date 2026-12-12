@@ -61,6 +61,10 @@ status:
       | jq -r '.items[] | [.device_uid, (if .is_simulated then "simulasi" else "fisik" end), (if .last_seen_at == null then "BELUM KIRIM" elif .is_offline then "OFFLINE" else "online" end), (if .last_seen_at == null then "belum kirim" else (.last_seen_at | sub("\\.[0-9]+";"") | fromdateiso8601 + 25200 | strftime("%H.%M.%S WIB")) end), "seq \(.last_seq // "-")", ([.sensors[] | "\(.sensor_key)→\(.monitoring_point_code // "-")"] | join(" "))] | @tsv' \
       | column -t -s $'\t'; rm -f $c
 
+# Gladi mode cadangan (tanpa papan fisik), dua putaran berturut-turut (tiket G01)
+gladi-cadangan *args:
+    uv run --quiet --no-project --python 3.12 python scripts/gladi/gladi_cadangan.py --ulang 2 {{args}}
+
 # Ikuti log layanan: just logs (semua) atau just logs api simulator
 logs *svc:
     docker compose --profile demo logs -f --tail 50 {{svc}}
