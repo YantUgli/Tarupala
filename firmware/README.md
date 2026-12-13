@@ -167,6 +167,15 @@ Aman dilakukan sebelum resistor dan jumper female datang. **Hanya USB** yang dis
 
 Bila `HTTP 401/403`: cek `key`/`id` dengan `status` dan pastikan `TRP-D01` ada di data contoh (`just reset-demo`). Bila `HTTP -1`: IP atau firewall laptop salah, atau papan dan laptop tidak satu jaringan.
 
+## Di WSL2 (laptop Windows)
+
+Diuji 13 Des 2026 (Ubuntu 24.04 di WSL2, mode jaringan NAT, Docker Desktop). Bedanya dengan Ubuntu biasa:
+
+1. **USB ke WSL lewat usbipd-win.** Sekali di PowerShell Administrator: `winget install usbipd`, lalu `usbipd list` (cari `CP2102 USB to UART Bridge Controller`, `10c4:ea60`) dan `usbipd bind --busid <BUSID>`. Setiap kali papan dicolok ulang atau setelah `wsl --shutdown`: `usbipd attach --wsl --busid <BUSID>`. Setelah `usermod -aG dialout`, jalankan `wsl --shutdown` (logout biasa tidak cukup), lalu attach lagi.
+2. **IP untuk `url` adalah IP Windows di Wi-Fi, bukan `hostname -I`.** Dalam mode NAT, `hostname -I` memberi IP internal WSL yang tidak terjangkau papan. Pakai `ipconfig` di PowerShell, bagian *Wireless LAN adapter Wi-Fi*. Docker Desktop membuka port 80 di Windows. Bila papan mendapat `HTTP -1`, buka port 80 di firewall Windows: `New-NetFirewallRule -DisplayName "Tarupala 80" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow`.
+3. **Mengetik di Serial monitor.** Ketikan tidak tampil dan tertimpa baris `PAYLOAD`, tetapi tetap masuk (firmware menyimpan sampai Enter). Lebih nyaman: tempel satu baris utuh, atau buka monitor dengan `pio device monitor -b 115200 --echo --filter send_on_enter`.
+4. **SSID peka huruf besar/kecil** dan hanya 2,4 GHz. Bila `status` menunjukkan `tidak tersambung`, cek ejaan SSID dulu, lalu band jaringan.
+
 ## Batasan dan asumsi
 
 - SSID yang mengandung spasi tidak bisa diisi lewat `wifi` (kata pertama = SSID, sisanya = password). Ganti nama hotspot bila perlu.
