@@ -25,6 +25,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `G01-gladi-cadangan.md` | api (alat) | Skrip gladi 6 langkah lewat mode cadangan (tanpa papan), 2 putaran, daftar periksa manual | Sekarang | Selesai (2026-12-12) |
 | `A07-device-offline.md` | api (+ cek web) | Pemberitahuan `device_offline` (04 §4.9, DO-01..07), tutup otomatis, tanpa pesan | Setelah G01 lulus | Selesai 13 Des, di `main` (K51: pemberitahuan tidak dipicu ulang) |
 | `A08-openwa-terbatas.md` | api | Pengaman OpenWA K50 (hanya `demo`, hanya nomor uji), image dipatok, tes, tech-map | Sekarang (branch `agent/openwa`) | Selesai 13 Des, di `main` (uji HP: satu pesan Kuning berlabel simulasi; nomor di luar daftar uji `failed`) |
+| `W07-grafik-pesan-pengaturan-blok.md` | web | Empat layar P0 yang masih `NotYet`: Grafik kumbang (L-G1, + panggung), Pesan (L-N1), Pengaturan baca (L-S1), Blok & titik baca (L-D3); kepala 360 px | Sekarang | Belum mulai |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
