@@ -25,7 +25,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `G01-gladi-cadangan.md` | api (alat) | Skrip gladi 6 langkah lewat mode cadangan (tanpa papan), 2 putaran, daftar periksa manual | Sekarang | Selesai (2026-12-12) |
 | `A07-device-offline.md` | api (+ cek web) | Pemberitahuan `device_offline` (04 §4.9, DO-01..07), tutup otomatis, tanpa pesan | Setelah G01 lulus | Selesai 13 Des, di `main` (K51: pemberitahuan tidak dipicu ulang) |
 | `A08-openwa-terbatas.md` | api | Pengaman OpenWA K50 (hanya `demo`, hanya nomor uji), image dipatok, tes, tech-map | Sekarang (branch `agent/openwa`) | Selesai 13 Des, di `main` (uji HP: satu pesan Kuning berlabel simulasi; nomor di luar daftar uji `failed`) |
-| `W07-grafik-pesan-pengaturan-blok.md` | web | Empat layar P0 yang masih `NotYet`: Grafik kumbang (L-G1, + panggung), Pesan (L-N1), Pengaturan baca (L-S1), Blok & titik baca (L-D3); kepala 360 px | Sekarang | Belum mulai |
+| `W07-grafik-pesan-pengaturan-blok.md` | web | Empat layar P0 yang masih `NotYet`: Grafik kumbang (L-G1, + panggung), Pesan (L-N1), Pengaturan baca (L-S1), Blok & titik baca (L-D3); kepala 360 px | Sekarang | Selesai 13 Des, di `main` (uji `just demo`: grafik 9,3 → 10,3 tanpa muat ulang, panggung (13+9+10+9)÷4, Pesan pratinjau, Blok B3–B6) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
@@ -33,6 +33,11 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 - **Tiket api berikutnya (A06):** `messages.py` mengisi `sumber` untuk `tarupala_alert_peat` dari `evidence.simulated_points` (`fmt_source(evidence.get("simulated_points", []), [kode titik])`). Lima tes yang patah terhadap 1.0.4 harus hijau lagi: `test_alert_applier.py` (×2), `test_dashboard.py` (×2, termasuk butir info dan 5 pesan `OverviewDemo`), `test_demo_alerts.py` (×1). Tambahkan tes 422 untuk parameter kueri.
 - **Tiket web berikutnya (W06):** `pnpm gen:api`. 15 tes gagal karena `OverviewDemo` sekarang memuat butir info `a…00f2` dan 5 pesan (`alerts.test.tsx`, Beranda, mode panggung, daftar petugas). Sesuaikan tes dan handler MSW; Beranda tetap menampilkan butir info dengan gaya netral.
+
+**Catatan untuk W08+ (dari kurasi W07):**
+- Grafik: bila semua perangkap offline, tulisan "Minggu ini: tidak ada data" menyesatkan karena tabel tetap berangka; ganti "Belum ada rata-rata: semua perangkap offline" (dari `overview.offline_points`).
+- Blok & titik: titik yang dipetakan ke papan yang offline/belum pernah mengirim tertulis "Papan TRP-D01" saja; tambahkan kata offline seperti di Perangkat.
+- Tombol "+1 tangkapan" dari HP admin belum dicoba di W07 (uji memakai endpoint yang sama lewat skrip); coba saat gladi.
 
 **Catatan untuk W07+ (dari kurasi W06):**
 - Perangkat: penanda keadaan "Belum pernah mengirim" tampil seperti huruf "o" kecil di 1280 px; samakan bentuknya dengan titik Online/Offline atau pakai ikon yang jelas.
