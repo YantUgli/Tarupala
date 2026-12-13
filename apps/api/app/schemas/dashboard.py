@@ -182,3 +182,8 @@ class AlertList(BaseModel):
 class NotificationList(BaseModel):
     items: list[Notification]
     next_before: UtcDateTime | None
+
+
+class ActionList(BaseModel):
+    items: list[Action]
+    next_before: UtcDateTime | None

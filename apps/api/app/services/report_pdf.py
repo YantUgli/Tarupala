@@ -126,7 +126,7 @@ def build_context(report: MonthlyReportData) -> dict[str, Any]:
             }
         )
 
-    rain = DASH if s.rain_total_mm is None else f"{t.fmt_dec(s.rain_total_mm, 2)} mm"
+    rain = DASH if s.rain_total_mm is None else f"{t.fmt_dec(s.rain_total_mm)} mm"
     has_simulated = any(a["simulated"] for a in alerts) or any(sen.is_simulated for sen in series.sentinels)
     generated = report.generated_at.astimezone(tz)
     return {

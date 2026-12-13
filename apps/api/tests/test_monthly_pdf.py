@@ -80,7 +80,7 @@ def test_pdf_carries_the_numbers_of_getmonthlyreportdata(engine, tmp_path):
     assert "Kuning" in text
     assert "Dibuat 16 Des 2026 pukul 09.25 WIB" in text  # WIB, not UTC
     assert re.search(rf"Total tangkapan kumbang \(ekor\) {summary['catch_total']}\b", text)
-    assert f"Total curah hujan {t.fmt_dec(summary['rain_total_mm'], 2)} mm" in text
+    assert f"Total curah hujan {t.fmt_dec(summary['rain_total_mm'])} mm" in text
     for average in data["catch_weekly"]["average"]:
         assert t.fmt_dec(average) in text
     for alert in data["alerts"]:
