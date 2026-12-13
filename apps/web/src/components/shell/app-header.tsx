@@ -31,7 +31,7 @@ export function AppHeader({
         <span className="hidden text-stage-heading font-bold tracking-tight stage:inline">Tarupala</span>
         <span aria-hidden className="hidden h-7 w-px bg-primary-raised stage:block" />
         <div className="min-w-0 flex-1 lg:flex lg:flex-none lg:items-baseline lg:gap-3 stage:block stage:flex-none">
-          <p className="truncate text-label font-semibold lg:text-body lg:font-bold lg:text-foreground stage:text-stage-body-lg stage:font-bold stage:text-primary-foreground">
+          <p className="line-clamp-2 text-label leading-tight font-semibold lg:truncate lg:text-body lg:font-bold lg:text-foreground stage:truncate stage:text-stage-body-lg stage:font-bold stage:text-primary-foreground">
             {cooperativeName}
           </p>
           {updatedAt && (

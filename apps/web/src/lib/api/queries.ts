@@ -64,7 +64,7 @@ export function useMonthlyReport(cooperativeId: string | undefined, period: stri
 }
 
 /** listMonitoringPoints, loaded once; the demo panel invalidates it after a source change. */
-export function useMonitoringPoints(cooperativeId: string | undefined) {
+export function useMonitoringPoints(cooperativeId: string | undefined, { fresh = false }: { fresh?: boolean } = {}) {
   return useQuery({
     queryKey: ["monitoring-points", cooperativeId],
     queryFn: () =>
@@ -72,7 +72,9 @@ export function useMonitoringPoints(cooperativeId: string | undefined) {
         api.GET("/cooperatives/{cooperative_id}/monitoring-points", { params: { path: { cooperative_id: cooperativeId! } } }),
       ),
     enabled: Boolean(cooperativeId),
-    staleTime: Infinity,
+    // `fresh`: the Blok screen shows the source of each point, which another device (the demo
+    // panel on a phone) may have switched since this one cached the list.
+    staleTime: fresh ? 0 : Infinity,
   });
 }
 
@@ -108,7 +110,7 @@ export function useBlocks(cooperativeId: string | undefined) {
  * Weekly catch series for the Beranda chart (W03 langkah 3). Loaded once, never polled (K34);
  * the current week's bar follows the polled overview through `withCurrentWeek` instead.
  */
-export function useCatchWeeklySeries(cooperativeId: string | undefined, weeks: number) {
+export function useCatchWeeklySeries(cooperativeId: string | undefined, weeks: number, { fresh = false }: { fresh?: boolean } = {}) {
   return useQuery({
     queryKey: ["catch-weekly", cooperativeId, weeks],
     queryFn: () =>
@@ -118,8 +120,23 @@ export function useCatchWeeklySeries(cooperativeId: string | undefined, weeks: n
         }),
       ),
     enabled: Boolean(cooperativeId),
-    staleTime: Infinity,
+    staleTime: fresh ? 0 : Infinity,
   });
+}
+
+/**
+ * The Grafik screen's series (L-G1): loaded once and reloaded only when the polled overview's
+ * `catch.avg_per_trap` changes (K34, K43), never on its own timer. Shares its cache entry with
+ * the Beranda chart when the week count is the same.
+ */
+export function useLiveCatchSeries(cooperativeId: string | undefined, weeks: number) {
+  const overview = useOverview(cooperativeId);
+  const query = useCatchWeeklySeries(cooperativeId, weeks, { fresh: true });
+  const avg = overview.data?.catch.avg_per_trap;
+  const signature = overview.data ? String(avg ?? "none") : undefined;
+  const { refetch } = query;
+  useOnChange(signature, () => void refetch());
+  return query;
 }
 
 /** Cooperative settings, read once (peat limit for the Gambut scale). Manager and admin only. */
@@ -230,6 +247,44 @@ export function useAlert(cooperativeId: string | undefined, alertId: string | un
   const items = overview.data?.open_alerts.items;
   const inOverview = items?.find((a) => a.id === alertId);
   const signature = items ? (inOverview ? alertSignature(inOverview) : "absent") : undefined;
+  const { refetch } = query;
+  useOnChange(signature, () => void refetch());
+  return query;
+}
+
+/** Page size of the message list (contract default 50). */
+export const NOTIFICATIONS_PAGE_SIZE = 20;
+
+/** What of the overview's latest messages should make the message list reload (new, or a new status). */
+function notificationSignature(n: Overview["latest_notifications"][number]): string {
+  return `${n.id}:${n.status}:${n.attempt_count}:${n.status_updated_at}`;
+}
+
+/**
+ * listNotifications for an optional status filter, page by page (`before` = next_before).
+ * Loaded on open (never stale, so a message that arrived while another screen was open shows),
+ * never polled (K34): reloads all loaded pages when overview.latest_notifications changes. Office roles only (K46); `enabled` keeps a field officer from asking.
+ */
+export function useNotificationList(cooperativeId: string | undefined, status: Schemas["NotificationStatus"] | null, enabled: boolean) {
+  const overview = useOverview(cooperativeId);
+  const query = useInfiniteQuery({
+    queryKey: ["notifications", cooperativeId, status],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/notifications", {
+          params: {
+            path: { cooperative_id: cooperativeId! },
+            query: { status: status ? [status] : undefined, limit: NOTIFICATIONS_PAGE_SIZE, before: pageParam ?? undefined },
+          },
+        }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_before,
+    enabled: Boolean(cooperativeId) && enabled,
+    staleTime: 0,
+    retry: false,
+  });
+  const signature = overview.data?.latest_notifications.map(notificationSignature).join("|");
   const { refetch } = query;
   useOnChange(signature, () => void refetch());
   return query;

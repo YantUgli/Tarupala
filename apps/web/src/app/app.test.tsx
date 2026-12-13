@@ -172,8 +172,8 @@ describe("access per role", () => {
   });
 
   it("pages not built yet say so plainly", async () => {
-    await openAs("manager", "/dasbor/grafik");
-    expect(await screen.findByRole("heading", { name: "Grafik" })).toBeInTheDocument();
+    await openAs("tarupala_admin", "/dasbor/kesehatan");
+    expect(await screen.findByRole("heading", { name: "Kesehatan sistem" })).toBeInTheDocument();
     expect(screen.getByText(/Belum tersedia/)).toBeInTheDocument();
   });
 
