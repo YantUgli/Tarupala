@@ -164,3 +164,27 @@ export function fmtWeekdayDateTime(isoUtc: string, timeZone: string = DEFAULT_TZ
 export function fmtRaw(x: number): string {
   return String(x).replace(".", ",");
 }
+
+/** "2026-12-16T02:20:11Z" → "2026-12-16T09:20" for <input type="datetime-local"> in the cooperative's zone. */
+export function toLocalInput(isoUtc: string, timeZone: string = DEFAULT_TZ): string {
+  const { date, hh, mm } = zonedParts(isoUtc, timeZone);
+  return `${date}T${hh}:${mm}`;
+}
+
+/** The reverse: wall-clock "2026-12-16T09:20" in `timeZone` → "2026-12-16T02:20:00.000Z". null if not a date. */
+export function fromLocalInput(local: string, timeZone: string = DEFAULT_TZ): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  if (Number.isNaN(wall)) return null;
+  // The zone's offset at that moment, found by reading the guess back in the zone (twice, for DST edges).
+  let guess = wall;
+  for (let i = 0; i < 2; i++) {
+    const p = zonedParts(new Date(guess).toISOString(), timeZone);
+    const [py, pmo, pd] = p.date.split("-").map(Number);
+    const shown = Date.UTC(py, pmo - 1, pd, Number(p.hh), Number(p.mm));
+    guess += wall - shown;
+  }
+  return new Date(guess).toISOString();
+}

@@ -17,7 +17,11 @@ import {
 } from "@/lib/alerts";
 import type { Overview, Schemas } from "@/lib/api/client";
 import { fmtDate, fmtNum, fmtRaw, fmtTime, fmtWeekdayDateTime, localDate } from "@/lib/format";
+import { useAlertActions } from "@/lib/api/queries";
+import { useSession } from "@/lib/session/context";
 import { cn } from "@/lib/utils";
+import { CloseAlertForm } from "./close-form";
+import { FollowUpBar } from "./follow-up-bar";
 
 type Point = Overview["points"][number];
 type Role = Schemas["Role"];
@@ -189,10 +193,16 @@ function Messages({ alert, timeZone }: { alert: AlertDetail; timeZone: string })
 }
 
 function Actions({ alert, timeZone }: { alert: AlertDetail; timeZone: string }) {
-  if (!alert.actions.length) return <p className="text-body text-muted-foreground">Belum ada tindakan yang dicatat.</p>;
+  const { cooperative } = useSession();
+  // getAlert carries actions[]; the per-block list (listActions, filtered here) covers an API
+  // that does not fill it, and shows a new action at once. Same id twice counts once.
+  const listed = useAlertActions(cooperative.id, alert.id, alert.block_id);
+  const byId = new Map([...alert.actions, ...(listed.data ?? [])].map((a) => [a.id, a]));
+  const actions = [...byId.values()].sort((a, b) => b.performed_at.localeCompare(a.performed_at));
+  if (!actions.length) return <p className="text-body text-muted-foreground">Belum ada tindakan yang dicatat.</p>;
   return (
     <ul className="space-y-3">
-      {alert.actions.map((a) => (
+      {actions.map((a) => (
         <li key={a.id} data-testid="alert-action" className="rounded-md bg-muted px-3.5 py-2.5">
           <p className="text-body-lg">
             {ACTION_TYPE_WORD[a.action_type]}
@@ -239,27 +249,6 @@ function StatusNote({ alert, timeZone }: { alert: AlertDetail; timeZone: string 
 }
 
 /**
- * Closing is P1 (L-A3, L-A4). Until then office roles get one neutral line, and field officers
- * are told who closes and what to do (D03b).
- */
-function CloseNote({ alert, role }: { alert: AlertDetail; role: Role }) {
-  if (alert.status === "resolved") return null;
-  if (role === "field_officer") {
-    return (
-      <div data-testid="close-note" className="space-y-1 border-t border-border pt-3">
-        <p className="text-body text-muted-foreground">Pengurus yang menutup peringatan ini.</p>
-        <p className="text-body-lg">Laporkan hasil cek ke pengurus.</p>
-      </div>
-    );
-  }
-  return (
-    <p data-testid="close-note" className="border-t border-border pt-3 text-body text-muted-foreground">
-      Menutup peringatan tersedia di versi berikutnya.
-    </p>
-  );
-}
-
-/**
  * L-A2 Rincian peringatan. Phone: one column with folds. Desktop (`wide`): two columns, every
  * fold open (D06 layar 2). Field officers never get the "Pesan yang dikirim" part (K46).
  * Yellow/red appear only in the level badge.
@@ -271,6 +260,10 @@ export function AlertDetailView({
   role,
   wide,
   headingLevel = 1,
+  qs = "",
+  closing = false,
+  onCloseDone,
+  onCloseCancel,
 }: {
   alert: AlertDetail;
   points: readonly Point[];
@@ -278,6 +271,12 @@ export function AlertDetailView({
   role: Role;
   wide: boolean;
   headingLevel?: 1 | 2;
+  /** The list's ?tab=…&tingkat=… query, kept on the links to the close screen. */
+  qs?: string;
+  /** Desktop: the close form is open inside the panel (L-A3). */
+  closing?: boolean;
+  onCloseDone?: () => void;
+  onCloseCancel?: () => void;
 }) {
   const { title } = alertText(alert, points);
   const todo = alertTodo(alert, points);
@@ -285,6 +284,14 @@ export function AlertDetailView({
   const hasTraps = evidencePoints(alert.evidence).length > 0;
   const showMessages = role !== "field_officer";
   const Heading = headingLevel === 1 ? "h1" : "h2";
+  const followUp = closing ? (
+    <section data-testid="close-panel" aria-label="Tutup peringatan" className="border-t border-border pt-4">
+      <h3 className="mb-4 text-title-mobile">Tutup peringatan</h3>
+      <CloseAlertForm alert={alert} onDone={onCloseDone ?? (() => {})} onCancel={onCloseCancel ?? (() => {})} />
+    </section>
+  ) : (
+    <FollowUpBar alert={alert} role={role} qs={qs} />
+  );
   const meta = `Dibuka ${fmtWeekdayDateTime(alert.opened_at, timeZone)} · ${STATUS_WORD[alert.status]} · dipicu ${alert.trigger_count} kali`;
 
   const todoBox = todo && (
@@ -342,12 +349,12 @@ export function AlertDetailView({
             <StatusNote alert={alert} timeZone={timeZone} />
             {compare}
             {actions}
-            <CloseNote alert={alert} role={role} />
           </div>
           <div className="min-w-0 space-y-5">
             {traps}
             {messages}
           </div>
+          <div className="col-span-2">{followUp}</div>
         </div>
       ) : (
         <>
@@ -360,7 +367,7 @@ export function AlertDetailView({
             {messages}
             {actions}
           </div>
-          <CloseNote alert={alert} role={role} />
+          {followUp}
         </>
       )}
     </article>

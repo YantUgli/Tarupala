@@ -2182,99 +2182,268 @@
   "notMocked": [
     {
       "operationId": "acknowledgeAlert",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/alerts/{alert_id}/acknowledge",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer"
+      ]
     },
     {
       "operationId": "resolveAlert",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/alerts/{alert_id}/resolve",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer"
+      ]
     },
     {
       "operationId": "listActions",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/actions",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer",
+        "field_officer"
+      ]
     },
     {
       "operationId": "createAction",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/actions",
+      "status": 201,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer",
+        "field_officer"
+      ]
     },
     {
       "operationId": "listCensusSurveys",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/census-surveys",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer",
+        "field_officer"
+      ]
     },
     {
       "operationId": "listMonthlyReportFiles",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/reports/monthly",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer"
+      ]
     },
     {
       "operationId": "downloadMonthlyReportPdf",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/reports/monthly/{period}/pdf",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer"
+      ]
     },
     {
       "operationId": "generateMonthlyReportPdf",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/reports/monthly/{period}/pdf",
+      "status": 201,
+      "roles": [
+        "tarupala_admin",
+        "manager",
+        "ics_officer"
+      ]
     },
     {
       "operationId": "updateSettings",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "patch",
+      "path": "/cooperatives/{cooperative_id}/settings",
+      "status": 200,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "createBlock",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/blocks",
+      "status": 201,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "updateBlock",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "patch",
+      "path": "/cooperatives/{cooperative_id}/blocks/{block_id}",
+      "status": 200,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "createMonitoringPoint",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/monitoring-points",
+      "status": 201,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "updateMonitoringPoint",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "patch",
+      "path": "/cooperatives/{cooperative_id}/monitoring-points/{monitoring_point_id}",
+      "status": 200,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "createDevice",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/devices",
+      "status": 201,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "updateDevice",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "patch",
+      "path": "/cooperatives/{cooperative_id}/devices/{device_id}",
+      "status": 200,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "rotateDeviceKey",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/devices/{device_id}/rotate-key",
+      "status": 200,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "listRecipients",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/recipients",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager"
+      ]
     },
     {
       "operationId": "createRecipient",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/recipients",
+      "status": 201,
+      "roles": [
+        "tarupala_admin",
+        "manager"
+      ]
     },
     {
       "operationId": "updateRecipient",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "patch",
+      "path": "/cooperatives/{cooperative_id}/recipients/{recipient_id}",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager"
+      ]
     },
     {
       "operationId": "listUsers",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/users",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager"
+      ]
     },
     {
       "operationId": "createUser",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "post",
+      "path": "/cooperatives/{cooperative_id}/users",
+      "status": 201,
+      "roles": [
+        "tarupala_admin",
+        "manager"
+      ]
     },
     {
       "operationId": "updateUser",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "patch",
+      "path": "/cooperatives/{cooperative_id}/users/{user_id}",
+      "status": 200,
+      "roles": [
+        "tarupala_admin",
+        "manager"
+      ]
     },
     {
       "operationId": "getSystemHealth",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/cooperatives/{cooperative_id}/system-health",
+      "status": 200,
+      "roles": [
+        "tarupala_admin"
+      ]
     },
     {
       "operationId": "verifyWhatsappWebhook",
-      "priority": "P1"
+      "priority": "P1",
+      "method": "get",
+      "path": "/webhooks/whatsapp",
+      "status": 200,
+      "roles": [
+        "public"
+      ]
     }
   ],
   "operationRoles": {

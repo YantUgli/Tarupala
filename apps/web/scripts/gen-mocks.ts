@@ -63,7 +63,8 @@ type MockOperation = {
 
 const operations: MockOperation[] = [];
 const operationRoles: Record<string, string[]> = {};
-const missing: { operationId: string; priority: string }[] = [];
+/** An operation with no usable example: not answered generically, but a behaving handler may still use its path, method, status and roles. */
+const missing: { operationId: string; priority: string; method: string; path: string; status: number; roles: string[] }[] = [];
 
 for (const [path, item] of Object.entries(spec.paths)) {
   for (const method of METHODS) {
@@ -78,8 +79,17 @@ for (const [path, item] of Object.entries(spec.paths)) {
       return Boolean(j && (j.examples || j.example !== undefined));
     };
     const success = twoXx.find(hasExample) ?? twoXx[0];
+    const miss = () =>
+      missing.push({
+        operationId: op.operationId,
+        priority: op["x-priority"] ?? "P1",
+        method,
+        path,
+        status: Number(success?.[0] ?? 200),
+        roles: op["x-roles"] ?? [],
+      });
     if (!success) {
-      missing.push({ operationId: op.operationId, priority: op["x-priority"] ?? "P1" });
+      miss();
       continue;
     }
     const [code, response] = success;
@@ -97,7 +107,7 @@ for (const [path, item] of Object.entries(spec.paths)) {
     }
     const json = response.content["application/json"];
     if (!json) {
-      missing.push({ operationId: op.operationId, priority: op["x-priority"] ?? "P1" }); // pdf, text/plain: not mocked
+      miss(); // pdf, text/plain: not mocked generically
       continue;
     }
     if (json.examples) {
@@ -109,7 +119,7 @@ for (const [path, item] of Object.entries(spec.paths)) {
       const name = FALLBACK_EXAMPLE[op.operationId];
       operations.push({ ...base, example: name, body: named[name].value });
     } else {
-      missing.push({ operationId: op.operationId, priority: op["x-priority"] ?? "P1" });
+      miss();
     }
   }
 }

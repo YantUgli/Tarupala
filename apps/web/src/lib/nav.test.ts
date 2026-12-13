@@ -109,3 +109,12 @@ describe("route access", () => {
     expect(activeHref(items, "/dasbor/peringatan/x")).toBe("/dasbor/peringatan");
   });
 });
+
+describe("W09 routes", () => {
+  it("close screen: office roles only; Catat hasil cek: every role", () => {
+    for (const role of ROLES) {
+      expect(canOpen(role, "/dasbor/peringatan/abc/tutup")).toBe(role !== "field_officer");
+      expect(canOpen(role, "/dasbor/catat")).toBe(true);
+    }
+  });
+});

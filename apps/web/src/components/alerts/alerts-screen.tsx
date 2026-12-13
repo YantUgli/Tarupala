@@ -3,10 +3,11 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { LevelBadge } from "@/components/home/badges";
 import { EmptyState } from "@/components/states/empty-state";
 import { PageSkeleton } from "@/components/states/skeleton";
 import { Button } from "@/components/ui/button";
-import { alertHref, alertIdFromPath, sortAlerts } from "@/lib/alerts";
+import { alertHref, alertIdFromPath, alertText, canClose, isClosePath, sortAlerts } from "@/lib/alerts";
 import { ApiError } from "@/lib/api/client";
 import { useAlert, useAlertList, useOverview, type AlertTab } from "@/lib/api/queries";
 import { DEFAULT_TZ } from "@/lib/format";
@@ -14,6 +15,7 @@ import { useSession } from "@/lib/session/context";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { AlertListPanel, LEVEL_OPTIONS, type LevelFilter } from "./alert-list";
 import { AlertDetailView } from "./alert-detail";
+import { CloseAlertForm } from "./close-form";
 
 const LIST_PATH = "/dasbor/peringatan";
 
@@ -40,8 +42,9 @@ function query(tab: AlertTab, level: LevelFilter): string {
 }
 
 /** getAlert for one id, with the neutral states (404 = detail not available yet). */
-function DetailLoader({ id, wide }: { id: string; wide: boolean }) {
+function DetailLoader({ id, wide, closing, qs }: { id: string; wide: boolean; closing: boolean; qs: string }) {
   const { me, cooperative } = useSession();
+  const router = useRouter();
   const overview = useOverview(cooperative.id);
   const detail = useAlert(cooperative.id, id);
   const timeZone = overview.data?.cooperative.timezone ?? cooperative.timezone ?? DEFAULT_TZ;
@@ -60,6 +63,34 @@ function DetailLoader({ id, wide }: { id: string; wide: boolean }) {
       </div>
     );
   }
+  const back = () => router.replace(`${alertHref(id)}${qs}`);
+  if (closing && !wide) {
+    // L-A3 on a phone: its own screen under the detail (v3 3-peringatan-tutup).
+    const a = detail.data;
+    const allowed = canClose(a, me.user.role);
+    return (
+      <div data-testid="close-screen" className="space-y-5">
+        <Link
+          href={`${alertHref(id)}${qs}`}
+          aria-label="Kembali ke rincian"
+          className="-ml-2 inline-flex min-h-12 items-center gap-1 rounded-md px-2 text-body-lg focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <ChevronLeft aria-hidden className="size-6" />
+          Rincian
+        </Link>
+        <h1 className="text-title-mobile">Tutup peringatan</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <LevelBadge level={a.level} />
+          <p className="text-body-lg">{alertText(a, overview.data?.points ?? []).title}</p>
+        </div>
+        {allowed || a.status === "resolved" ? (
+          <CloseAlertForm alert={a} onDone={back} onCancel={back} />
+        ) : (
+          <p className="text-body">Peringatan ini tidak bisa ditutup dari akun Anda.</p>
+        )}
+      </div>
+    );
+  }
   return (
     <AlertDetailView
       alert={detail.data}
@@ -68,6 +99,10 @@ function DetailLoader({ id, wide }: { id: string; wide: boolean }) {
       role={me.user.role}
       wide={wide}
       headingLevel={wide ? 2 : 1}
+      qs={qs}
+      closing={closing && wide && canClose(detail.data, me.user.role)}
+      onCloseDone={back}
+      onCloseCancel={back}
     />
   );
 }
@@ -87,6 +122,7 @@ export function AlertsScreen() {
   const overview = useOverview(cooperative.id);
 
   const routeId = alertIdFromPath(pathname);
+  const closing = isClosePath(pathname);
   const tab = readTab(search);
   const level = readLevel(search);
   const qs = query(tab, level);
@@ -134,7 +170,7 @@ export function AlertsScreen() {
             <ChevronLeft aria-hidden className="size-6" />
             Peringatan
           </Link>
-          <DetailLoader id={routeId} wide={false} />
+          <DetailLoader id={routeId} wide={false} closing={closing} qs={qs} />
         </>
       );
     }
@@ -157,7 +193,7 @@ export function AlertsScreen() {
         className="sticky top-6 max-h-[calc(100dvh-3rem)] min-w-0 overflow-y-auto rounded-lg border border-border bg-card p-6"
       >
         {selectedId ? (
-          <DetailLoader key={selectedId} id={selectedId} wide />
+          <DetailLoader key={selectedId} id={selectedId} wide closing={closing && selectedId === routeId} qs={qs} />
         ) : list.isPending ? (
           <PageSkeleton label="Memuat rincian…" />
         ) : (

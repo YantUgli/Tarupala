@@ -19,6 +19,9 @@ type DemoInjectResult = components["schemas"]["DemoInjectResult"];
 type MonthlyReportData = components["schemas"]["MonthlyReportData"];
 type Block = components["schemas"]["Block"];
 type Notification = components["schemas"]["Notification"];
+type Action = components["schemas"]["Action"];
+type ActionCreate = components["schemas"]["ActionCreate"];
+type MonthlyReportFile = components["schemas"]["MonthlyReportFile"];
 type NotificationStatus = components["schemas"]["NotificationStatus"];
 
 /**
@@ -39,7 +42,7 @@ export const contract = generated as {
     example: string | null;
     body: unknown;
   }>;
-  notMocked: Array<{ operationId: string; priority: string }>;
+  notMocked: Array<{ operationId: string; priority: string; method: "get" | "post" | "put" | "patch" | "delete"; path: string; status: number; roles: string[] }>;
   operationRoles: Record<string, string[]>;
   demoAccounts: Array<{
     id: string;
@@ -137,6 +140,13 @@ function op(operationId: string) {
   return found;
 }
 
+/** An operation without a contract example (P1 follow-up, PDF): path, method, status and roles still come from the contract. */
+function bareOp(operationId: string) {
+  const found = contract.notMocked.find((o) => o.operationId === operationId) ?? contract.operations.find((o) => o.operationId === operationId);
+  if (!found) throw new Error(`operation ${operationId} not in the contract`);
+  return found;
+}
+
 // ---------------------------------------------------------------------------------------
 // Handlers with behaviour (first match wins in MSW, so they precede the generic ones).
 // ---------------------------------------------------------------------------------------
@@ -162,6 +172,7 @@ export function alertPage(url: URL): AlertList {
   const limit = Math.min(Math.max(Number(q.get("limit") ?? 50) || 50, 1), 100);
   const before = q.get("before");
   const all = [...contract.alertLists.open, ...contract.alertLists.resolved]
+    .map(withFollowUp)
     .filter((a) => !statuses.length || statuses.includes(a.status))
     .filter((a) => !levels.length || levels.includes(a.level))
     .filter((a) => !types.length || types.includes(a.type))
@@ -311,6 +322,7 @@ function demoState(): DemoState {
 /** Back to the contract examples (tests call it after each test, like resetDemo). */
 export function resetDemoMock() {
   demo = null;
+  follow = null;
 }
 
 /** Test helper: the cooperative's demo_mode as the mock API reports it. */
@@ -357,9 +369,12 @@ export function mockOverview(): Overview {
   });
   const traps = points.filter((p) => p.catch);
   const avg = traps.length ? traps.reduce((a, p) => a + p.catch!.week_to_date, 0) / traps.length : null;
+  const openItems = base.open_alerts.items.map(withFollowUp).filter((a) => a.status !== "resolved");
+  const countBy = (level: AlertSummary["level"]) => openItems.filter((a) => a.level === level).length;
   return {
     ...base,
     demo_mode: st.demoMode,
+    open_alerts: { ...base.open_alerts, count_by_level: { red: countBy("red"), yellow: countBy("yellow"), info: countBy("info") }, items: openItems },
     points,
     catch: { ...base.catch, avg_per_trap: avg, above_threshold: avg !== null && avg >= base.catch.threshold },
   };
@@ -388,6 +403,179 @@ export function monthlyReport(period: string): MonthlyReportData {
     catch_weekly: { ...example.catch_weekly, weeks: [], average: [], sentinels: example.catch_weekly.sentinels.map((x) => ({ ...x, values: [] })) },
   };
 }
+
+
+// ---------------------------------------------------------------------------------------
+// Follow-up (W09): acknowledge, resolve, actions, report PDF. State lives in memory like the
+// demo state and goes back to the examples with resetDemoMock.
+// ---------------------------------------------------------------------------------------
+
+type AlertOverride = Partial<Pick<AlertDetail, "status" | "acknowledged_at" | "acknowledged_by" | "resolved_at" | "resolved_by" | "resolution_note">>;
+type FollowState = { alerts: Map<string, AlertOverride>; actions: Action[]; files: MonthlyReportFile[] };
+let follow: FollowState | null = null;
+
+function followState(): FollowState {
+  follow ??= {
+    alerts: new Map(),
+    // The actions the contract's alert examples already carry, newest first.
+    actions: [...new Map(Object.values(alertDetails).flatMap((d) => d.actions).map((a) => [a.id, a])).values()],
+    files: [],
+  };
+  return follow;
+}
+
+function withFollowUp<T extends AlertSummary>(a: T): T {
+  const o = followState().alerts.get(a.id);
+  return o?.status ? { ...a, status: o.status } : a;
+}
+
+function detailWithFollowUp(d: AlertDetail): AlertDetail {
+  const st = followState();
+  // An alert known only as a list item (no AlertDetail example) has no actions[] of its own.
+  const own = d.actions ?? [];
+  const known = new Set(own.map((a) => a.id));
+  const added = st.actions.filter((a) => a.alert_id === d.id && !known.has(a.id));
+  return { ...d, ...st.alerts.get(d.id), actions: [...own, ...added] };
+}
+
+function currentPerson() {
+  const user = demoMe[mockSession.get()!].user;
+  return { id: user.id, name: user.name };
+}
+
+/** Every alert the mock knows (the contract's open and resolved lists), by id. */
+function knownAlert(id: string): AlertSummary | null {
+  return [...contract.alertLists.open, ...contract.alertLists.resolved].find((a) => a.id === id) ?? null;
+}
+
+function makeAction(body: ActionCreate): Action {
+  const block = body.block_id ? (mockBlocks().find((b) => b.id === body.block_id) ?? null) : null;
+  return {
+    id: crypto.randomUUID(),
+    alert_id: body.alert_id ?? null,
+    block_id: body.block_id ?? null,
+    block_code: block?.code ?? null,
+    monitoring_point_id: body.monitoring_point_id ?? null,
+    action_type: body.action_type,
+    performed_at: body.performed_at,
+    performed_by: currentPerson(),
+    quantity: body.quantity ?? null,
+    unit: body.unit ?? null,
+    description: body.description,
+    created_at: new Date().toISOString(),
+  };
+}
+
+function actionErrors(b: Partial<ActionCreate> | undefined, prefix = "") {
+  const errors: { field: string; message: string }[] = [];
+  if (!b?.description?.trim()) errors.push({ field: `${prefix}description`, message: "Isi catatan singkat." });
+  if (!b?.performed_at || Number.isNaN(Date.parse(b.performed_at))) errors.push({ field: `${prefix}performed_at`, message: "Isi waktu dikerjakan." });
+  if (b?.quantity !== undefined && b.quantity !== null && b.quantity < 0) errors.push({ field: `${prefix}quantity`, message: "Jumlah tidak boleh negatif." });
+  return errors;
+}
+
+const invalidAll = (errors: { field: string; message: string }[]) => problem(422, "validation_error", "Ada isian yang tidak sah.", { errors });
+
+/** A tiny PDF so the download in the mock is a real file (the API makes the real report, A09). */
+const MOCK_PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+
+/** Test helper: a PDF the cooperative already has for `period`. */
+export function seedReportFile(period: string, by: { id: string; name: string } | null = null, generatedAt = "2026-12-01T00:00:00Z"): MonthlyReportFile {
+  const file: MonthlyReportFile = {
+    id: crypto.randomUUID(),
+    period,
+    generated_at: generatedAt,
+    generated_by: by,
+    download_url: `/api/v1/cooperatives/${COOP_ID}/reports/monthly/${period}/pdf`,
+  };
+  const st = followState();
+  st.files = [...st.files.filter((f) => f.period !== period), file];
+  return file;
+}
+
+const COOP_ID = (getOverview.body as Overview).cooperative.id;
+const acknowledgeAlert = bareOp("acknowledgeAlert");
+const resolveAlert = bareOp("resolveAlert");
+const listActions = bareOp("listActions");
+const createAction = bareOp("createAction");
+const listMonthlyReportFiles = bareOp("listMonthlyReportFiles");
+const generateMonthlyReportPdf = bareOp("generateMonthlyReportPdf");
+const downloadMonthlyReportPdf = bareOp("downloadMonthlyReportPdf");
+
+const followUpHandlers = [
+  http.post(toMswPath(acknowledgeAlert.path), ({ request, params }) => {
+    const refused = csrf(request) ?? guard(acknowledgeAlert.roles);
+    if (refused) return refused;
+    const id = String(params.alert_id);
+    const alert = knownAlert(id);
+    if (!alert) return problem(404, "not_found", "Peringatan tidak ditemukan.");
+    const current = withFollowUp(alert);
+    if (current.status === "resolved") return problem(409, "alert_already_resolved", "Peringatan ini sudah ditutup.");
+    const st = followState();
+    if (current.status === "open") {
+      st.alerts.set(id, { ...st.alerts.get(id), status: "acknowledged", acknowledged_at: new Date().toISOString(), acknowledged_by: currentPerson() });
+    }
+    return HttpResponse.json({ ...detailWithFollowUp(alertDetails[id] ?? (alert as unknown as AlertDetail)) });
+  }),
+  http.post(toMswPath(resolveAlert.path), async ({ request, params }) => {
+    const refused = csrf(request) ?? guard(resolveAlert.roles);
+    if (refused) return refused;
+    const id = String(params.alert_id);
+    const alert = knownAlert(id);
+    if (!alert) return problem(404, "not_found", "Peringatan tidak ditemukan.");
+    const body = (await request.json().catch(() => null)) as { resolution_note?: string; action?: ActionCreate } | null;
+    if (alert.level === "info" && mockSession.get() !== "tarupala_admin") {
+      return problem(403, "auto_resolve_only", "Pemberitahuan ini ditutup otomatis oleh sistem.");
+    }
+    if (withFollowUp(alert).status === "resolved") return problem(409, "alert_already_resolved", "Peringatan ini sudah ditutup.");
+    const errors = [
+      ...(body?.resolution_note?.trim() ? [] : [{ field: "resolution_note", message: "Isi catatan penutupan." }]),
+      ...(body?.action ? actionErrors(body.action, "action.") : []),
+    ];
+    if (errors.length) return invalidAll(errors);
+    const st = followState();
+    if (body!.action) st.actions.unshift(makeAction({ ...body!.action, alert_id: id }));
+    st.alerts.set(id, { ...st.alerts.get(id), status: "resolved", resolved_at: new Date().toISOString(), resolved_by: currentPerson(), resolution_note: body!.resolution_note!.trim() });
+    return HttpResponse.json(detailWithFollowUp(alertDetails[id] ?? (alert as unknown as AlertDetail)));
+  }),
+  http.get(toMswPath(listActions.path), ({ request }) => {
+    const refused = guard(listActions.roles);
+    if (refused) return refused;
+    const q = new URL(request.url).searchParams;
+    const limit = Math.min(Math.max(Number(q.get("limit") ?? 50) || 50, 1), 100);
+    const before = q.get("before");
+    const all = followState()
+      .actions.filter((a) => !q.get("block_id") || a.block_id === q.get("block_id"))
+      .filter((a) => !q.get("action_type") || a.action_type === q.get("action_type"))
+      .filter((a) => !before || Date.parse(a.performed_at) < Date.parse(before))
+      .sort((a, b) => Date.parse(b.performed_at) - Date.parse(a.performed_at));
+    const items = all.slice(0, limit);
+    return HttpResponse.json({ items, next_before: all.length > limit ? items[items.length - 1].performed_at : null });
+  }),
+  http.post(toMswPath(createAction.path), async ({ request }) => {
+    const refused = csrf(request) ?? guard(createAction.roles);
+    if (refused) return refused;
+    const body = (await request.json().catch(() => null)) as ActionCreate | null;
+    const errors = actionErrors(body ?? undefined);
+    if (errors.length) return invalidAll(errors);
+    const action = makeAction(body!);
+    followState().actions.unshift(action);
+    return HttpResponse.json(action, { status: createAction.status });
+  }),
+  http.get(toMswPath(listMonthlyReportFiles.path), () => guard(listMonthlyReportFiles.roles) ?? HttpResponse.json({ items: followState().files })),
+  http.post(toMswPath(generateMonthlyReportPdf.path), ({ request, params }) => {
+    const refused = csrf(request) ?? guard(generateMonthlyReportPdf.roles);
+    if (refused) return refused;
+    const file = seedReportFile(String(params.period), currentPerson(), new Date().toISOString());
+    return HttpResponse.json(file, { status: generateMonthlyReportPdf.status });
+  }),
+  http.get(toMswPath(downloadMonthlyReportPdf.path), ({ params }) => {
+    const refused = guard(downloadMonthlyReportPdf.roles);
+    if (refused) return refused;
+    if (!followState().files.some((f) => f.period === params.period)) return problem(404, "not_found", "PDF bulan ini belum dibuat.");
+    return new HttpResponse(MOCK_PDF, { headers: { "Content-Type": "application/pdf" } });
+  }),
+];
 
 const demoHandlers = [
   http.get(toMswPath(listBlocks.path), () => guard(listBlocks.roles) ?? HttpResponse.json({ items: mockBlocks() })),
@@ -492,8 +680,9 @@ const authHandlers = [
   http.get(toMswPath(getAlert.path), ({ params }) => {
     const refused = guard(getAlert.roles);
     if (refused) return refused;
-    const body = alertDetails[String(params.alert_id)];
-    if (!body) return problem(404, "not_found", "Peringatan tidak ditemukan.");
+    const found = alertDetails[String(params.alert_id)];
+    if (!found) return problem(404, "not_found", "Peringatan tidak ditemukan.");
+    const body = detailWithFollowUp(found);
     return HttpResponse.json(mockSession.get() === "field_officer" ? { ...body, notifications: [] } : body);
   }),
   http.post(toMswPath(submitCensusSurvey.path), async ({ request }) => {
@@ -541,4 +730,4 @@ const exampleHandlers = contract.operations.map((o) =>
   }),
 );
 
-export const handlers = [...authHandlers, ...demoHandlers, ...exampleHandlers];
+export const handlers = [...authHandlers, ...followUpHandlers, ...demoHandlers, ...exampleHandlers];

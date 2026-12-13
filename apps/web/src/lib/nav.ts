@@ -145,6 +145,9 @@ export function homeFor(me: Me): string {
 const EXTRA_ROUTES: { pattern: RegExp; roles: Role[] }[] = [
   // Alert detail opens from the list for every role (A2; field officers without messages, K46).
   { pattern: /^\/dasbor\/peringatan\/[^/]+$/, roles: ALL },
+  // L-A3 closing is for the roles that may close (K33); L-A4 "Catat hasil cek" is for everyone.
+  { pattern: /^\/dasbor\/peringatan\/[^/]+\/tutup$/, roles: OFFICE },
+  { pattern: /^\/dasbor\/catat$/, roles: ALL },
 ];
 
 /**

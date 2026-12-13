@@ -74,10 +74,39 @@ export function alertHref(id: string): string {
   return `/dasbor/peringatan/${id}`;
 }
 
-/** Alert id from /dasbor/peringatan/<id> (null on the list itself). */
+/** Alert id from /dasbor/peringatan/<id> or its /tutup screen (null on the list itself). */
 export function alertIdFromPath(pathname: string): string | null {
-  const m = /^\/dasbor\/peringatan\/([^/]+)$/.exec(pathname);
+  const m = /^\/dasbor\/peringatan\/([^/]+?)(?:\/tutup)?$/.exec(pathname);
   return m ? decodeURIComponent(m[1]) : null;
+}
+
+/** L-A3: the close form of an alert (phone: its own screen; desktop: inside the detail panel). */
+export function closeHref(id: string): string {
+  return `${alertHref(id)}/tutup`;
+}
+
+export function isClosePath(pathname: string): boolean {
+  return /^\/dasbor\/peringatan\/[^/]+\/tutup$/.test(pathname);
+}
+
+/** L-A4: "Catat hasil cek", opened from an alert (its id and block fill in) or without one. */
+export const RECORD_HREF = "/dasbor/catat";
+export function recordHref(alertId?: string): string {
+  return alertId ? `${RECORD_HREF}?alert=${encodeURIComponent(alertId)}` : RECORD_HREF;
+}
+
+/**
+ * Who may close (K33, contract x-roles): manager, ICS and admin; an info notice only the admin
+ * (the others get 403 auto_resolve_only). Field officers never. Already resolved: nobody.
+ */
+export function canClose(alert: Pick<AlertSummary, "level" | "status">, role: Schemas["Role"]): boolean {
+  if (alert.status === "resolved" || role === "field_officer") return false;
+  return alert.level !== "info" || role === "tarupala_admin";
+}
+
+/** "Sedang ditangani" only while the alert is still open, for the same people who may close it. */
+export function canAcknowledge(alert: Pick<AlertSummary, "level" | "status">, role: Schemas["Role"]): boolean {
+  return alert.status === "open" && canClose(alert, role);
 }
 
 export const STATUS_WORD: Record<Schemas["AlertStatus"], string> = {

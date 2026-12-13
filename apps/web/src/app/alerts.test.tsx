@@ -184,8 +184,9 @@ describe("Rincian peringatan HP 360 (L-A2)", () => {
     expect(messages).toHaveTextContent("pratinjau, tidak lewat WhatsApp");
     expect(messages).toHaveTextContent("Ke Pengurus Contoh (Pengurus)");
     expect(screen.getByTestId("fold-actions")).toHaveTextContent("Belum ada tindakan yang dicatat.");
-    expect(screen.getByTestId("close-note")).toHaveTextContent("Menutup peringatan tersedia di versi berikutnya.");
-    expect(screen.queryByRole("button", { name: /tutup/i })).toBeNull();
+    // W09: the manager may acknowledge and close (tested in w09.test.tsx)
+    expect(screen.getByRole("button", { name: "Sedang ditangani" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tutup peringatan" })).toBeInTheDocument();
   });
 
   it("Merah sensus (AlertDetailCensusRed): 6,0 pokok terserang per ha, batas 5, no simulasi label (K48)", async () => {
@@ -231,7 +232,10 @@ describe("Rincian peringatan HP 360 (L-A2)", () => {
     expect(screen.queryByTestId("fold-messages")).toBeNull();
     expect(screen.queryByText("Pesan yang dikirim")).toBeNull();
     expect(document.body.textContent).not.toContain(MESSAGE_TEXT.slice(0, 40));
-    expect(screen.getByTestId("close-note")).toHaveTextContent("Pengurus yang menutup peringatan ini.Laporkan hasil cek ke pengurus.");
+    expect(screen.getByTestId("follow-up")).toHaveTextContent("Pengurus yang menutup peringatan ini.");
+    expect(screen.getByRole("link", { name: "Catat hasil cek" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sedang ditangani" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Tutup peringatan" })).toBeNull();
     expect(screen.getByTestId("fold-traps")).toBeInTheDocument();
   });
 

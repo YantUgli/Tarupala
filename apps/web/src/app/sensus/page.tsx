@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronRight, ClipboardList } from "lucide-react";
+import { ChevronRight, ClipboardList, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { QueueCard } from "@/components/census/queue-card";
+import { buttonVariants } from "@/components/ui/button";
 import { AlertList } from "@/components/home/alert-card";
 import { openCount } from "@/components/home/home-mobile";
 import { PageSkeleton } from "@/components/states/skeleton";
-import { checkHeading } from "@/lib/alerts";
+import { checkHeading, recordHref } from "@/lib/alerts";
 import { useOverview } from "@/lib/api/queries";
 import { DESTINATIONS } from "@/lib/nav";
 import { useSession } from "@/lib/session/context";
@@ -35,6 +36,11 @@ export default function FieldHomePage() {
         </span>
         <span className="flex-1 text-title-mobile">Isi sensus</span>
         <ChevronRight aria-hidden className="size-7 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+      </Link>
+
+      <Link href={recordHref()} data-testid="record-link" className={buttonVariants({ variant: "secondary", className: "mt-3 h-14 w-full justify-start gap-3" })}>
+        <NotebookPen aria-hidden className="size-6" />
+        Catat hasil cek
       </Link>
 
       <QueueCard />

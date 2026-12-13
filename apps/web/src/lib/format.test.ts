@@ -10,6 +10,8 @@ import {
   fmtNum,
   fmtClock,
   fmtTime,
+  fromLocalInput,
+  toLocalInput,
   isoWeekBounds,
   localDate,
 } from "./format";
@@ -91,5 +93,24 @@ describe("fmtWeekdayDate", () => {
   it("a calendar date with its weekday (census date)", () => {
     expect(fmtWeekdayDate("2026-12-16")).toBe("Rabu, 16 Des 2026");
     expect(fmtWeekdayDate("2027-01-10")).toBe("Minggu, 10 Jan 2027");
+  });
+});
+
+describe("datetime-local in the cooperative's zone (W09)", () => {
+  it("toLocalInput: UTC → wall clock of the zone", () => {
+    expect(toLocalInput("2026-12-16T02:30:00Z", "Asia/Jakarta")).toBe("2026-12-16T09:30");
+    expect(toLocalInput("2026-12-15T18:05:00Z", "Asia/Jakarta")).toBe("2026-12-16T01:05"); // next day in WIB
+    expect(toLocalInput("2026-12-16T02:30:00Z", "Asia/Makassar")).toBe("2026-12-16T10:30");
+  });
+
+  it("fromLocalInput: wall clock of the zone → UTC, and back", () => {
+    expect(fromLocalInput("2026-12-16T09:30", "Asia/Jakarta")).toBe("2026-12-16T02:30:00.000Z");
+    expect(fromLocalInput("2026-12-16T01:05", "Asia/Jakarta")).toBe("2026-12-15T18:05:00.000Z");
+    expect(toLocalInput(fromLocalInput("2026-12-16T23:59", "Asia/Jayapura")!, "Asia/Jayapura")).toBe("2026-12-16T23:59");
+  });
+
+  it("fromLocalInput: not a date → null", () => {
+    expect(fromLocalInput("", "Asia/Jakarta")).toBeNull();
+    expect(fromLocalInput("16/12/2026 09:30", "Asia/Jakarta")).toBeNull();
   });
 });

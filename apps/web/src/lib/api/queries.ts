@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useOptionalSession } from "@/lib/session/context";
 import type { Overview, Schemas } from "./client";
@@ -288,4 +288,111 @@ export function useNotificationList(cooperativeId: string | undefined, status: S
   const { refetch } = query;
   useOnChange(signature, () => void refetch());
   return query;
+}
+
+// ── Follow-up (W09): acknowledge, resolve, record actions, report PDF ───────────────────────
+
+type ActionCreate = Schemas["ActionCreate"];
+
+/** After any change to an alert: its detail, the lists and the overview reload (no new poll). */
+function useRefreshAlerts(cooperativeId: string | undefined) {
+  const client = useQueryClient();
+  return (alertId?: string) =>
+    Promise.all([
+      alertId ? client.invalidateQueries({ queryKey: ["alert", cooperativeId, alertId] }) : undefined,
+      client.invalidateQueries({ queryKey: ["alerts", cooperativeId] }),
+      client.invalidateQueries({ queryKey: ["overview", cooperativeId] }),
+      client.invalidateQueries({ queryKey: ["actions", cooperativeId] }),
+      client.invalidateQueries({ queryKey: ["monthly-report", cooperativeId] }),
+    ]);
+}
+
+/** acknowledgeAlert (open → acknowledged). Manager, ICS, admin. */
+export function useAcknowledgeAlert(cooperativeId: string, alertId: string) {
+  const refresh = useRefreshAlerts(cooperativeId);
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/cooperatives/{cooperative_id}/alerts/{alert_id}/acknowledge", {
+          params: { path: { cooperative_id: cooperativeId, alert_id: alertId } },
+        }),
+      ),
+    onSettled: () => refresh(alertId),
+  });
+}
+
+/** resolveAlert: a required note and, optionally, the action recorded in the same request. */
+export function useResolveAlert(cooperativeId: string, alertId: string) {
+  const refresh = useRefreshAlerts(cooperativeId);
+  return useMutation({
+    mutationFn: (body: Schemas["ResolveAlertRequest"]) =>
+      unwrap(
+        api.POST("/cooperatives/{cooperative_id}/alerts/{alert_id}/resolve", {
+          params: { path: { cooperative_id: cooperativeId, alert_id: alertId } },
+          body,
+        }),
+      ),
+    // Also on error: a 409 means someone else closed it, so the detail must reload.
+    onSettled: () => refresh(alertId),
+  });
+}
+
+/** createAction (all roles). Not queued offline: the offline queue is for census only (W08). */
+export function useCreateAction(cooperativeId: string) {
+  const refresh = useRefreshAlerts(cooperativeId);
+  return useMutation({
+    mutationFn: (body: ActionCreate) =>
+      unwrap(api.POST("/cooperatives/{cooperative_id}/actions", { params: { path: { cooperative_id: cooperativeId } }, body })),
+    onSuccess: (_a, body) => refresh(body.alert_id ?? undefined),
+  });
+}
+
+/**
+ * Actions of one alert for "Tindakan yang dicatat". listActions has no `alert_id` filter yet
+ * (docs/proposals/2026-12-13-w09-listactions-alert-id.md), so this asks per block and keeps the
+ * rows whose alert_id matches. Pages are read until the alert's block has no older ones (max 5).
+ */
+export function useAlertActions(cooperativeId: string | undefined, alertId: string | undefined, blockId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["actions", cooperativeId, alertId, blockId ?? null],
+    enabled: Boolean(cooperativeId && alertId),
+    staleTime: 0,
+    retry: false,
+    queryFn: async () => {
+      const found: Schemas["Action"][] = [];
+      let before: string | undefined;
+      for (let page = 0; page < 5; page++) {
+        const r = await unwrap(
+          api.GET("/cooperatives/{cooperative_id}/actions", {
+            params: { path: { cooperative_id: cooperativeId! }, query: { block_id: blockId ?? undefined, limit: 50, before } },
+          }),
+        );
+        found.push(...r.items.filter((a) => a.alert_id === alertId));
+        if (!r.next_before) break;
+        before = r.next_before;
+      }
+      return found;
+    },
+  });
+}
+
+/** listMonthlyReportFiles, loaded once per visit to Rekap; generating a PDF reloads it. Office roles only. */
+export function useReportFiles(cooperativeId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["report-files", cooperativeId],
+    queryFn: () => unwrap(api.GET("/cooperatives/{cooperative_id}/reports/monthly", { params: { path: { cooperative_id: cooperativeId! } } })),
+    enabled: Boolean(cooperativeId) && enabled,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** generateMonthlyReportPdf for one month (the server builds it now, 01 Bagian 3e). */
+export function useGenerateReportPdf(cooperativeId: string, period: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/cooperatives/{cooperative_id}/reports/monthly/{period}/pdf", { params: { path: { cooperative_id: cooperativeId, period } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["report-files", cooperativeId] }),
+  });
 }
