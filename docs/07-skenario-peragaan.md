@@ -43,10 +43,10 @@ Memperagakan alur kerja ujung ke ujung **Tarupala (Kumbang, Hujan, Gambut)** dar
    - `TRP-D01` → `fisik online` (`ir1→S1 btn1→H1 us1→G1`)
    - `TRP-SIM-02..04` → `simulasi online` (`ir1→S2..S4`)
 5. *(Opsional, jalur uji K50/K52)* Siapkan kirim WhatsApp sungguhan:
-   1. Di `.env`: `APP_ENV=demo`, `WA_SENDER=openwa`, `DEMO_RECIPIENT_PHONES=<nomor HP uji>`.
-   2. `docker compose --profile demo --profile openwa up -d`.
+   1. Di `.env`: `APP_ENV=demo`, `WA_SENDER=openwa`, `DEMO_RECIPIENT_PHONES=<nomor HP uji>` (format `+62…`, beberapa nomor dipisah koma). `OPENWA_API_KEY` dan `OPENWA_SESSION` dibiarkan kosong dulu.
+   2. `docker compose --profile demo --profile openwa up -d --build` (`--build` agar image `tarupala-api` memakai kode terbaru). Bila DB baru, jalankan `just seed` **setelah** langkah 1, karena nomor penerima contoh diganti `DEMO_RECIPIENT_PHONES` saat seed/reset.
    3. Ambil kunci API: `docker compose exec openwa cat /app/data/.api-key`, isi `OPENWA_API_KEY` di `.env`.
-   4. Buka `http://127.0.0.1:2785`, buat sesi, mulai sesi, scan QR dengan **nomor WA cadangan** (bukan nomor pribadi). Isi `OPENWA_SESSION` dengan `sessionId` sesi itu, lalu `docker compose restart worker`.
+   4. Buka `http://127.0.0.1:2785`, buat sesi, mulai sesi, scan QR dengan **nomor WA cadangan** (bukan nomor pribadi). Isi `OPENWA_SESSION` dengan `sessionId` sesi itu, lalu `docker compose --profile demo --profile openwa up -d worker` (bukan `restart`: `restart` tidak membaca ulang `.env`).
    5. Cek sebelum tampil: `just reset-demo`, lalu 13× +1 tangkapan S1; satu pesan Kuning tiba di HP uji dengan penanda simulasi.
 
    Di peragaan sebut ini "jalur uji" dan tetap tunjukkan kartu **Pesan terakhir** sebagai cadangan (K28). Bila gagal, pakai `WA_SENDER=preview`.
