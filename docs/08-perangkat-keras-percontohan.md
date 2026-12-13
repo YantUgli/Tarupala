@@ -47,7 +47,7 @@ Pemetaan ini usulan dan boleh diubah agent asal tetap mematuhi 3c. Bila diubah, 
 | Sinyal E18-D80NK | `ir1` | **27** | `INPUT_PULLUP` | Aktif LOW (NPN): LOW = ada benda. Debounce/kunci ±300 ms (02 §7) |
 | Penakar hujan (tombol IO0) | `btn1` | **0** | `INPUT_PULLUP` | Aktif LOW. Debounce ±50 ms. Lihat 3b |
 | JSN-SR04T TRIG | `us1` | **26** | `OUTPUT` | Pulsa HIGH 10–20 µs, kalibrasi saat uji |
-| JSN-SR04T ECHO | `us1` | **25** | `INPUT` | **Wajib lewat pembagi tegangan** (Bagian 4) |
+| JSN-SR04T ECHO | `us1` | **25** | `INPUT_PULLDOWN` | **Wajib lewat pembagi tegangan** (Bagian 4). Pull-down internal agar pin kosong tidak terbaca sebagai jarak (K53); dengan pembagi 4c HIGH turun ke ±2,9 V, masih HIGH. Bila jarak sering hilang saat uji, coba `INPUT` |
 
 ### 3b. Catatan GPIO0 sebagai tombol hujan
 
