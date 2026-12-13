@@ -254,7 +254,7 @@ Alur status: `open → acknowledged → resolved` (K4). `acknowledged` berarti s
 
 | Golongan | Yang menutup | Syarat |
 |---|---|---|
-| Peringatan (`yellow`, `red`) | Pengguna berperan `manager` atau `ics_officer` | `resolution_note` wajib. Dasbor menawarkan pencatatan tindakan (`actions`) yang terhubung ke peringatan, tetapi tidak mewajibkannya |
+| Peringatan (`yellow`, `red`) | Pengguna berperan `manager`, `ics_officer`, atau `tarupala_admin` (sesuai `x-roles` `resolveAlert`); `field_officer` tidak (K33) | `resolution_note` wajib. Dasbor menawarkan pencatatan tindakan (`actions`) yang terhubung ke peringatan, tetapi tidak mewajibkannya |
 | Pemberitahuan (`info`) | Sistem (`resolved_by = null`) dengan catatan otomatis, mis. "Sensus blok B3 diterima 16 Des" | Syarat penutupan ada di tiap aturan. `tarupala_admin` boleh menutup manual dengan catatan (mis. perangkat dibongkar) |
 
 Peringatan yang **masih terbuka di akhir bulan** masuk rekap ISPO sebagai "belum ditindaklanjuti" (rincian di 06). Tujuannya agar janji Tarupala, yaitu pemantauan yang ditindaklanjuti dan tercatat, terlihat jujur di laporan.

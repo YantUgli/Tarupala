@@ -56,7 +56,7 @@ Rekap bulanan menyusun catatan Pengendalian Hama Terpadu (PHT) koperasi dalam sa
 ### 4.3 Daftar Tindakan PHT (`actions`)
 
 - Memuat semua catatan tindakan dengan `performed_at` di bulan tersebut, diurutkan dari yang terlama.
-- Mencakup jenis tindakan (`inspection`, `larvae_collection`, `pheromone_replacement`, `sanitation`, `water_control`, `other`), blok terkait, pelaku, dan catatan.
+- Mencakup jenis tindakan (enum `ActionType` di kontrak: `inspection`, `larvae_collection`, `breeding_site_destroyed`, `insecticide_applied`, `pheromone_replaced`, `replanting`, `trap_maintenance`, `other`), blok terkait, pelaku, dan catatan.
 
 ### 4.4 Daftar Sensus Bulanan (`census_surveys`)
 
