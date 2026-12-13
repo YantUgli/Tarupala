@@ -21,6 +21,8 @@ import DevicesPage from "@/app/dasbor/perangkat/page";
 import BlocksPage from "@/app/dasbor/blok/page";
 import HealthPage from "@/app/dasbor/kesehatan/page";
 import MorePage from "@/app/dasbor/lainnya/page";
+import CloseAlertPage from "@/app/dasbor/peringatan/[id]/tutup/page";
+import RecordActionPage from "@/app/dasbor/catat/page";
 import FieldHomePage from "@/app/sensus/page";
 import CensusFormPage from "@/app/sensus/isi/page";
 
@@ -28,6 +30,8 @@ const ROUTES: [RegExp, ComponentType][] = [
   [/^\/dasbor$/, HomePage],
   [/^\/dasbor\/peringatan$/, AlertsPage],
   [/^\/dasbor\/peringatan\/[^/]+$/, AlertDetailPage],
+  [/^\/dasbor\/peringatan\/[^/]+\/tutup$/, CloseAlertPage],
+  [/^\/dasbor\/catat$/, RecordActionPage],
   [/^\/dasbor\/grafik$/, ChartsPage],
   [/^\/dasbor\/rekap$/, ReportPage],
   [/^\/dasbor\/pesan$/, MessagesPage],

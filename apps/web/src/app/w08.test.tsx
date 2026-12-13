@@ -216,7 +216,7 @@ describe("Antrean di HP: kirim ulang", () => {
     // a queued isian is not a census the server holds: no Merah sensus, no "terkirim" yet
     expect(screen.queryByTestId("queue-sent-notice")).toBeNull();
 
-    fireEvent.click(within(card).getByRole("button", { name: "Coba kirim sekarang" }));
+    fireEvent.click(await within(card).findByRole("button", { name: "Coba kirim sekarang" }));
     await waitFor(() => expect(screen.queryByTestId("queue-card")).toBeNull());
     expect(screen.getByTestId("queue-sent-notice")).toHaveTextContent(/^Terkirim \d\d\.\d\d$/);
     expect(await listQueue()).toHaveLength(0);
@@ -291,7 +291,7 @@ describe("Antrean di HP: kirim ulang", () => {
     const notice = await screen.findByTestId("queue-dropped-notice");
     expect(notice).toHaveTextContent("1 isian tidak dikirim");
     expect(await listQueue()).toHaveLength(0);
-    expect(screen.queryByTestId("queue-card")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("queue-card")).toBeNull());
     expect(notice.querySelectorAll("[class*='alert-yellow'], [class*='alert-red']")).toHaveLength(0);
   });
 

@@ -1,14 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown, Printer } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { LevelBadge } from "@/components/home/badges";
 import { TarupalaEmblem } from "@/components/shell/logo";
 import { SimBadge } from "@/components/sim-badge";
 import { PageSkeleton } from "@/components/states/skeleton";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ACTION_TYPE_WORD, alertText, sortAlerts } from "@/lib/alerts";
-import { useMonthlyReport, useOverview } from "@/lib/api/queries";
+import { useGenerateReportPdf, useMonthlyReport, useOverview, useReportFiles } from "@/lib/api/queries";
 import { fmtDate, fmtDateTime, fmtDec, fmtIsoWeek, fmtMonth, fmtNum, localDate } from "@/lib/format";
 import {
   catchInvolvesSimulated,
@@ -34,7 +34,7 @@ const shortTitle = (a: ReportAlert) => alertText(a, []).title;
  * as tables (RR7). Printing hides the app shell (print:hidden) and shows the letterhead.
  */
 export function ReportScreen() {
-  const { cooperative } = useSession();
+  const { me, cooperative } = useSession();
   const overview = useOverview(cooperative.id);
   const tz = overview.data?.cooperative.timezone ?? cooperative.timezone;
   // "This month" in the cooperative's zone, by the server clock once the overview is in.
@@ -55,6 +55,8 @@ export function ReportScreen() {
           Cetak
         </Button>
       </div>
+
+      <PdfControls cooperativeId={cooperative.id} period={period} timeZone={tz} role={me.user.role} />
 
       <nav aria-label="Pilih bulan" className="mt-4 inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 print:hidden">
         <Button variant="ghost" size="icon" aria-label="Bulan sebelumnya" onClick={() => setChosen(shiftPeriod(period, -1))}>
@@ -82,6 +84,48 @@ export function ReportScreen() {
         <ReportBody report={report.data} tz={tz} full={full} />
       )}
     </article>
+  );
+}
+
+/**
+ * L-R1 "Unduh PDF" (W09): when the server already has the month's PDF, a plain link to its
+ * download_url (the session cookie goes along) with who made it and when; otherwise "Buat PDF",
+ * then the link. Not for field officers (x-roles), who never open this screen anyway.
+ */
+function PdfControls({ cooperativeId, period, timeZone, role }: { cooperativeId: string; period: string; timeZone: string; role: string }) {
+  const allowed = role !== "field_officer";
+  const files = useReportFiles(cooperativeId, allowed);
+  const generate = useGenerateReportPdf(cooperativeId, period);
+  if (!allowed) return null;
+  const file = files.data?.items.find((f) => f.period === period);
+  return (
+    <div data-testid="pdf-controls" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
+      {file ? (
+        <>
+          <a href={file.download_url} download={`rekap-${period}.pdf`} className={buttonVariants({ variant: "secondary" })} data-testid="pdf-download">
+            <FileDown aria-hidden />
+            Unduh PDF
+          </a>
+          <p data-testid="pdf-made" className="text-label text-muted-foreground">
+            Dibuat {fmtDateTime(file.generated_at, timeZone)} ({file.generated_by ? `oleh ${file.generated_by.name}` : "otomatis"})
+          </p>
+        </>
+      ) : files.isPending ? null : files.isError ? (
+        <p className="text-body text-muted-foreground">Daftar PDF belum bisa diambil.</p>
+      ) : (
+        <>
+          <Button variant="secondary" onClick={() => generate.mutate()} disabled={generate.isPending} data-testid="pdf-generate">
+            <FileDown aria-hidden />
+            {generate.isPending ? "Membuat PDF…" : "Buat PDF"}
+          </Button>
+          {generate.isError && (
+            <p role="alert" className="text-body">
+              PDF belum bisa dibuat. Coba lagi sebentar.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
