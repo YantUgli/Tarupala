@@ -29,7 +29,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A09-pdf-rekap-bulanan.md` | api | PDF rekap bulanan (Jinja2 + WeasyPrint): buat/unduh/daftar, jadwal tanggal 1 zona koperasi, pengingat `tarupala_monthly_report`, paket sistem di Dockerfile | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (383 tes; uji stack: 404/403/201, buat ulang satu baris, PDF 2 hlm cocok dengan rekap; image api 390 → 516 MB) |
 | `W08-sensus-luring-dan-perbaikan.md` | web | Antrean sensus IndexedDB (jalan di HTTP biasa), kirim ulang otomatis dengan `id` sama, kartu "belum terkirim"; service worker hanya di secure context; dua perbaikan kurasi W07 | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (224 tes; uji lewat HTTP non-secure: luring → antrean, bertahan saat muat ulang, terkirim sendiri saat online dan saat api hidup lagi, tanpa isian dobel) |
 | `A10-tindak-lanjut-peringatan.md` | api | `acknowledgeAlert`, `resolveAlert` (+ tindakan dalam satu transaksi), `createAction`, `listActions`; peran K33/`auto_resolve_only`; PDF hujan 1 desimal | Sekarang (P1, selesai setelah gladi P0) | Selesai (13 Des, dikurasi) |
-| `W09-tutup-peringatan-catat-tindakan-pdf.md` | web | Sedang ditangani + tutup dengan catatan (L-A3), catat hasil cek (L-A4), tindakan di rincian, Buat/Unduh PDF di Rekap | Sekarang dengan MSW; uji stack setelah A10 | Selesai (13 Des, dikurasi); susulan: tombol buat ulang PDF |
+| `W09-tutup-peringatan-catat-tindakan-pdf.md` | web | Sedang ditangani + tutup dengan catatan (L-A3), catat hasil cek (L-A4), tindakan di rincian, Buat/Unduh PDF di Rekap | Sekarang dengan MSW; uji stack setelah A10 | Selesai (13 Des, dikurasi; susulan buat ulang PDF selesai) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
@@ -40,9 +40,9 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 **Catatan dari kurasi A10/W09 (13 Des):**
 - Uji stack lolos: Kuning tangkapan → Sedang ditangani → tutup dengan catatan + Pemeriksaan (ICS) → Pengumpulan larva (petugas) → Rekap 2/2 ditutup, PDF menulis "Sudah ditindaklanjuti" dan hujan 45,2 mm.
-- Rekap: begitu PDF bulan itu ada, hanya "Unduh PDF" yang tampil; tidak ada "Buat ulang". Peringatan yang ditutup sesudahnya tidak masuk PDF. Susulan web sebelum gladi.
+- Rekap: tombol "Buat ulang PDF" ditambahkan di susulan W09 (diuji di stack: "Dibuat" berganti, PDF memuat penutupan baru).
 - Usulan `docs/proposals/2026-12-13-w09-listactions-alert-id.md` ditolak: `getAlert.actions[]` sudah terisi (A10). Web cukup memakai itu dan berhenti menyaring `listActions` di klien.
-- 1280 px: setelah tutup, alamat tetap `/tutup` walau isi layar sudah rincian yang tertutup.
+- 1280 px: setelah tutup kini kembali ke rincian (susulan W09).
 - Uji `demo/inject` butuh S1 bersumber `TRP-SIM-01`; setelah uji papan fisik, alihkan dulu (07 §3 butir 5 sudah mengandaikan sumber simulasi).
 
 **Catatan dari kurasi A09/W08 (13 Des):**
