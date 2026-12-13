@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ClipboardList, NotebookPen } from "lucide-react";
+import { ChevronRight, ClipboardList, History, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { QueueCard } from "@/components/census/queue-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -41,6 +41,11 @@ export default function FieldHomePage() {
       <Link href={recordHref()} data-testid="record-link" className={buttonVariants({ variant: "secondary", className: "mt-3 h-14 w-full justify-start gap-3" })}>
         <NotebookPen aria-hidden className="size-6" />
         Catat hasil cek
+      </Link>
+
+      <Link href={DESTINATIONS.censusHistory.href} data-testid="history-link" className={buttonVariants({ variant: "secondary", className: "mt-3 h-14 w-full justify-start gap-3" })}>
+        <History aria-hidden className="size-6" />
+        Riwayat sensus
       </Link>
 
       <QueueCard />

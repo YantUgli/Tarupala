@@ -156,7 +156,10 @@ async function run(cooperativeId: string, queryClient: QueryClient): Promise<Flu
     // "other" (403, 404, 429…): leave this one queued and go on with the next.
   }
   setState({ lastFailed: result.blocked === "network" });
-  if (result.sent.length) void queryClient.invalidateQueries({ queryKey: ["overview", cooperativeId] });
+  if (result.sent.length) {
+    void queryClient.invalidateQueries({ queryKey: ["overview", cooperativeId] });
+    void queryClient.invalidateQueries({ queryKey: ["census-surveys", cooperativeId] });
+  }
   return result;
 }
 

@@ -1,6 +1,8 @@
-import { NotYet } from "@/components/states/not-yet";
+"use client";
 
-/** L-C6 Riwayat sensus (P1). */
+import { CensusHistoryScreen } from "@/components/census/history-screen";
+
+/** L-C6 Riwayat sensus (all roles). */
 export default function CensusHistoryPage() {
-  return <NotYet title="Riwayat sensus" />;
+  return <CensusHistoryScreen />;
 }

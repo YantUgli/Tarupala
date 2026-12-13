@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AboveThresholdBadge } from "@/components/home/badges";
 import { SimBadge } from "@/components/sim-badge";
 import { PageSkeleton } from "@/components/states/skeleton";
@@ -12,6 +12,8 @@ import { useSession } from "@/lib/session/context";
 import { useStage } from "@/lib/stage";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { axisCeiling, CatchBars } from "./catch-bars";
+import { PeatSection } from "./peat-section";
+import { RainSection } from "./rain-section";
 
 /** Weeks shown (D04 L-G1: getCatchWeeklySeries?weeks=9). */
 export const CHART_WEEKS = 9;
@@ -272,6 +274,15 @@ export function ChartsScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
 
+  const ready = Boolean(query.data) && !stage;
+  // /dasbor/grafik#hujan and #gambut (Beranda rows): the sections exist only after the catch
+  // series is in, so the browser's own jump on load would miss them.
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.location.hash.slice(1);
+    if (id === "hujan" || id === "gambut") document.getElementById(id)?.scrollIntoView();
+  }, [ready]);
+
   if (query.isPending || overview.isPending) return <PageSkeleton label="Memuat grafik…" />;
   if (!query.data) return <p className="text-body">Grafik belum bisa dimuat. Coba lagi sebentar.</p>;
   const series = overview.data ? withCurrentWeek(query.data, overview.data) : query.data;
@@ -293,6 +304,8 @@ export function ChartsScreen() {
         <SentinelSmalls series={series} blockOf={blockOf} ceiling={axisCeiling(series.threshold, all)} />
         <h2 className="text-heading">Minggu × sentinel</h2>
         <WeekTable series={series} />
+        <RainSection />
+        <PeatSection />
       </div>
     );
   }
@@ -311,6 +324,8 @@ export function ChartsScreen() {
           <WeekTable series={series} />
         </div>
       )}
+      <RainSection />
+      <PeatSection />
     </div>
   );
 }

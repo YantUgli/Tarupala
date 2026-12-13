@@ -1197,6 +1197,8 @@ export interface components {
         PeatDepthSeries: {
             monitoring_point_id: components["schemas"]["Uuid"];
             code: string;
+            /** @description true bila ada bacaan dalam rentang `hours` dari perangkat simulasi (K9, K54) */
+            is_simulated: boolean;
             warning_line_cm: number;
             max_depth_cm: number;
             readings: {
@@ -2026,6 +2028,7 @@ export interface operations {
                      * @example {
                      *       "monitoring_point_id": "50000000-0000-4000-8000-000000000021",
                      *       "code": "G1",
+                     *       "is_simulated": true,
                      *       "warning_line_cm": 35,
                      *       "max_depth_cm": 40,
                      *       "readings": [
