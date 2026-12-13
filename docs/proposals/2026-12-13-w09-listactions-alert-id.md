@@ -1,6 +1,6 @@
 # Usulan: saringan `alert_id` pada `listActions`
 
-**Dari:** W09 (web) · **Tanggal:** 13 Des 2026 · **Status:** usulan, kontrak belum diubah.
+**Dari:** W09 (web) · **Tanggal:** 13 Des 2026 · **Status:** ditolak (13 Des, kurasi W09): `getAlert.actions[]` sudah cukup; kontrak tidak diubah.
 
 ## Masalah
 
