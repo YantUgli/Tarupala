@@ -52,8 +52,10 @@ services:
       SIM_MAX_INTERVAL_S: ${SIM_MAX_INTERVAL_S:-30}
     depends_on: [caddy]
     restart: unless-stopped
-  openwa:  # Gerbang WhatsApp tidak resmi (opsional untuk uji/peragaan; aktifkan dengan --profile openwa)
-    image: rmyndharis/openwa:latest
+  openwa:  # Gerbang WhatsApp tidak resmi (K50: hanya uji/peragaan; aktifkan dengan --profile openwa)
+    # Dipatok ke rilis v0.37.0 (github.com/rmyndharis/OpenWA, MIT) lewat tag + digest indeks multi-arsitektur (K50 (4)).
+    # Jangan ganti ke latest. Naik versi: ganti tag dan digest bersamaan, lalu cocokkan lagi endpoint kirim (send-text).
+    image: rmyndharis/openwa:0.37@sha256:c9a82f3ca2cdea586a077a923a111b58177fdba07406629f5bea9ffa664beb81
     profiles: [openwa]
     ports: ["127.0.0.1:2785:2785"]
     volumes: ["openwa_data:/app/data"]
