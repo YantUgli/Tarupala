@@ -357,6 +357,7 @@ export function CensusSteps() {
       setSent(outcome.survey);
       setPhase("sent");
       void queryClient.invalidateQueries({ queryKey: ["overview", cooperative.id] });
+      void queryClient.invalidateQueries({ queryKey: ["census-surveys", cooperative.id] });
       return;
     }
     if (outcome.kind === "conflict") {

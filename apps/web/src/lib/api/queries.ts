@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useOptionalSession } from "@/lib/session/context";
 import type { Overview, Schemas } from "./client";
@@ -137,6 +137,101 @@ export function useLiveCatchSeries(cooperativeId: string | undefined, weeks: num
   const { refetch } = query;
   useOnChange(signature, () => void refetch());
   return query;
+}
+
+/** Overview points of one kind, for the reload signatures below (no extra request). */
+function overviewPoints(o: Overview | undefined, kind: "rain_gauge" | "peat_well") {
+  return o?.points.filter((p) => p.kind === kind) ?? [];
+}
+
+/**
+ * Daily rain for the Grafik "Hujan" part (L-G2): loaded when the screen opens and reloaded only
+ * when a rain gauge's `rain.today_mm` in the polled overview changes (K34, K43); no timer.
+ */
+export function useLiveRainSeries(cooperativeId: string | undefined, days: number) {
+  const overview = useOverview(cooperativeId);
+  const query = useQuery({
+    queryKey: ["rain-daily", cooperativeId, days],
+    queryFn: () =>
+      unwrap(api.GET("/cooperatives/{cooperative_id}/series/rain-daily", { params: { path: { cooperative_id: cooperativeId! }, query: { days } } })),
+    enabled: Boolean(cooperativeId),
+    staleTime: 0,
+    retry: false,
+  });
+  const signature = overview.data
+    ? overviewPoints(overview.data, "rain_gauge")
+        .map((p) => `${p.id}:${p.rain?.today_mm ?? "none"}`)
+        .join("|")
+    : undefined;
+  const { refetch } = query;
+  useOnChange(signature, () => void refetch());
+  return query;
+}
+
+/**
+ * Peat water depth of one well (L-G2): reloaded when that point's `peat.depth_cm` or
+ * `measured_at` changes in the polled overview, never on a timer.
+ */
+export function useLivePeatSeries(cooperativeId: string | undefined, pointId: string, hours: number) {
+  const overview = useOverview(cooperativeId);
+  const query = useQuery({
+    queryKey: ["peat-depth", cooperativeId, pointId, hours],
+    queryFn: () =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/series/peat-depth", {
+          params: { path: { cooperative_id: cooperativeId! }, query: { monitoring_point_id: pointId, hours } },
+        }),
+      ),
+    enabled: Boolean(cooperativeId),
+    staleTime: 0,
+    retry: false,
+  });
+  const peat = overview.data?.points.find((p) => p.id === pointId)?.peat;
+  const signature = overview.data ? `${peat?.depth_cm ?? "none"}|${peat?.measured_at ?? ""}` : undefined;
+  const { refetch } = query;
+  useOnChange(signature, () => void refetch());
+  return query;
+}
+
+export const CENSUS_PAGE_SIZE = 20;
+
+/** listCensusSurveys, newest first; `blockId` null = all blocks. Paged by `before = next_before`. */
+export function useCensusSurveys(cooperativeId: string | undefined, blockId: string | null) {
+  return useInfiniteQuery({
+    queryKey: ["census-surveys", cooperativeId, blockId],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/cooperatives/{cooperative_id}/census-surveys", {
+          params: {
+            path: { cooperative_id: cooperativeId! },
+            query: { block_id: blockId ?? undefined, limit: CENSUS_PAGE_SIZE, before: pageParam ?? undefined },
+          },
+        }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_before,
+    enabled: Boolean(cooperativeId),
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** The newest survey of one block (the summary above the list); one small request per block. */
+export function useLatestCensusPerBlock(cooperativeId: string | undefined, blockIds: readonly string[]) {
+  return useQueries({
+    queries: blockIds.map((id) => ({
+      queryKey: ["census-surveys", cooperativeId, "latest", id],
+      queryFn: () =>
+        unwrap(
+          api.GET("/cooperatives/{cooperative_id}/census-surveys", {
+            params: { path: { cooperative_id: cooperativeId! }, query: { block_id: id, limit: 1 } },
+          }),
+        ),
+      enabled: Boolean(cooperativeId),
+      staleTime: 0,
+      retry: false,
+    })),
+  });
 }
 
 /** Cooperative settings, read once (peat limit for the Gambut scale). Manager and admin only. */

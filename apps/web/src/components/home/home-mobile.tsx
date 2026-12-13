@@ -98,6 +98,7 @@ export function GardenRows({ overview, chartHref }: { overview: Overview; chartH
             testId="garden-rain"
             module="rain"
             name="Hujan"
+            href={chartHref && `${chartHref}#hujan`}
             sub={
               <>
                 <span>
@@ -115,6 +116,7 @@ export function GardenRows({ overview, chartHref }: { overview: Overview; chartH
             testId="garden-peat"
             module="peat"
             name="Air gambut"
+            href={chartHref && `${chartHref}#gambut`}
             sub={
               <>
                 <PeatZoneChip zone={g.peat.peat.zone} />

@@ -333,6 +333,7 @@ describe("Sensus per langkah HP 360 (L-C1–L-C5)", () => {
       send();
       await screen.findByTestId("census-sent");
       expect(spy).toHaveBeenCalledWith({ queryKey: ["overview", COOP] });
+      expect(spy).toHaveBeenCalledWith({ queryKey: ["census-surveys", COOP] }); // Riwayat sensus (W10)
       await waitFor(() => expect(recorder.log.filter((l) => l.key === `GET ${OVERVIEW_PATH}`).length).toBe(before + 1));
       expect(Date.now() - sentAt).toBeLessThan(3000); // sooner than the next 3 s poll
     } finally {

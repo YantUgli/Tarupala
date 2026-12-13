@@ -158,6 +158,9 @@ const getOverview = op("getOverview");
 const getAlert = op("getAlert");
 const getCatchWeeklySeries = op("getCatchWeeklySeries");
 const listAlerts = op("listAlerts");
+const getRainDailySeries = op("getRainDailySeries");
+const getPeatDepthSeries = op("getPeatDepthSeries");
+const listCensusSurveys = bareOp("listCensusSurveys");
 const submitCensusSurvey = op("submitCensusSurvey");
 
 /**
@@ -180,6 +183,100 @@ export function alertPage(url: URL): AlertList {
     .sort((a, b) => Date.parse(b.opened_at) - Date.parse(a.opened_at));
   const items = all.slice(0, limit);
   return { items, next_before: all.length > limit ? items[items.length - 1].opened_at : null };
+}
+
+// ---------------------------------------------------------------------------------------
+// W10: rain and peat series and the census history. The series end at the overview's values
+// (so the demo panel's inputs show up when the screen reloads); the history is fixture data
+// relative to the real clock plus whatever submitCensusSurvey stored.
+// ---------------------------------------------------------------------------------------
+
+type RainDailySeries = components["schemas"]["RainDailySeries"];
+type PeatDepthSeries = components["schemas"]["PeatDepthSeries"];
+type CensusSurveyList = components["schemas"]["CensusSurveyList"];
+
+const DAY_MS = 86_400_000;
+const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+/** Fixture mm per day, oldest first; day -3 has no reading (a gap, not 0). */
+const RAIN_PATTERN = [0, 0, 1.2, 4.8, 0, 0, 0, 7.6, 12.4, 0.8, 0, 0, 0, 0, 2.4, 3.6, 0, 0, 0, 0, 0, 5.2, 9.8, 1.6, 0, 0, null, 0.4, 1, 0];
+
+export function rainDailySeries(days: number): RainDailySeries {
+  const overview = mockOverview();
+  const today = overview.server_time.slice(0, 10);
+  const n = Math.min(Math.max(1, days), 60);
+  const gauges = overview.points
+    .filter((p) => p.kind === "rain_gauge")
+    .map((p) => {
+      const values = Array.from({ length: n }, (_, i) => {
+        const back = n - 1 - i;
+        return back === 0 ? (p.rain?.today_mm ?? null) : (RAIN_PATTERN[RAIN_PATTERN.length - 1 - (back % RAIN_PATTERN.length)] ?? null);
+      });
+      return { monitoring_point_id: p.id, code: p.code, is_simulated: p.is_simulated, values_mm: values };
+    });
+  return { days: Array.from({ length: n }, (_, i) => addDays(today, i - (n - 1))), gauges };
+}
+
+/** Readings every 4 h (up to `hours`), drifting down to the overview's current depth at its measured_at. */
+export function peatDepthSeries(pointId: string, hours: number): PeatDepthSeries | null {
+  const point = mockOverview().points.find((p) => p.id === pointId && p.kind === "peat_well");
+  if (!point) return null;
+  const example = getPeatDepthSeries.body as PeatDepthSeries;
+  const end = Date.parse(point.peat?.measured_at ?? example.readings[example.readings.length - 1].measured_at);
+  const now = point.peat?.depth_cm ?? example.readings[example.readings.length - 1].depth_cm;
+  const steps = Math.floor(Math.min(Math.max(1, hours), 168) / 4);
+  const readings = Array.from({ length: steps + 1 }, (_, i) => {
+    const back = steps - i;
+    return { measured_at: new Date(end - back * 4 * 3600_000).toISOString().replace(".000Z", "Z"), depth_cm: back === 0 ? now : Math.round((now - Math.min(back, 6) * 0.5) * 10) / 10 };
+  });
+  return { ...example, monitoring_point_id: point.id, code: point.code, is_simulated: point.is_simulated, readings };
+}
+
+const HISTORY_SURVEYOR = { id: "f0000000-0000-4000-8000-000000000004", name: "Petugas Lapangan Contoh" };
+
+/** B3 every ~4 days back from today (24 rows, so there is a second page), B4 and B6 only long ago, B5 never. */
+function censusHistory(): CensusSurvey[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows: [string, number, number, number, number][] = [
+    ...Array.from({ length: 24 }, (_, i) => ["B3", i * 4, 140 + i, 4 + (i % 7), 1] as [string, number, number, number, number]),
+    ["B4", 40, 150, 3, 1],
+    ["B6", 70, 120, 2, 0],
+  ];
+  return rows.map(([code, ago, observed, attacked, fronds], i) => {
+    const surveyed_at = addDays(today, -ago);
+    const block = mockBlocks().find((b) => b.code === code)!;
+    return {
+      id: `e1000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      block_id: block.id,
+      block_code: code,
+      surveyed_at,
+      palms_observed: observed,
+      palms_attacked: attacked,
+      area_observed_ha: 1,
+      fronds_observed: fronds ? 600 : 0,
+      fronds_damaged: fronds ? 30 + i : 0,
+      damaged_frond_pct: fronds ? ((30 + i) / 600) * 100 : null,
+      attacked_palms_per_ha: attacked,
+      notes: null,
+      client_created_at: `${surveyed_at}T01:00:00Z`,
+      surveyor: HISTORY_SURVEYOR,
+      received_at: `${surveyed_at}T03:00:00Z`,
+    };
+  });
+}
+
+/** listCensusSurveys: block filter, newest received_at first, pages of `limit` older than `before`. */
+export function censusPage(url: URL): CensusSurveyList {
+  const q = url.searchParams;
+  const limit = Math.min(Math.max(Number(q.get("limit") ?? 50) || 50, 1), 100);
+  const before = q.get("before");
+  const blockId = q.get("block_id");
+  const all = [...censusById.values().map((c) => c.survey), ...censusHistory()]
+    .filter((s) => !blockId || s.block_id === blockId)
+    .filter((s) => !before || Date.parse(s.received_at) < Date.parse(before))
+    .sort((a, b) => Date.parse(b.received_at) - Date.parse(a.received_at));
+  const items = all.slice(0, limit);
+  return { items, next_before: all.length > limit ? items[items.length - 1].received_at : null };
 }
 
 /** The alerts the contract has an AlertDetail example for (others answer 404, W04 langkah 2). */
@@ -711,6 +808,21 @@ const authHandlers = [
     censusById.set(body.id, { sent, survey });
     return HttpResponse.json(survey, { status: submitCensusSurvey.status });
   }),
+  http.get(toMswPath(getRainDailySeries.path), ({ request }) => {
+    const refused = guard(getRainDailySeries.roles);
+    if (refused) return refused;
+    return HttpResponse.json(rainDailySeries(Number(new URL(request.url).searchParams.get("days") ?? 30) || 30));
+  }),
+  http.get(toMswPath(getPeatDepthSeries.path), ({ request }) => {
+    const refused = guard(getPeatDepthSeries.roles);
+    if (refused) return refused;
+    const q = new URL(request.url).searchParams;
+    const id = q.get("monitoring_point_id");
+    if (!id) return invalid("monitoring_point_id", "Wajib diisi.");
+    const body = peatDepthSeries(id, Number(q.get("hours") ?? 48) || 48);
+    return body ? HttpResponse.json(body) : problem(404, "not_found", "Sumur pantau tidak ditemukan.");
+  }),
+  http.get(toMswPath(listCensusSurveys.path), ({ request }) => guard(listCensusSurveys.roles) ?? HttpResponse.json(censusPage(new URL(request.url)))),
   http.get(toMswPath(getCatchWeeklySeries.path), ({ request }) => {
     const refused = guard(getCatchWeeklySeries.roles);
     if (refused) return refused;

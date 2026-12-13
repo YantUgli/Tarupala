@@ -1,4 +1,5 @@
-import { WifiOff } from "lucide-react";
+import { ChevronRight, WifiOff } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SimBadge } from "@/components/sim-badge";
 import { checkHeading } from "@/lib/alerts";
@@ -16,15 +17,23 @@ import { WeeklyChart } from "./weekly-chart";
 
 type Point = Overview["points"][number];
 
-function Tile({ module, name, testId, children }: { module: Module; name: string; testId: string; children: ReactNode }) {
+function Tile({ module, name, testId, href, children }: { module: Module; name: string; testId: string; href?: string; children: ReactNode }) {
   return (
     <section
       data-testid={testId}
-      className="flex min-h-[212px] min-w-0 flex-col rounded-lg border border-border bg-card p-4 xl:p-5"
+      className="relative flex min-h-[212px] min-w-0 flex-col rounded-lg border border-border bg-card p-4 xl:p-5"
     >
       <h3 className="flex items-center gap-2.5 text-body-lg">
         <ModuleIcon module={module} className="size-9" />
-        {name}
+        {href ? (
+          // Stretched link: the whole tile opens the chart section (L-B1 → L-G2).
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-ring">
+            {name}
+          </Link>
+        ) : (
+          name
+        )}
+        {href && <ChevronRight aria-hidden className="ml-auto size-5 text-muted-foreground" />}
       </h3>
       {children}
     </section>
@@ -120,11 +129,13 @@ export function HomeDesktop({
   newIds,
   series,
   peatLimit,
+  chartHref,
 }: {
   overview: Overview;
   newIds: ReadonlySet<string>;
   series: CatchWeeklySeries | undefined;
   peatLimit: number;
+  chartHref?: string;
 }) {
   const g = garden(overview);
   const tz = overview.cooperative.timezone;
@@ -144,7 +155,7 @@ export function HomeDesktop({
             </p>
             {series ? <WeeklyChart series={series} /> : <div aria-hidden className="mt-auto h-[84px] rounded-md bg-muted" />}
           </Tile>
-          <Tile module="rain" name="Hujan" testId="garden-rain">
+          <Tile module="rain" name="Hujan" testId="garden-rain" href={chartHref && `${chartHref}#hujan`}>
             {g.rain?.rain ? (
               <>
                 <Metric value={fmtDec(g.rain.rain.today_mm)} unit="mm" />
@@ -163,7 +174,7 @@ export function HomeDesktop({
               <p className="mt-3 text-body text-muted-foreground">Belum ada penakar hujan.</p>
             )}
           </Tile>
-          <Tile module="peat" name="Air gambut" testId="garden-peat">
+          <Tile module="peat" name="Air gambut" testId="garden-peat" href={chartHref && `${chartHref}#gambut`}>
             {g.peat?.peat ? (
               <>
                 <Metric value={fmtNum(g.peat.peat.depth_cm)} unit="cm" />

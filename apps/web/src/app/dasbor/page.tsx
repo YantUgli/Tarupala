@@ -44,6 +44,7 @@ export default function HomePage() {
         newIds={newIds}
         series={series.data ? withCurrentWeek(series.data, o) : undefined}
         peatLimit={settings.data?.peat_max_depth_cm ?? DEFAULT_PEAT_LIMIT_CM}
+        chartHref={canOpen(role, DESTINATIONS.charts.href) ? DESTINATIONS.charts.href : undefined}
       />
     );
   }
