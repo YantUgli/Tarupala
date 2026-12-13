@@ -4,6 +4,7 @@
 (01 §3a step 3); the worker sends them (app/services/message_queue.py).
 """
 
+import uuid
 from datetime import datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -14,6 +15,7 @@ from app.config import Settings
 from app.models import Alert, Notification
 from app.models.enums import AlertLevel, AlertType, NotificationChannel, NotificationStatus
 from app.repositories import alerts as repo
+from app.repositories import reports as report_repo
 from app.spec import load_templates
 
 ALERT_MESSAGE_TYPE = "alert_yellow_red"
@@ -123,6 +125,55 @@ def queue_alert_messages(
                 "recipient_id": r.id,
                 "alert_id": alert.id,
                 "message_type": ALERT_MESSAGE_TYPE,
+                "template_name": template,
+                "channel": channel,
+                "variables": variables,
+                "rendered_text": text,
+                "status": NotificationStatus.QUEUED,
+                "attempt_count": 0,
+                "next_attempt_at": attempt_at,
+                "created_at": now,
+            }
+            for r in recipients
+        ],
+    )
+
+
+def queue_monthly_report_messages(
+    session: Session,
+    cooperative_id: uuid.UUID,
+    variables: dict[str, str],
+    *,
+    now: datetime,
+    timezone: str,
+    demo_mode: bool,
+    settings: Settings,
+) -> list[Notification]:
+    """05 §3.1 `tarupala_monthly_report`: one queued row per subscribed recipient, once per recipient and month.
+
+    Recipients that already have this month's reminder are skipped, so re-running the schedule or making the
+    PDF again never sends it twice. Does not commit.
+    """
+    template = "tarupala_monthly_report"
+    message_type = "monthly_ipm_report"
+    recipients = [
+        r
+        for r in repo.subscribed_recipients(session, cooperative_id, message_type)
+        if not report_repo.has_reminder(session, r.id, template, variables["bulan"])
+    ]
+    if not recipients:
+        return []
+    text = load_templates().render(template, variables)
+    channel = NotificationChannel.PREVIEW if settings.wa_sender == "preview" else NotificationChannel.WHATSAPP
+    attempt_at = first_attempt_at(now, timezone, demo_mode)
+    return repo.add_notifications(
+        session,
+        [
+            {
+                "cooperative_id": cooperative_id,
+                "recipient_id": r.id,
+                "alert_id": None,
+                "message_type": message_type,
                 "template_name": template,
                 "channel": channel,
                 "variables": variables,

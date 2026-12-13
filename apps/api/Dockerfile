@@ -11,6 +11,12 @@ ENV PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH
 
+# WeasyPrint (monthly report PDF, A09): pango for text layout, DejaVu Sans as the report font (Debian package,
+# no font download at runtime). Only these packages, no recommends; apt lists are removed in the same layer.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Dependencies first, so code changes do not reinstall them.
