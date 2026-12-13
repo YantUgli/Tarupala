@@ -1,4 +1,5 @@
-"""Dashboard reads (A05): getOverview, getCatchWeeklySeries, listAlerts, getAlert, listNotifications.
+"""Dashboard reads (A05, A11): getOverview, the series (catch weekly, rain daily, peat depth), listAlerts, getAlert,
+listNotifications.
 
 Simulated/offline come from the same functions as the rules (rule_snapshots.catch_snapshot / point_source,
 rules.catch.running_week_average), so the dashboard never disagrees with an alert's evidence.
@@ -37,6 +38,7 @@ logger = logging.getLogger(__name__)
 OPEN_ALERTS_MAX = 10
 LATEST_NOTIFICATIONS_MAX = 5
 SLOW_OVERVIEW_MS = 250
+PEAT_SERIES_MAX_POINTS = 500  # A11: a longer series is thinned to this many time buckets
 
 
 def sees_messages(user: User) -> bool:
@@ -259,6 +261,76 @@ def catch_series(
         "weeks": [iso_week(datetime(m.year, m.month, m.day, 12, tzinfo=tz), coop.timezone) for m in mondays],
         "average": average,
         "sentinels": series,
+    }
+
+
+# ---------- getRainDailySeries ----------
+
+
+def rain_daily_series(session: Session, cooperative_id: uuid.UUID, days: int, now: datetime) -> dict[str, Any]:
+    """`days` calendar days in the cooperative timezone, oldest first, ending today; one row per active rain gauge.
+
+    A value is the day's sum of `rain_mm` (like `overview.rain.today_mm`, see `repo.sum_since`), `None` when the
+    gauge has no reading that day. `is_simulated`: some reading of the gauge in the range came from a simulated
+    device (K9).
+    """
+    coop = cooperative(session, cooperative_id)
+    tz = ZoneInfo(coop.timezone)
+    today = now.astimezone(tz).date()
+    day_list = [today - timedelta(days=days - 1 - i) for i in range(days)]
+    start = datetime(day_list[0].year, day_list[0].month, day_list[0].day, tzinfo=tz).astimezone(UTC)
+    end = datetime(today.year, today.month, today.day, tzinfo=tz).astimezone(UTC) + timedelta(days=1)
+
+    gauges = [p for p, _ in repo.active_points(session, cooperative_id) if p.kind == MonitoringPointKind.RAIN_GAUGE]
+    gauges.sort(key=lambda p: p.code)
+    sums = (
+        repo.sum_by_day(session, [p.id for p in gauges], ReadingKind.RAIN_MM, start, end, coop.timezone)
+        if gauges
+        else {}
+    )
+    series = []
+    for point in gauges:
+        found = [sums.get((point.id, d)) for d in day_list]
+        series.append(
+            {
+                "monitoring_point_id": point.id,
+                "code": point.code,
+                "is_simulated": any(f is not None and f[1] for f in found),
+                "values_mm": [None if f is None else round(float(f[0]), 2) for f in found],
+            }
+        )
+    return {"days": day_list, "gauges": series}
+
+
+# ---------- getPeatDepthSeries ----------
+
+
+def peat_depth_series(
+    session: Session, cooperative_id: uuid.UUID, point_id: uuid.UUID, hours: int, now: datetime
+) -> dict[str, Any]:
+    """Depth readings of one peat well in the last `hours` hours, oldest first (thinned to the deepest reading of
+    each of `PEAT_SERIES_MAX_POINTS` equal time buckets when longer), with the lines of rule 4.4."""
+    point = repo.point_of_cooperative(session, cooperative_id, point_id)
+    if point is None:
+        raise ProblemError(404, "not_found", "Titik pantau tidak ditemukan.")
+    if point.kind != MonitoringPointKind.PEAT_WELL:
+        raise ProblemError(
+            422,
+            "validation_error",
+            "Ada isian yang tidak sah.",
+            [{"field": "monitoring_point_id", "message": "Bukan sumur pantau gambut."}],
+        )
+    settings = snapshots.rule_settings(snapshots.cooperative_settings(session, cooperative_id))
+    rows, simulated = repo.peat_depth_readings(
+        session, point.id, now - timedelta(hours=hours), now, PEAT_SERIES_MAX_POINTS
+    )
+    return {
+        "monitoring_point_id": point.id,
+        "code": point.code,
+        "is_simulated": simulated,
+        "warning_line_cm": settings.peat_warning_line_cm,
+        "max_depth_cm": settings.peat_max_depth_cm,
+        "readings": [{"measured_at": at, "depth_cm": float(depth)} for at, depth in rows],
     }
 
 

@@ -1,6 +1,7 @@
 """Response shapes of the dashboard reads (A05), field for field from contracts/openapi.yaml. No extra fields."""
 
 import uuid
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel
@@ -187,3 +188,29 @@ class NotificationList(BaseModel):
 class ActionList(BaseModel):
     items: list[Action]
     next_before: UtcDateTime | None
+
+
+class RainGauge(BaseModel):
+    monitoring_point_id: uuid.UUID
+    code: str
+    is_simulated: bool
+    values_mm: list[float | None]
+
+
+class RainDailySeries(BaseModel):
+    days: list[date]
+    gauges: list[RainGauge]
+
+
+class PeatDepthReading(BaseModel):
+    measured_at: UtcDateTime
+    depth_cm: float
+
+
+class PeatDepthSeries(BaseModel):
+    monitoring_point_id: uuid.UUID
+    code: str
+    is_simulated: bool
+    warning_line_cm: Number
+    max_depth_cm: Number
+    readings: list[PeatDepthReading]

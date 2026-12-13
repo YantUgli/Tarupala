@@ -9,7 +9,15 @@ from fastapi import APIRouter, Query
 from app.models.enums import AlertLevel, AlertStatus, AlertType, NotificationStatus
 from app.problems import PROBLEM_MEDIA_TYPE
 from app.routers.deps import CurrentAccess, DbSession, Now
-from app.schemas.dashboard import AlertDetail, AlertList, CatchWeeklySeries, NotificationList, Overview
+from app.schemas.dashboard import (
+    AlertDetail,
+    AlertList,
+    CatchWeeklySeries,
+    NotificationList,
+    Overview,
+    PeatDepthSeries,
+    RainDailySeries,
+)
 from app.services import dashboard as service
 
 router = APIRouter(prefix="/cooperatives/{cooperative_id}", tags=["dashboard"])
@@ -20,6 +28,7 @@ _ERRORS = {
     403: {"description": "forbidden", **_PROBLEM},
     404: {"description": "not_found", **_PROBLEM},
 }
+_ERRORS_422 = {**_ERRORS, 422: {"description": "validation_error", **_PROBLEM}}
 
 Limit = Annotated[int, Query(ge=1, le=100)]
 Before = Annotated[datetime | None, Query()]
@@ -58,6 +67,33 @@ def get_catch_weekly_series(
     weeks: Annotated[int, Query(ge=1, le=52)] = 12,
 ) -> CatchWeeklySeries:
     return CatchWeeklySeries.model_validate(service.catch_weekly_series(session, _coop(access), weeks, now))
+
+
+@router.get("/series/rain-daily", operation_id="getRainDailySeries", response_model=RainDailySeries, responses=_ERRORS)
+def get_rain_daily_series(
+    cooperative_id: uuid.UUID,
+    access: CurrentAccess,
+    session: DbSession,
+    now: Now,
+    days: Annotated[int, Query(ge=1, le=366)] = 30,
+) -> RainDailySeries:
+    return RainDailySeries.model_validate(service.rain_daily_series(session, _coop(access), days, now))
+
+
+@router.get(
+    "/series/peat-depth", operation_id="getPeatDepthSeries", response_model=PeatDepthSeries, responses=_ERRORS_422
+)
+def get_peat_depth_series(
+    cooperative_id: uuid.UUID,
+    access: CurrentAccess,
+    session: DbSession,
+    now: Now,
+    monitoring_point_id: Annotated[uuid.UUID, Query()],
+    hours: Annotated[int, Query(ge=1, le=720)] = 48,
+) -> PeatDepthSeries:
+    return PeatDepthSeries.model_validate(
+        service.peat_depth_series(session, _coop(access), monitoring_point_id, hours, now)
+    )
 
 
 @router.get("/alerts", operation_id="listAlerts", response_model=AlertList, responses=_ERRORS)

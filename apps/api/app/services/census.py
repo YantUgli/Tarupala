@@ -107,3 +107,18 @@ def submit(
         session.rollback()
         raise
     return Submitted(created=created, survey=survey)
+
+
+def list_surveys(
+    session: Session, cooperative_id: uuid.UUID, *, block_id: uuid.UUID | None, before: datetime | None, limit: int
+) -> dict[str, Any]:
+    """listCensusSurveys: newest first. Same fields (and stored derived values) as the submit response."""
+    if block_id is not None and repo.block_of_cooperative(session, cooperative_id, block_id) is None:
+        raise ProblemError(
+            422,
+            "validation_error",
+            "Ada isian yang tidak sah.",
+            [{"field": "block_id", "message": "Blok tidak ditemukan di koperasi ini."}],
+        )
+    rows, next_before = repo.survey_page(session, cooperative_id, block_id=block_id, before=before, limit=limit)
+    return {"items": [serialize(r) for r in rows], "next_before": next_before}

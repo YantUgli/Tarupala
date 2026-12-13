@@ -6,14 +6,25 @@ role_label), so they cannot leak into a response.
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, func, literal_column, select
+from sqlalchemy import Select, and_, func, literal_column, select, true
 from sqlalchemy.orm import Session, aliased
 
-from app.models import Action, Alert, Block, MonitoringPoint, Notification, Reading, Recipient, User
+from app.models import (
+    Action,
+    Alert,
+    Block,
+    Device,
+    DeviceSensor,
+    MonitoringPoint,
+    Notification,
+    Reading,
+    Recipient,
+    User,
+)
 from app.models.enums import AlertLevel, AlertStatus, AlertType, NotificationStatus, ReadingKind
 
 
@@ -74,20 +85,115 @@ def last_reading_at(session: Session, point_ids: Sequence[uuid.UUID]) -> dict[uu
     return {pid: at for pid, at in session.execute(stmt)}
 
 
+def _in_window(point_ids: Sequence[uuid.UUID], kind: ReadingKind, start: datetime, end: datetime) -> Any:
+    """The readings of `point_ids` of one kind with `start <= measured_at < end` (shared by every sum below)."""
+    return and_(
+        Reading.monitoring_point_id.in_(point_ids),
+        Reading.kind == kind,
+        Reading.measured_at >= start,
+        Reading.measured_at < end,
+    )
+
+
 def sum_since(
     session: Session, point_ids: Sequence[uuid.UUID], kind: ReadingKind, start: datetime, end: datetime
 ) -> dict[uuid.UUID, Decimal]:
     stmt = (
         select(Reading.monitoring_point_id, func.sum(Reading.value))
-        .where(
-            Reading.monitoring_point_id.in_(point_ids),
-            Reading.kind == kind,
-            Reading.measured_at >= start,
-            Reading.measured_at < end,
-        )
+        .where(_in_window(point_ids, kind, start, end))
         .group_by(Reading.monitoring_point_id)
     )
     return {pid: Decimal(total) for pid, total in session.execute(stmt)}
+
+
+def sum_by_day(
+    session: Session, point_ids: Sequence[uuid.UUID], kind: ReadingKind, start: datetime, end: datetime, timezone: str
+) -> dict[tuple[uuid.UUID, date], tuple[Decimal, bool]]:
+    """(point id, local calendar day) -> (sum of values, some reading came from a simulated device), in one
+    aggregated query. Same window and sum as `sum_since`; a day without any reading has no entry."""
+    local_day = func.date(func.timezone(timezone, Reading.measured_at))
+    stmt = (
+        select(Reading.monitoring_point_id, local_day, func.sum(Reading.value), func.bool_or(Device.is_simulated))
+        .join(DeviceSensor, DeviceSensor.id == Reading.device_sensor_id)
+        .join(Device, Device.id == DeviceSensor.device_id)
+        .where(_in_window(point_ids, kind, start, end))
+        .group_by(Reading.monitoring_point_id, local_day)
+    )
+    return {(pid, day): (Decimal(total), bool(sim)) for pid, day, total, sim in session.execute(stmt)}
+
+
+def point_of_cooperative(session: Session, cooperative_id: uuid.UUID, point_id: uuid.UUID) -> MonitoringPoint | None:
+    return session.scalar(
+        select(MonitoringPoint).where(MonitoringPoint.id == point_id, MonitoringPoint.cooperative_id == cooperative_id)
+    )
+
+
+def peat_depth_readings(
+    session: Session, point_id: uuid.UUID, start: datetime, end: datetime, max_points: int
+) -> tuple[list[tuple[datetime, Decimal]], bool]:
+    """Depth readings (`water_depth_cm`) of one point in `[start, end]`, oldest first, and whether any came from
+    a simulated device (checked on every reading, before thinning).
+
+    At most `max_points` rows: when more exist, `[start, end]` is cut into `max_points` equal time buckets
+    (`date_bin`) and each bucket keeps its deepest reading (ties: the later one), so a peak never disappears.
+    Done in SQL: one hash aggregate (deepest value per bucket) and one index range lookup per bucket for the
+    time of that reading; no sort of the whole range.
+    """
+    in_range = and_(
+        Reading.monitoring_point_id == point_id,
+        Reading.kind == ReadingKind.WATER_DEPTH_CM,
+        Reading.measured_at >= start,
+        Reading.measured_at <= end,
+    )
+    # A simulated device mapped to the point that has a reading in range; looks up readings per sensor (index).
+    sim_reading = (
+        select(Reading.id).where(Reading.device_sensor_id == DeviceSensor.id, in_range).correlate(DeviceSensor).exists()
+    )
+    simulated = bool(
+        session.scalar(
+            select(
+                select(DeviceSensor.id)
+                .join(Device, Device.id == DeviceSensor.device_id)
+                .where(DeviceSensor.monitoring_point_id == point_id, Device.is_simulated.is_(True), sim_reading)
+                .exists()
+            )
+        )
+    )
+    plain = select(Reading.measured_at, Reading.value).where(in_range)
+    first = [
+        (at, Decimal(v))
+        for at, v in session.execute(plain.order_by(Reading.measured_at, Reading.id).limit(max_points + 1))
+    ]
+    if len(first) <= max_points:
+        return first, simulated
+
+    # Buckets cover [start, start + max_points * stride) which includes `end` (a reading exactly at `end` is kept);
+    # the stride is rounded up to a whole microsecond so no reading falls into a bucket number `max_points`.
+    span_us = (end - start) // timedelta(microseconds=1) + 1
+    stride = timedelta(microseconds=-(-span_us // max_points))
+    lo = func.date_bin(stride, Reading.measured_at, start).label("lo")
+    buckets = select(lo, func.max(Reading.value).label("deepest")).where(in_range).group_by(lo).subquery()
+    hi = buckets.c.lo + stride
+    when = (
+        select(Reading.measured_at)
+        .where(
+            Reading.monitoring_point_id == point_id,
+            Reading.kind == ReadingKind.WATER_DEPTH_CM,
+            Reading.measured_at >= buckets.c.lo,
+            Reading.measured_at < hi,
+            Reading.value == buckets.c.deepest,
+        )
+        .order_by(Reading.measured_at.desc())
+        .limit(1)
+        .lateral()
+    )
+    stmt = (
+        select(when.c.measured_at, buckets.c.deepest)
+        .select_from(buckets)
+        .join(when, true())
+        .order_by(when.c.measured_at)
+    )
+    return [(at, Decimal(v)) for at, v in session.execute(stmt)], simulated
 
 
 def latest_reading(session: Session, point_id: uuid.UUID, kind: ReadingKind) -> Reading | None:

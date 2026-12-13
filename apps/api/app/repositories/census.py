@@ -1,7 +1,7 @@
 """Census survey queries (submitCensusSurvey, monthly report)."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import Block, CensusSurvey, User
+from app.repositories.dashboard import keyset_page
 
 CensusRow = tuple[CensusSurvey, str, str]  # survey, block code, surveyor name
 
@@ -49,3 +50,14 @@ def surveys_between(session: Session, cooperative_id: uuid.UUID, first: date, la
         .order_by(CensusSurvey.surveyed_at, CensusSurvey.received_at, CensusSurvey.id)
     )
     return [(s, code, name) for s, code, name in session.execute(stmt)]
+
+
+def survey_page(
+    session: Session, cooperative_id: uuid.UUID, *, block_id: uuid.UUID | None, before: datetime | None, limit: int
+) -> tuple[list[CensusRow], datetime | None]:
+    """One page of surveys, newest `received_at` first then `id` (same paging as listAlerts, K49)."""
+    stmt = _select().where(CensusSurvey.cooperative_id == cooperative_id)
+    if block_id is not None:
+        stmt = stmt.where(CensusSurvey.block_id == block_id)
+    rows, next_before = keyset_page(session, stmt, CensusSurvey.received_at, [CensusSurvey.id.desc()], before, limit)
+    return [(s, code, name) for s, code, name in rows], next_before

@@ -44,3 +44,8 @@ class CensusSurvey(BaseModel):
     client_created_at: UtcDateTime
     surveyor: PersonRef
     received_at: UtcDateTime
+
+
+class CensusSurveyList(BaseModel):
+    items: list[CensusSurvey]
+    next_before: UtcDateTime | None
