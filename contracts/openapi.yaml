@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tarupala API
-  version: 1.0.4
+  version: 1.0.5
   description: |
     Kontrak API Tarupala (K31: kontrak ditulis lebih dulu dan menjadi patokan utama).
     Agent 1 menyesuaikan FastAPI ke kontrak ini; tes kontrak mengecek setiap respons terhadapnya.
@@ -393,6 +393,7 @@ paths:
               example:
                 monitoring_point_id: 50000000-0000-4000-8000-000000000021
                 code: G1
+                is_simulated: true
                 warning_line_cm: 35
                 max_depth_cm: 40
                 readings:
@@ -2118,10 +2119,13 @@ components:
                 items: {type: [number, 'null']}
     PeatDepthSeries:
       type: object
-      required: [monitoring_point_id, code, warning_line_cm, max_depth_cm, readings]
+      required: [monitoring_point_id, code, is_simulated, warning_line_cm, max_depth_cm, readings]
       properties:
         monitoring_point_id: {$ref: '#/components/schemas/Uuid'}
         code: {type: string}
+        is_simulated:
+          type: boolean
+          description: true bila ada bacaan dalam rentang `hours` dari perangkat simulasi (K9, K54)
         warning_line_cm: {type: number}
         max_depth_cm: {type: number}
         readings:
