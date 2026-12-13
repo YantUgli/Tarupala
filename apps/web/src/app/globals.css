@@ -260,6 +260,16 @@
   }
 }
 
+/*
+ * "simulasi" caption under a bar on the Grafik stage (W07, D06 answer 3): 18 px / 700 text, not a
+ * badge, so it must not follow --text-badge (30 px on stage). Its own class on purpose.
+ */
+.sim-label-stage {
+  font-size: var(--text-stage-label);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 /* Rekap versi cetak (L-R2): A4 portrait, white paper; the shell hides itself with print:hidden. */
 @page {
   size: A4 portrait;

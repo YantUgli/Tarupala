@@ -17,6 +17,9 @@ type Device = components["schemas"]["Device"];
 type DemoInjectRequest = components["schemas"]["DemoInjectRequest"];
 type DemoInjectResult = components["schemas"]["DemoInjectResult"];
 type MonthlyReportData = components["schemas"]["MonthlyReportData"];
+type Block = components["schemas"]["Block"];
+type Notification = components["schemas"]["Notification"];
+type NotificationStatus = components["schemas"]["NotificationStatus"];
 
 /**
  * One handler per contract operation that has an example, serving that example verbatim.
@@ -215,7 +218,56 @@ function censusErrors(b: CensusSurveyCreate) {
 }
 
 const listBlocks = op("listBlocks");
-const blockCode = (id: string) => (listBlocks.body as { items: { id: string; code: string }[] }).items.find((b) => b.id === id)?.code;
+
+/**
+ * The contract has one block example (BlockB3), but the demo has B3–B6 (S2–S4 sit in B4–B6).
+ * B4–B6 exist here, in the handler only, so the list is not misleading under
+ * NEXT_PUBLIC_API_MOCKING=enabled (W07 langkah 4). Same shape as the real fixtures (25 ha mineral,
+ * dates relative to B3's) and ids matching the monitoring points; no high-risk window, like the API.
+ */
+const EXTRA_BLOCKS: Block[] = [
+  ["4", "B4", "Blok 4", 25, "mineral", "2026-01-16", "2026-04-16"],
+  ["5", "B5", "Blok 5", 25, "mineral", "2025-04-16", "2025-07-16"],
+  ["6", "B6", "Blok 6", 25, "mineral", "2026-04-16", "2026-07-16"],
+].map(([n, code, name, area_ha, land_type, felling_date, planting_date]) => ({
+  id: `b0000000-0000-4000-8000-00000000000${n}`,
+  code: code as string,
+  name: name as string,
+  area_ha: area_ha as number,
+  land_type: land_type as Block["land_type"],
+  felling_date: felling_date as string,
+  planting_date: planting_date as string,
+  centroid_lat: null,
+  centroid_lng: null,
+  high_risk_window: null,
+}));
+
+export function mockBlocks(): Block[] {
+  const example = (listBlocks.body as { items: Block[] }).items;
+  return [...example, ...EXTRA_BLOCKS.filter((b) => !example.some((e) => e.code === b.code))];
+}
+
+const blockCode = (id: string) => mockBlocks().find((b) => b.id === id)?.code;
+
+const listNotifications = op("listNotifications");
+
+/**
+ * listNotifications like the API: filter by status, newest created_at first, pages of `limit`
+ * older than `before`; next_before = created_at of the page's last item. Serves the contract's
+ * notification examples only; no message is made up. A field officer gets 403 (K46).
+ */
+export function notificationPage(url: URL): { items: Notification[]; next_before: string | null } {
+  const q = url.searchParams;
+  const statuses = q.getAll("status") as NotificationStatus[];
+  const limit = Math.min(Math.max(Number(q.get("limit") ?? 50) || 50, 1), 100);
+  const before = q.get("before");
+  const all = ((listNotifications.body as { items: Notification[] }).items ?? [])
+    .filter((n) => !statuses.length || statuses.includes(n.status))
+    .filter((n) => !before || Date.parse(n.created_at) < Date.parse(before))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const items = all.slice(0, limit);
+  return { items, next_before: all.length > limit ? items[items.length - 1].created_at : null };
+}
 
 
 // ---------------------------------------------------------------------------------------
@@ -338,6 +390,8 @@ export function monthlyReport(period: string): MonthlyReportData {
 }
 
 const demoHandlers = [
+  http.get(toMswPath(listBlocks.path), () => guard(listBlocks.roles) ?? HttpResponse.json({ items: mockBlocks() })),
+  http.get(toMswPath(listNotifications.path), ({ request }) => guard(listNotifications.roles) ?? HttpResponse.json(notificationPage(new URL(request.url)))),
   http.get(toMswPath(listMonitoringPoints.path), () => guard(listMonitoringPoints.roles) ?? HttpResponse.json({ items: mockPoints() })),
   http.get(toMswPath(listDevices.path), () => guard(listDevices.roles) ?? HttpResponse.json({ items: mockDevices() })),
   http.put(toMswPath(setMonitoringPointSource.path), async ({ request, params }) => {

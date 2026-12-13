@@ -1,6 +1,13 @@
-import { NotYet } from "@/components/states/not-yet";
+"use client";
 
-/** L-N1 Pesan WhatsApp (W03+). */
+import { MessagesScreen } from "@/components/messages/messages-screen";
+import { Screen } from "@/components/shell/screen";
+
+/** L-N1 Pesan WhatsApp (pengurus, ICS, admin; petugas tidak, K46). */
 export default function MessagesPage() {
-  return <NotYet title="Pesan" />;
+  return (
+    <Screen title="Pesan">
+      <MessagesScreen />
+    </Screen>
+  );
 }
