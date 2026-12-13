@@ -28,8 +28,8 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `W07-grafik-pesan-pengaturan-blok.md` | web | Empat layar P0 yang masih `NotYet`: Grafik kumbang (L-G1, + panggung), Pesan (L-N1), Pengaturan baca (L-S1), Blok & titik baca (L-D3); kepala 360 px | Sekarang | Selesai 13 Des, di `main` (uji `just demo`: grafik 9,3 → 10,3 tanpa muat ulang, panggung (13+9+10+9)÷4, Pesan pratinjau, Blok B3–B6) |
 | `A09-pdf-rekap-bulanan.md` | api | PDF rekap bulanan (Jinja2 + WeasyPrint): buat/unduh/daftar, jadwal tanggal 1 zona koperasi, pengingat `tarupala_monthly_report`, paket sistem di Dockerfile | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (383 tes; uji stack: 404/403/201, buat ulang satu baris, PDF 2 hlm cocok dengan rekap; image api 390 → 516 MB) |
 | `W08-sensus-luring-dan-perbaikan.md` | web | Antrean sensus IndexedDB (jalan di HTTP biasa), kirim ulang otomatis dengan `id` sama, kartu "belum terkirim"; service worker hanya di secure context; dua perbaikan kurasi W07 | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (224 tes; uji lewat HTTP non-secure: luring → antrean, bertahan saat muat ulang, terkirim sendiri saat online dan saat api hidup lagi, tanpa isian dobel) |
-| `A10-tindak-lanjut-peringatan.md` | api | `acknowledgeAlert`, `resolveAlert` (+ tindakan dalam satu transaksi), `createAction`, `listActions`; peran K33/`auto_resolve_only`; PDF hujan 1 desimal | Sekarang (P1, selesai setelah gladi P0) | Belum mulai |
-| `W09-tutup-peringatan-catat-tindakan-pdf.md` | web | Sedang ditangani + tutup dengan catatan (L-A3), catat hasil cek (L-A4), tindakan di rincian, Buat/Unduh PDF di Rekap | Sekarang dengan MSW; uji stack setelah A10 | Belum mulai |
+| `A10-tindak-lanjut-peringatan.md` | api | `acknowledgeAlert`, `resolveAlert` (+ tindakan dalam satu transaksi), `createAction`, `listActions`; peran K33/`auto_resolve_only`; PDF hujan 1 desimal | Sekarang (P1, selesai setelah gladi P0) | Selesai (13 Des, dikurasi) |
+| `W09-tutup-peringatan-catat-tindakan-pdf.md` | web | Sedang ditangani + tutup dengan catatan (L-A3), catat hasil cek (L-A4), tindakan di rincian, Buat/Unduh PDF di Rekap | Sekarang dengan MSW; uji stack setelah A10 | Selesai (13 Des, dikurasi); susulan: tombol buat ulang PDF |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
@@ -37,6 +37,13 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 - **Tiket api berikutnya (A06):** `messages.py` mengisi `sumber` untuk `tarupala_alert_peat` dari `evidence.simulated_points` (`fmt_source(evidence.get("simulated_points", []), [kode titik])`). Lima tes yang patah terhadap 1.0.4 harus hijau lagi: `test_alert_applier.py` (×2), `test_dashboard.py` (×2, termasuk butir info dan 5 pesan `OverviewDemo`), `test_demo_alerts.py` (×1). Tambahkan tes 422 untuk parameter kueri.
 - **Tiket web berikutnya (W06):** `pnpm gen:api`. 15 tes gagal karena `OverviewDemo` sekarang memuat butir info `a…00f2` dan 5 pesan (`alerts.test.tsx`, Beranda, mode panggung, daftar petugas). Sesuaikan tes dan handler MSW; Beranda tetap menampilkan butir info dengan gaya netral.
+
+**Catatan dari kurasi A10/W09 (13 Des):**
+- Uji stack lolos: Kuning tangkapan → Sedang ditangani → tutup dengan catatan + Pemeriksaan (ICS) → Pengumpulan larva (petugas) → Rekap 2/2 ditutup, PDF menulis "Sudah ditindaklanjuti" dan hujan 45,2 mm.
+- Rekap: begitu PDF bulan itu ada, hanya "Unduh PDF" yang tampil; tidak ada "Buat ulang". Peringatan yang ditutup sesudahnya tidak masuk PDF. Susulan web sebelum gladi.
+- Usulan `docs/proposals/2026-12-13-w09-listactions-alert-id.md` ditolak: `getAlert.actions[]` sudah terisi (A10). Web cukup memakai itu dan berhenti menyaring `listActions` di klien.
+- 1280 px: setelah tutup, alamat tetap `/tutup` walau isi layar sudah rincian yang tertutup.
+- Uji `demo/inject` butuh S1 bersumber `TRP-SIM-01`; setelah uji papan fisik, alihkan dulu (07 §3 butir 5 sudah mengandaikan sumber simulasi).
 
 **Catatan dari kurasi A09/W08 (13 Des):**
 - PDF rekap menulis hujan "45,20 mm", halaman web "45,2 mm": samakan ke satu desimal di PDF.
