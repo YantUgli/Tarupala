@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tarupala API
-  version: 1.0.5
+  version: 1.0.6
   description: |
     Kontrak API Tarupala (K31: kontrak ditulis lebih dulu dan menjadi patokan utama).
     Agent 1 menyesuaikan FastAPI ke kontrak ini; tes kontrak mengecek setiap respons terhadapnya.
@@ -368,6 +368,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
 
   /cooperatives/{cooperative_id}/series/peat-depth:
     parameters: [$ref: '#/components/parameters/CooperativeId']
@@ -570,6 +571,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
     post:
       tags: [field]
       operationId: createAction
@@ -621,6 +623,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
     post:
       tags: [field]
       operationId: submitCensusSurvey

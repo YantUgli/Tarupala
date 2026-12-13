@@ -30,8 +30,8 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `W08-sensus-luring-dan-perbaikan.md` | web | Antrean sensus IndexedDB (jalan di HTTP biasa), kirim ulang otomatis dengan `id` sama, kartu "belum terkirim"; service worker hanya di secure context; dua perbaikan kurasi W07 | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (224 tes; uji lewat HTTP non-secure: luring → antrean, bertahan saat muat ulang, terkirim sendiri saat online dan saat api hidup lagi, tanpa isian dobel) |
 | `A10-tindak-lanjut-peringatan.md` | api | `acknowledgeAlert`, `resolveAlert` (+ tindakan dalam satu transaksi), `createAction`, `listActions`; peran K33/`auto_resolve_only`; PDF hujan 1 desimal | Sekarang (P1, selesai setelah gladi P0) | Selesai (13 Des, dikurasi) |
 | `W09-tutup-peringatan-catat-tindakan-pdf.md` | web | Sedang ditangani + tutup dengan catatan (L-A3), catat hasil cek (L-A4), tindakan di rincian, Buat/Unduh PDF di Rekap | Sekarang dengan MSW; uji stack setelah A10 | Selesai (13 Des, dikurasi; susulan buat ulang PDF selesai) |
-| `A11-seri-hujan-gambut-riwayat-sensus.md` | api | `getRainDailySeries`, `getPeatDepthSeries` (penipisan ≤500, terdalam per ember), `listCensusSurveys`; `is_simulated` K54 | Setelah K54 (kontrak 1.0.5) | Belum mulai |
-| `W10-grafik-hujan-gambut-riwayat-sensus.md` | web | Grafik hujan 30 hari + air gambut 48 jam (L-G2), baris Beranda bisa diketuk, Riwayat sensus (L-C6); muat ulang dari `overview` | Setelah K54; MSW dulu, uji stack setelah A11 | Belum mulai |
+| `A11-seri-hujan-gambut-riwayat-sensus.md` | api | `getRainDailySeries`, `getPeatDepthSeries` (penipisan ≤500, terdalam per ember), `listCensusSurveys`; `is_simulated` K54 | Setelah K54 (kontrak 1.0.5) | Selesai (14 Des, dikurasi; usulan 422 diterima, K55) |
+| `W10-grafik-hujan-gambut-riwayat-sensus.md` | web | Grafik hujan 30 hari + air gambut 48 jam (L-G2), baris Beranda bisa diketuk, Riwayat sensus (L-C6); muat ulang dari `overview` | Setelah K54; MSW dulu, uji stack setelah A11 | Selesai (14 Des, dikurasi) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
@@ -39,6 +39,11 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 - **Tiket api berikutnya (A06):** `messages.py` mengisi `sumber` untuk `tarupala_alert_peat` dari `evidence.simulated_points` (`fmt_source(evidence.get("simulated_points", []), [kode titik])`). Lima tes yang patah terhadap 1.0.4 harus hijau lagi: `test_alert_applier.py` (×2), `test_dashboard.py` (×2, termasuk butir info dan 5 pesan `OverviewDemo`), `test_demo_alerts.py` (×1). Tambahkan tes 422 untuk parameter kueri.
 - **Tiket web berikutnya (W06):** `pnpm gen:api`. 15 tes gagal karena `OverviewDemo` sekarang memuat butir info `a…00f2` dan 5 pesan (`alerts.test.tsx`, Beranda, mode panggung, daftar petugas). Sesuaikan tes dan handler MSW; Beranda tetap menampilkan butir info dengan gaya netral.
+
+**Catatan dari kurasi A11/W10 (14 Des):**
+- Uji stack lolos: 5× pulsa H1 → "Hari ini" 0,0 → 1,0 mm tanpa muat ulang; G1 36/37 cm di ujung grafik dengan SIMULASI; tidak ada permintaan seri selama 8 detik diam (K34); sensus B3 langsung di atas Riwayat sensus; Beranda menaut ke `#hujan`/`#gambut`.
+- Gladi cadangan G01 lulus 2/2 putaran (14 Des, sebelum A11/W10) setelah A10/W09.
+- Riwayat fixture G1 hanya 7 bacaan dalam 48 jam, jadi grafik gambut tampak jarang sebelum peragaan; papan sungguhan (5 detik) akan mengisinya.
 
 **Catatan dari kurasi A10/W09 (13 Des):**
 - Uji stack lolos: Kuning tangkapan → Sedang ditangani → tutup dengan catatan + Pemeriksaan (ICS) → Pengumpulan larva (petugas) → Rekap 2/2 ditutup, PDF menulis "Sudah ditindaklanjuti" dan hujan 45,2 mm.

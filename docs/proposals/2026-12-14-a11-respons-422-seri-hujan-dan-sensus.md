@@ -1,6 +1,6 @@
 # Usulan: tambahkan respons 422 pada `getRainDailySeries` dan `listCensusSurveys`
 
-**Dari:** A11 (api) · **Tanggal:** 14 Des 2026 · **Status:** usulan.
+**Dari:** A11 (api) · **Tanggal:** 14 Des 2026 · **Status:** diterima (K55, kontrak 1.0.6; `listActions` ikut ditambahkan).
 
 ## Masalah
 
