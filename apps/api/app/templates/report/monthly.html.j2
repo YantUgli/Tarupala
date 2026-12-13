@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Rekap PHT {{ month_label }} – {{ coop.name }}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 20mm 16mm;
+    @bottom-left { font-family: "DejaVu Sans", sans-serif; content: "Tarupala · Rekap PHT {{ month_label }}"; font-size: 8pt; color: #444; }
+    @bottom-right { font-family: "DejaVu Sans", sans-serif; content: "Halaman " counter(page) " dari " counter(pages); font-size: 8pt; color: #444; }
+  }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; line-height: 1.4; color: #111; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; }
+  h2 { font-size: 11pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 0.4mm solid #111; break-after: avoid; }
+  .brand { font-size: 10pt; font-weight: bold; letter-spacing: 0.6mm; text-transform: uppercase; }
+  .kop { border-bottom: 0.8mm solid #111; padding-bottom: 3mm; }
+  .kop p { margin: 0.5mm 0; }
+  .note { margin: 4mm 0 0; padding: 2mm 3mm; border: 0.3mm solid #111; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 0.25mm solid #666; padding: 1.2mm 1.6mm; text-align: left; vertical-align: top; }
+  th { background: #e6e6e6; font-weight: bold; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .level { font-weight: bold; white-space: nowrap; }
+  .open { font-weight: bold; }
+  .tag { font-style: italic; }
+  .empty { margin: 1mm 0; font-style: italic; }
+  .bar { display: block; height: 2.2mm; background: #333; }
+  .bar-cell { width: 38%; }
+  .small { font-size: 8pt; color: #333; }
+</style>
+</head>
+<body>
+<div class="kop">
+  <div class="brand">Tarupala</div>
+  <h1>Rekap Bulanan PHT – {{ month_label }}</h1>
+  <p><strong>{{ coop.name }}</strong></p>
+  <p>{{ coop.location }} · luas {{ coop.area }} ha</p>
+  <p class="small">Dibuat {{ generated_label }}</p>
+</div>
+
+{% if has_simulated %}
+<p class="note">Sebagian data dalam rekap ini berasal dari perangkat simulasi (peragaan) dan ditandai <em>simulasi</em> pada barisnya.</p>
+{% endif %}
+
+<h2>Ringkasan</h2>
+<table>
+  <tbody>
+  {% for label, value in summary_rows %}
+    <tr><th style="width:55%">{{ label }}</th><td class="num">{{ value }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Peringatan dan tindak lanjut</h2>
+{% if alerts %}
+<table>
+  <thead><tr><th>Dibuka</th><th>Level</th><th>Peringatan</th><th>Lokasi</th><th>Tindak lanjut</th></tr></thead>
+  <tbody>
+  {% for a in alerts %}
+    <tr>
+      <td>{{ a.opened }}</td>
+      <td class="level">{{ a.level }}</td>
+      <td>{{ a.title }}{% if a.simulated %} <span class="tag">(simulasi)</span>{% endif %}</td>
+      <td>{{ a.place }}</td>
+      <td>{% if a.resolved %}Sudah ditindaklanjuti{% if a.note %}: {{ a.note }}{% endif %}{% else %}<span class="open">belum ditindaklanjuti</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Tidak ada peringatan kuning atau merah pada bulan ini.</p>
+{% endif %}
+
+<h2>Tindakan PHT</h2>
+{% if actions %}
+<table>
+  <thead><tr><th>Tanggal</th><th>Tindakan</th><th>Blok</th><th>Jumlah</th><th>Pelaku</th><th>Catatan</th></tr></thead>
+  <tbody>
+  {% for a in actions %}
+    <tr><td>{{ a.when }}</td><td>{{ a.type }}</td><td>{{ a.block }}</td><td>{{ a.quantity }}</td><td>{{ a.by }}</td><td>{{ a.description }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Tidak ada tindakan tercatat pada bulan ini.</p>
+{% endif %}
+
+<h2>Sensus</h2>
+{% if surveys %}
+<table>
+  <thead><tr><th>Tanggal</th><th>Blok</th><th class="num">Pokok diamati</th><th class="num">Pokok terserang</th><th class="num">Luas (ha)</th><th class="num">Terserang per ha</th><th class="num">Pelepah rusak</th><th>Petugas</th></tr></thead>
+  <tbody>
+  {% for s in surveys %}
+    <tr><td>{{ s.date }}</td><td>{{ s.block }}</td><td class="num">{{ s.observed }}</td><td class="num">{{ s.attacked }}</td><td class="num">{{ s.area }}</td><td class="num">{{ s.per_ha }}</td><td class="num">{{ s.frond }}</td><td>{{ s.by }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="small">Terserang per ha dan pelepah rusak dihitung server dari angka mentah isian sensus.</p>
+{% else %}
+<p class="empty">Tidak ada isian sensus pada bulan ini.</p>
+{% endif %}
+
+<h2>Tangkapan mingguan</h2>
+{% if weeks %}
+<table>
+  <thead>
+    <tr><th>Minggu</th><th class="num">Rata-rata per perangkap</th>
+    {% for s in sentinels %}<th class="num">{{ s.code }}{% if s.simulated %}<br><span class="tag">simulasi</span>{% endif %}</th>{% endfor %}
+    <th class="bar-cell">Rata-rata (ambang {{ threshold }})</th></tr>
+  </thead>
+  <tbody>
+  {% for w in weeks %}
+    <tr><td>{{ w.label }}</td><td class="num">{{ w.average }}</td>
+    {% for v in w.cells %}<td class="num">{{ v }}</td>{% endfor %}
+    <td class="bar-cell">{% if w.bar is not none %}<span class="bar" style="width: {{ w.bar }}%"></span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="small">Rata-rata = total tangkapan minggu itu dibagi jumlah sentinel yang punya data tangkapan pada minggu itu. Batang dibandingkan dengan nilai terbesar atau ambang.</p>
+{% else %}
+<p class="empty">Belum ada minggu tangkapan pada bulan ini.</p>
+{% endif %}
+</body>
+</html>
