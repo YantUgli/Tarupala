@@ -271,6 +271,16 @@ describe("Tutup peringatan (L-A3)", () => {
     expect(within(panel).getByRole("button", { name: "Tutup peringatan" })).toBeInTheDocument();
   });
 
+  it("desktop 1280: sesudah berhasil menutup, alamat pindah ke rincian (bukan tetap /tutup)", async () => {
+    await openAs("manager", `/dasbor/peringatan/${CATCH}/tutup`, 1280);
+    const panel = await screen.findByTestId("alert-panel");
+    await within(panel).findByTestId("close-panel");
+    fireEvent.change(within(panel).getByLabelText(/Catatan penutupan/), { target: { value: "Sudah dicek." } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Tutup peringatan" }));
+    await waitFor(() => expect(location.pathname).toBe(`/dasbor/peringatan/${CATCH}`));
+    expect(await screen.findByTestId("alert-resolution")).toHaveTextContent("Sudah dicek.");
+  });
+
   it("petugas lapangan tidak membuka rute tutup", async () => {
     expect(canOpen("field_officer", `/dasbor/peringatan/${CATCH}/tutup`)).toBe(false);
     expect(canOpen("manager", `/dasbor/peringatan/${CATCH}/tutup`)).toBe(true);
@@ -362,8 +372,8 @@ describe("Catat hasil cek (L-A4)", () => {
     const actions = await screen.findByTestId("fold-actions");
     await waitFor(() => expect(within(actions).getByTestId("alert-action")).toHaveTextContent("Cek pucuk di blok B3."));
     expect(within(actions).getByTestId("alert-action")).toHaveTextContent("Petugas Lapangan Contoh");
-    // the per-block list was asked, filtered by this alert on the client (no alert_id parameter in the contract)
-    expect(log.some((l) => l.method === "GET" && l.path.endsWith("/actions"))).toBe(true);
+    // getAlert.actions[] is the only source: no listActions calls
+    expect(log.some((l) => l.method === "GET" && l.path.endsWith("/actions"))).toBe(false);
   });
 
   it("422 dari server → kalimat di atas tombol, isian tetap", async () => {
@@ -421,6 +431,28 @@ describe("Rekap: PDF (L-R1)", () => {
     expect(await screen.findByRole("link", { name: "Unduh PDF" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Buat PDF" })).toBeNull();
     expect(screen.getByTestId("pdf-made")).toHaveTextContent("Dibuat 15 Des 2026, 07.00 WIB (otomatis)");
+  });
+
+  it("berkas sudah ada → 'Buat ulang PDF' di samping 'Unduh PDF', 'Dibuat' diperbarui", async () => {
+    seedReportFile("2026-12", null, "2026-12-15T00:00:00Z");
+    await openAs("ics_officer", "/dasbor/rekap");
+    await screen.findByRole("link", { name: "Unduh PDF" });
+    expect(screen.getByTestId("pdf-made")).toHaveTextContent("Dibuat 15 Des 2026, 07.00 WIB (otomatis)");
+    fireEvent.click(screen.getByRole("button", { name: "Buat ulang PDF" }));
+    expect(await screen.findByRole("button", { name: "Membuat PDF…" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByTestId("pdf-made")).toHaveTextContent("oleh Petugas ICS Contoh"));
+    expect(screen.getByRole("button", { name: "Buat ulang PDF" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Unduh PDF" })).toBeInTheDocument();
+    expect(sent("POST", "/reports/monthly/2026-12/pdf")).toHaveLength(1);
+  });
+
+  it("gagal membuat ulang → kalimat yang sama dengan Buat PDF, tautan unduh tetap", async () => {
+    seedReportFile("2026-12");
+    server.use(http.post(path("generateMonthlyReportPdf"), () => problem(404, "not_found")));
+    await openAs("manager", "/dasbor/rekap");
+    fireEvent.click(await screen.findByRole("button", { name: "Buat ulang PDF" }));
+    expect(await screen.findByText("PDF belum bisa dibuat. Coba lagi sebentar.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Unduh PDF" })).toBeInTheDocument();
   });
 
   it("berkas bulan lain tidak dihitung: bulan terpilih tanpa berkas tetap 'Buat PDF'", async () => {

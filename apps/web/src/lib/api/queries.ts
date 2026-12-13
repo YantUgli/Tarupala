@@ -347,35 +347,6 @@ export function useCreateAction(cooperativeId: string) {
   });
 }
 
-/**
- * Actions of one alert for "Tindakan yang dicatat". listActions has no `alert_id` filter yet
- * (docs/proposals/2026-12-13-w09-listactions-alert-id.md), so this asks per block and keeps the
- * rows whose alert_id matches. Pages are read until the alert's block has no older ones (max 5).
- */
-export function useAlertActions(cooperativeId: string | undefined, alertId: string | undefined, blockId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["actions", cooperativeId, alertId, blockId ?? null],
-    enabled: Boolean(cooperativeId && alertId),
-    staleTime: 0,
-    retry: false,
-    queryFn: async () => {
-      const found: Schemas["Action"][] = [];
-      let before: string | undefined;
-      for (let page = 0; page < 5; page++) {
-        const r = await unwrap(
-          api.GET("/cooperatives/{cooperative_id}/actions", {
-            params: { path: { cooperative_id: cooperativeId! }, query: { block_id: blockId ?? undefined, limit: 50, before } },
-          }),
-        );
-        found.push(...r.items.filter((a) => a.alert_id === alertId));
-        if (!r.next_before) break;
-        before = r.next_before;
-      }
-      return found;
-    },
-  });
-}
-
 /** listMonthlyReportFiles, loaded once per visit to Rekap; generating a PDF reloads it. Office roles only. */
 export function useReportFiles(cooperativeId: string | undefined, enabled: boolean) {
   return useQuery({

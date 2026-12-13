@@ -98,6 +98,17 @@ function PdfControls({ cooperativeId, period, timeZone, role }: { cooperativeId:
   const generate = useGenerateReportPdf(cooperativeId, period);
   if (!allowed) return null;
   const file = files.data?.items.find((f) => f.period === period);
+  const button = (label: string, testId: string) => (
+    <Button variant="secondary" onClick={() => generate.mutate()} disabled={generate.isPending} data-testid={testId}>
+      <FileDown aria-hidden />
+      {generate.isPending ? "Membuat PDF…" : label}
+    </Button>
+  );
+  const failed = generate.isError && (
+    <p role="alert" className="text-body">
+      PDF belum bisa dibuat. Coba lagi sebentar.
+    </p>
+  );
   return (
     <div data-testid="pdf-controls" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
       {file ? (
@@ -106,23 +117,18 @@ function PdfControls({ cooperativeId, period, timeZone, role }: { cooperativeId:
             <FileDown aria-hidden />
             Unduh PDF
           </a>
+          {button("Buat ulang PDF", "pdf-regenerate")}
           <p data-testid="pdf-made" className="text-label text-muted-foreground">
             Dibuat {fmtDateTime(file.generated_at, timeZone)} ({file.generated_by ? `oleh ${file.generated_by.name}` : "otomatis"})
           </p>
+          {failed}
         </>
       ) : files.isPending ? null : files.isError ? (
         <p className="text-body text-muted-foreground">Daftar PDF belum bisa diambil.</p>
       ) : (
         <>
-          <Button variant="secondary" onClick={() => generate.mutate()} disabled={generate.isPending} data-testid="pdf-generate">
-            <FileDown aria-hidden />
-            {generate.isPending ? "Membuat PDF…" : "Buat PDF"}
-          </Button>
-          {generate.isError && (
-            <p role="alert" className="text-body">
-              PDF belum bisa dibuat. Coba lagi sebentar.
-            </p>
-          )}
+          {button("Buat PDF", "pdf-generate")}
+          {failed}
         </>
       )}
     </div>

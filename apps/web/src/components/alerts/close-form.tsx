@@ -79,8 +79,8 @@ export function CloseAlertForm({ alert, onDone, onCancel }: { alert: AlertDetail
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const text = note.trim();
-    resolve.mutate(
-      {
+    resolve
+      .mutateAsync({
         resolution_note: text,
         action: withAction
           ? {
@@ -93,15 +93,14 @@ export function CloseAlertForm({ alert, onDone, onCancel }: { alert: AlertDetail
               unit: unit.trim() || null,
             }
           : undefined,
-      },
-      {
-        onSuccess: () => {
-          setDone(true);
-          onDone();
-        },
-        onError: (e) => setErrors({ form: followUpError(e, "tutup") }),
-      },
-    );
+      })
+      // Not mutate()'s callbacks: closing reloads the detail, which can unmount this form
+      // (desktop panel) before they run, and the address would stay on /tutup.
+      .then(() => {
+        setDone(true);
+        onDone();
+      })
+      .catch((e) => setErrors({ form: followUpError(e, "tutup") }));
   }
 
   return (

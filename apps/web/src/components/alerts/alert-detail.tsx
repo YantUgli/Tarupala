@@ -17,8 +17,6 @@ import {
 } from "@/lib/alerts";
 import type { Overview, Schemas } from "@/lib/api/client";
 import { fmtDate, fmtNum, fmtRaw, fmtTime, fmtWeekdayDateTime, localDate } from "@/lib/format";
-import { useAlertActions } from "@/lib/api/queries";
-import { useSession } from "@/lib/session/context";
 import { cn } from "@/lib/utils";
 import { CloseAlertForm } from "./close-form";
 import { FollowUpBar } from "./follow-up-bar";
@@ -193,12 +191,8 @@ function Messages({ alert, timeZone }: { alert: AlertDetail; timeZone: string })
 }
 
 function Actions({ alert, timeZone }: { alert: AlertDetail; timeZone: string }) {
-  const { cooperative } = useSession();
-  // getAlert carries actions[]; the per-block list (listActions, filtered here) covers an API
-  // that does not fill it, and shows a new action at once. Same id twice counts once.
-  const listed = useAlertActions(cooperative.id, alert.id, alert.block_id);
-  const byId = new Map([...alert.actions, ...(listed.data ?? [])].map((a) => [a.id, a]));
-  const actions = [...byId.values()].sort((a, b) => b.performed_at.localeCompare(a.performed_at));
+  // getAlert carries actions[]; saving an action or closing reloads the detail (cache invalidated).
+  const actions = [...alert.actions].sort((a, b) => b.performed_at.localeCompare(a.performed_at));
   if (!actions.length) return <p className="text-body text-muted-foreground">Belum ada tindakan yang dicatat.</p>;
   return (
     <ul className="space-y-3">
