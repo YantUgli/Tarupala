@@ -2,6 +2,8 @@
 
 import { CircleUserRound, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCensusQueue } from "@/lib/census-sync";
+import { useOptionalSession } from "@/lib/session/context";
 import { ROLE_LABEL, type Me } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useSignOut } from "./use-sign-out";
@@ -27,10 +29,20 @@ export function AccountSummary({ me, tone = "light" }: { me: Me; tone?: "light" 
   );
 }
 
+/** Sentence shown before signing out while isian sensus wait on this phone (W08). */
+export const queuedSignOutWarning = (n: number) =>
+  `Ada ${n} isian yang belum terkirim. Bila keluar, isian tetap tersimpan di HP ini.`;
+
 export function SignOutButton({ className }: { className?: string }) {
   const { signOut, pending } = useSignOut();
+  const { items } = useCensusQueue(useOptionalSession()?.cooperative.id);
+  // The queue belongs to the phone, not the session: signing out never clears it, but say so first.
+  const confirmAndSignOut = () => {
+    if (items.length && !window.confirm(queuedSignOutWarning(items.length))) return;
+    void signOut();
+  };
   return (
-    <Button variant="ghost" className={className} onClick={signOut} disabled={pending}>
+    <Button variant="ghost" className={className} onClick={confirmAndSignOut} disabled={pending}>
       <LogOut aria-hidden />
       Keluar
     </Button>

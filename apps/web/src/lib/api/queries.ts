@@ -85,13 +85,13 @@ export const DEVICES_POLL_MS = 5000;
  * listDevices. Loaded once by default; the Perangkat screen passes `poll` so it reloads every
  * 5 s while that screen is open (TanStack stops the interval when its last observer unmounts).
  */
-export function useDevices(cooperativeId: string | undefined, { poll = false }: { poll?: boolean } = {}) {
+export function useDevices(cooperativeId: string | undefined, { poll = false, fresh = false }: { poll?: boolean; fresh?: boolean } = {}) {
   return useQuery({
     queryKey: ["devices", cooperativeId],
     queryFn: () =>
       unwrap(api.GET("/cooperatives/{cooperative_id}/devices", { params: { path: { cooperative_id: cooperativeId! } } })),
     enabled: Boolean(cooperativeId),
-    staleTime: poll ? 0 : Infinity,
+    staleTime: poll || fresh ? 0 : Infinity,
     refetchInterval: poll ? DEVICES_POLL_MS : false,
     refetchIntervalInBackground: false,
   });

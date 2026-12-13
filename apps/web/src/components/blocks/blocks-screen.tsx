@@ -4,8 +4,9 @@ import { useState } from "react";
 import { SimBadge } from "@/components/sim-badge";
 import { EmptyState } from "@/components/states/empty-state";
 import { PageSkeleton } from "@/components/states/skeleton";
-import { useBlocks, useMonitoringPoints } from "@/lib/api/queries";
+import { useBlocks, useDevices, useMonitoringPoints } from "@/lib/api/queries";
 import type { Schemas } from "@/lib/api/client";
+import { isServerVirtualDevice, onlineWord } from "@/lib/demo";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { useSession } from "@/lib/session/context";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
@@ -24,14 +25,25 @@ export function riskText(b: Block): string {
   return `Masa rawan bulan ke-${b.high_risk_window.month_no}, sampai ${fmtDate(b.high_risk_window.ends_on)}`;
 }
 
-/** What feeds the point now, in words: "Papan TRP-D01", "Simulasi TRP-SIM-02", or offline. */
-function sourceWord(p: Point): string {
+type Device = Schemas["Device"];
+
+/**
+ * What feeds the point now, in words: "Papan TRP-D01", "Simulasi TRP-SIM-02", or offline. A
+ * board that is offline or has never reported says so, with the same words as the Perangkat
+ * screen (`onlineWord` from listDevices: is_offline, last_seen_at; never counted here).
+ * The server's own virtual device does not report on its own, so it gets no such word.
+ */
+export function sourceWord(p: Point, devices: Device[] | undefined): string {
   if (!p.is_active) return "Tidak aktif";
   if (!p.source) return "Offline: belum ada sensor yang dipetakan";
-  return `${p.source.is_simulated ? "Simulasi" : "Papan"} ${p.source.device_uid}`;
+  const base = `${p.source.is_simulated ? "Simulasi" : "Papan"} ${p.source.device_uid}`;
+  const device = devices?.find((d) => d.id === p.source!.device_id);
+  if (!device || isServerVirtualDevice(device)) return base;
+  const word = onlineWord(device);
+  return word === "Online" ? base : `${base} · ${word.toLowerCase()}`;
 }
 
-function PointRow({ p }: { p: Point }) {
+function PointRow({ p, devices }: { p: Point; devices: Device[] | undefined }) {
   return (
     <li data-testid={`block-point-${p.code}`} className="py-2.5">
       <div className="flex items-center gap-3">
@@ -40,15 +52,15 @@ function PointRow({ p }: { p: Point }) {
         {p.source?.is_simulated && p.is_active && <SimBadge />}
       </div>
       <p data-testid="point-source" className="mt-0.5 pl-[3.25rem]">
-        {sourceWord(p)}
+        {sourceWord(p, devices)}
       </p>
     </li>
   );
 }
 
-function PointList({ points }: { points: Point[] }) {
+function PointList({ points, devices }: { points: Point[]; devices: Device[] | undefined }) {
   if (!points.length) return <p className="text-body text-muted-foreground">Belum ada titik pantau di blok ini.</p>;
-  return <ul className="divide-y divide-border text-body">{points.map((p) => <PointRow key={p.id} p={p} />)}</ul>;
+  return <ul className="divide-y divide-border text-body">{points.map((p) => <PointRow key={p.id} p={p} devices={devices} />)}</ul>;
 }
 
 function Facts({ b }: { b: Block }) {
@@ -74,6 +86,8 @@ export function BlocksScreen() {
   const { cooperative } = useSession();
   const blocks = useBlocks(cooperative.id);
   const points = useMonitoringPoints(cooperative.id, { fresh: true });
+  // Offline words come from listDevices; if it cannot be read the screen still shows the sources.
+  const devices = useDevices(cooperative.id, { fresh: true });
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -95,7 +109,7 @@ export function BlocksScreen() {
               <Facts b={b} />
             </div>
             <h3 className="mt-4 text-body-lg font-bold">Titik pantau</h3>
-            <PointList points={pointsOf(b)} />
+            <PointList points={pointsOf(b)} devices={devices.data?.items} />
           </li>
         ))}
       </ul>
@@ -146,7 +160,7 @@ export function BlocksScreen() {
           <Facts b={selected} />
         </div>
         <h3 className="mt-4 text-body-lg font-bold">Titik pantau</h3>
-        <PointList points={pointsOf(selected)} />
+        <PointList points={pointsOf(selected)} devices={devices.data?.items} />
       </section>
     </div>
   );

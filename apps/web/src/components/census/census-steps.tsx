@@ -1,12 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Minus, Plus, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, HardDriveDownload, Minus, Plus, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PageSkeleton } from "@/components/states/skeleton";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { api, type Schemas } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/client";
 import { useBlocks } from "@/lib/api/queries";
 import {
   buildCensusPayload,
@@ -19,6 +19,8 @@ import {
   stepOfField,
   type CensusFormValues,
 } from "@/lib/census";
+import { enqueueSurvey } from "@/lib/census-queue";
+import { flushQueue, shouldQueue, submitSurvey, useCensusSync } from "@/lib/census-sync";
 import { fmtClock, fmtDate, fmtDec, fmtNum, fmtWeekdayDate, localDate } from "@/lib/format";
 import { homeFor } from "@/lib/nav";
 import { useSession } from "@/lib/session/context";
@@ -239,19 +241,22 @@ function ResultNumbers({ perHa, frondPct }: { perHa: number; frondPct: number | 
   );
 }
 
-type Phase = "form" | "sent" | "unsent" | "conflict";
+/** "queued" = stored on the phone and waiting (L-C5); "unsent" = could not even be stored there. */
+type Phase = "form" | "sent" | "queued" | "unsent" | "conflict";
 
 /**
  * Sensus per langkah (D04 L-C1–L-C5, W05): blok + tanggal → pokok → luas + pelepah → periksa
  * dan kirim. One question per step, the same steps on phone and desktop (a ±560 px card).
- * The survey `id` is made once per isian, so "Coba kirim sekarang" after a network error
- * resends the same isian (idempotent: 200, never a second survey). No offline queue (P1).
+ * The survey `id` is made once per isian. An isian that fails on the network, a 5xx or an ended
+ * session goes into the IndexedDB queue (W08) and is resent with the same id (idempotent:
+ * 200, never a second survey), by itself or with "Coba kirim sekarang".
  * The census limit (5) is never shown: field officers may not read getSettings (D04).
  */
 export function CensusSteps() {
   const { me, cooperative } = useSession();
   const blocks = useBlocks(cooperative.id);
   const queryClient = useQueryClient();
+  const sync = useCensusSync();
   const today = () => localDate(new Date().toISOString(), cooperative.timezone);
 
   const [surveyId, setSurveyId] = useState(uuidv4);
@@ -326,39 +331,41 @@ export function CensusSteps() {
       return;
     }
     firstAttempt.current ??= new Date();
+    const payload = buildCensusPayload(parsed.data, surveyId, firstAttempt.current);
     setSending(true);
-    let result;
-    try {
-      result = await api.POST("/cooperatives/{cooperative_id}/census-surveys", {
-        params: { path: { cooperative_id: cooperative.id } },
-        body: buildCensusPayload(parsed.data, surveyId, firstAttempt.current),
+    const outcome = await submitSurvey(cooperative.id, payload);
+    if (shouldQueue(outcome)) {
+      // No answer, a 5xx, or the session ended (401): the isian must not be lost (D04 baris 126).
+      // For 401 the API client already sends the app to /masuk; the queue sends it after sign-in.
+      const saved = await enqueueSurvey({
+        id: surveyId,
+        cooperative_id: cooperative.id,
+        payload,
+        block_code: block?.code ?? "",
+        saved_at: new Date().toISOString(),
       });
-    } catch {
-      // No answer at all (no signal, server unreachable): keep the isian and its id.
       setSending(false);
-      setPhase("unsent");
+      // Not even storable here (no IndexedDB): the isian stays on this screen, as in W05.
+      if (saved) setPhase("queued");
+      else if (outcome.kind !== "unauthorized") setPhase("unsent");
       return;
     }
     setSending(false);
-    const { data, error, response } = result;
-    if (data) {
+    if (outcome.kind === "ok") {
       // 201 new, 200 resend of the same id. Refresh the Beranda now (Merah from the backend),
       // without adding a poll: this only refetches the one shared overview query.
-      setSent(data);
+      setSent(outcome.survey);
       setPhase("sent");
       void queryClient.invalidateQueries({ queryKey: ["overview", cooperative.id] });
       return;
     }
-    // 401: the session guard in the API client sends the app to /masuk (D04 4.0).
-    if (response.status === 401) return;
-    if (response.status === 409) {
+    if (outcome.kind === "conflict") {
       setPhase("conflict");
       return;
     }
-    const problems = (error as { errors?: { field: string; message: string }[] } | undefined)?.errors ?? [];
-    if (response.status === 422 && problems.length) {
+    if (outcome.kind === "invalid" && outcome.problems.length) {
       const errs: Errors = {};
-      for (const p of problems) {
+      for (const p of outcome.problems) {
         const name = p.field.split(/[.[\]]/).filter(Boolean).pop() ?? p.field;
         errs[name] ??= p.message;
       }
@@ -368,6 +375,13 @@ export function CensusSteps() {
     setPhase("unsent");
   }
 
+  /** "Coba kirim sekarang" on the stored-on-phone screen: send the whole queue once. */
+  async function retryQueued() {
+    setSending(true);
+    await flushQueue(cooperative.id, queryClient);
+    setSending(false);
+  }
+
   const homeHref = homeFor(me);
   const homeLink = (
     <Link href={homeHref} className={buttonVariants({ variant: "secondary" })}>
@@ -375,13 +389,19 @@ export function CensusSteps() {
     </Link>
   );
 
+  // The queue may send (or drop) this isian while its "Tersimpan di HP" screen is open.
+  const sentLater = phase === "queued" ? sync.sent[surveyId] : undefined;
+  const droppedLater = phase === "queued" ? sync.dropped[surveyId] : undefined;
+  const result = sentLater ?? (phase === "sent" ? sent : null);
+
   let body: ReactNode;
-  if (phase === "sent" && sent) {
+  if (result) {
+    const done = result;
     body = (
       <ResultScreen
         testId="census-sent"
         icon={<CircleCheck className="size-12" />}
-        title={`Terkirim ${fmtClock(sent.received_at, cooperative.timezone)}`}
+        title={`Terkirim ${fmtClock(done.received_at, cooperative.timezone)}`}
         actions={
           <>
             <Button onClick={startNew}>Isi blok lain</Button>
@@ -390,9 +410,31 @@ export function CensusSteps() {
         }
       >
         <p>
-          Sensus blok {sent.block_code}, {fmtDate(sent.surveyed_at)}.
+          Sensus blok {done.block_code}, {fmtDate(done.surveyed_at)}.
         </p>
-        <ResultNumbers perHa={sent.attacked_palms_per_ha} frondPct={sent.damaged_frond_pct} />
+        <ResultNumbers perHa={done.attacked_palms_per_ha} frondPct={done.damaged_frond_pct} />
+      </ResultScreen>
+    );
+  } else if (phase === "queued" && !droppedLater) {
+    body = (
+      <ResultScreen
+        testId="census-queued"
+        icon={<HardDriveDownload className="size-12" />}
+        title="Tersimpan di HP, belum terkirim"
+        actions={
+          <>
+            <Button onClick={retryQueued} disabled={sending}>
+              {sending ? "Mengirim…" : "Coba kirim sekarang"}
+            </Button>
+            <Button variant="secondary" onClick={startNew}>
+              Isi blok lain
+            </Button>
+            {homeLink}
+          </>
+        }
+      >
+        <p>Isian aman di HP ini. Akan terkirim sendiri begitu ada sambungan.</p>
+        {sync.lastFailed && <p className="text-muted-foreground">Server belum bisa dihubungi. Isian tetap tersimpan.</p>}
       </ResultScreen>
     );
   } else if (phase === "unsent") {
@@ -416,7 +458,7 @@ export function CensusSteps() {
         <p className="text-muted-foreground">Server belum bisa dihubungi. Jangan tutup halaman ini, lalu coba kirim lagi saat ada sinyal.</p>
       </ResultScreen>
     );
-  } else if (phase === "conflict") {
+  } else if (phase === "conflict" || droppedLater) {
     body = (
       <ResultScreen
         testId="census-conflict"
@@ -429,7 +471,11 @@ export function CensusSteps() {
           </>
         }
       >
-        <p>Nomor isian ini sudah tersimpan di server dengan angka yang berbeda. Mulai isian baru untuk blok ini.</p>
+        {droppedLater?.reason === "invalid" ? (
+          <p>Server menolak isian ini{droppedLater.message ? `: ${droppedLater.message}` : "."} Mulai isian baru untuk blok ini.</p>
+        ) : (
+          <p>Nomor isian ini sudah tersimpan di server dengan angka yang berbeda. Mulai isian baru untuk blok ini.</p>
+        )}
       </ResultScreen>
     );
   } else {

@@ -5,7 +5,7 @@ import { SimBadge } from "@/components/sim-badge";
 import { EmptyState } from "@/components/states/empty-state";
 import { PageSkeleton } from "@/components/states/skeleton";
 import { useDevices, useOverview } from "@/lib/api/queries";
-import { fmtInterval, HARDWARE_WORD, onlineWord, type Device } from "@/lib/demo";
+import { fmtInterval, HARDWARE_WORD, isServerVirtualDevice, onlineWord, type Device } from "@/lib/demo";
 import { fmtTime } from "@/lib/format";
 import { useSession } from "@/lib/session/context";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
@@ -14,10 +14,6 @@ function lastTime(d: Device, tz: string): string {
   return d.last_seen_at ? fmtTime(d.last_seen_at, tz, true) : "belum ada";
 }
 
-/** Server-owned virtual device (TRP-SIM-01) does not report on an interval (W06 curation note). */
-function isServerVirtualDevice(d: Device): boolean {
-  return d.is_simulated && d.device_uid === "TRP-SIM-01";
-}
 
 function interval(d: Device): string {
   if (isServerVirtualDevice(d)) return "Dipakai server (riwayat dan input tiruan)";

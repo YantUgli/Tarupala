@@ -236,14 +236,13 @@ describe("Sensus per langkah HP 360 (L-C1–L-C5)", () => {
     expect(recorder.log.some((l) => l.key.endsWith("/settings"))).toBe(false);
   });
 
-  it("network error → neutral Belum terkirim, then Coba kirim sekarang resends the same id → Terkirim", async () => {
+  it("network error → neutral Tersimpan di HP, then Coba kirim sekarang resends the same id → Terkirim", async () => {
     await openCensus("field_officer");
     await fillDemo();
     server.use(http.post(SUBMIT_MSW, () => HttpResponse.error(), { once: true }));
     send();
-    const unsent = await screen.findByTestId("census-unsent");
-    expect(within(unsent).getByRole("heading", { level: 1 })).toHaveTextContent("Belum terkirim");
-    expect(unsent).toHaveTextContent("Isian masih ada di layar ini.");
+    const unsent = await screen.findByTestId("census-queued");
+    expect(within(unsent).getByRole("heading", { level: 1 })).toHaveTextContent("Tersimpan di HP, belum terkirim");
     expect(statusColours()).toHaveLength(0);
 
     fireEvent.click(within(unsent).getByRole("button", { name: "Coba kirim sekarang" }));
@@ -264,7 +263,7 @@ describe("Sensus per langkah HP 360 (L-C1–L-C5)", () => {
       }, { once: true }),
     );
     send();
-    await screen.findByTestId("census-unsent");
+    await screen.findByTestId("census-queued");
     fireEvent.click(screen.getByRole("button", { name: "Coba kirim sekarang" }));
     expect(await screen.findByTestId("census-sent")).toHaveTextContent("6,0 pokok terserang per ha");
     const ids = new Set(submits().map((s) => s.body!.id));
@@ -358,7 +357,7 @@ describe("Sensus per langkah HP 360 (L-C1–L-C5)", () => {
     expect(recorder.log.filter((l) => l.key.endsWith("/blocks"))).toHaveLength(1);
   });
 
-  it("401 while sending → /masuk (the isian on screen may be lost in P0)", async () => {
+  it("401 while sending → /masuk (the isian stays in the phone queue, see w08.test)", async () => {
     await openCensus("field_officer");
     await fillDemo();
     act(() => mockSession.set(null));
