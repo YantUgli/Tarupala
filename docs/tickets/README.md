@@ -26,8 +26,8 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `A07-device-offline.md` | api (+ cek web) | Pemberitahuan `device_offline` (04 §4.9, DO-01..07), tutup otomatis, tanpa pesan | Setelah G01 lulus | Selesai 13 Des, di `main` (K51: pemberitahuan tidak dipicu ulang) |
 | `A08-openwa-terbatas.md` | api | Pengaman OpenWA K50 (hanya `demo`, hanya nomor uji), image dipatok, tes, tech-map | Sekarang (branch `agent/openwa`) | Selesai 13 Des, di `main` (uji HP: satu pesan Kuning berlabel simulasi; nomor di luar daftar uji `failed`) |
 | `W07-grafik-pesan-pengaturan-blok.md` | web | Empat layar P0 yang masih `NotYet`: Grafik kumbang (L-G1, + panggung), Pesan (L-N1), Pengaturan baca (L-S1), Blok & titik baca (L-D3); kepala 360 px | Sekarang | Selesai 13 Des, di `main` (uji `just demo`: grafik 9,3 → 10,3 tanpa muat ulang, panggung (13+9+10+9)÷4, Pesan pratinjau, Blok B3–B6) |
-| `A09-pdf-rekap-bulanan.md` | api | PDF rekap bulanan (Jinja2 + WeasyPrint): buat/unduh/daftar, jadwal tanggal 1 zona koperasi, pengingat `tarupala_monthly_report`, paket sistem di Dockerfile | Sekarang (P1, selesai setelah gladi P0) | Belum mulai |
-| `W08-sensus-luring-dan-perbaikan.md` | web | Antrean sensus IndexedDB (jalan di HTTP biasa), kirim ulang otomatis dengan `id` sama, kartu "belum terkirim"; service worker hanya di secure context; dua perbaikan kurasi W07 | Sekarang (P1, selesai setelah gladi P0) | Belum mulai |
+| `A09-pdf-rekap-bulanan.md` | api | PDF rekap bulanan (Jinja2 + WeasyPrint): buat/unduh/daftar, jadwal tanggal 1 zona koperasi, pengingat `tarupala_monthly_report`, paket sistem di Dockerfile | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (383 tes; uji stack: 404/403/201, buat ulang satu baris, PDF 2 hlm cocok dengan rekap; image api 390 → 516 MB) |
+| `W08-sensus-luring-dan-perbaikan.md` | web | Antrean sensus IndexedDB (jalan di HTTP biasa), kirim ulang otomatis dengan `id` sama, kartu "belum terkirim"; service worker hanya di secure context; dua perbaikan kurasi W07 | Sekarang (P1, selesai setelah gladi P0) | Selesai 13 Des, di `main` (224 tes; uji lewat HTTP non-secure: luring → antrean, bertahan saat muat ulang, terkirim sendiri saat online dan saat api hidup lagi, tanpa isian dobel) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
@@ -35,6 +35,12 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 
 - **Tiket api berikutnya (A06):** `messages.py` mengisi `sumber` untuk `tarupala_alert_peat` dari `evidence.simulated_points` (`fmt_source(evidence.get("simulated_points", []), [kode titik])`). Lima tes yang patah terhadap 1.0.4 harus hijau lagi: `test_alert_applier.py` (×2), `test_dashboard.py` (×2, termasuk butir info dan 5 pesan `OverviewDemo`), `test_demo_alerts.py` (×1). Tambahkan tes 422 untuk parameter kueri.
 - **Tiket web berikutnya (W06):** `pnpm gen:api`. 15 tes gagal karena `OverviewDemo` sekarang memuat butir info `a…00f2` dan 5 pesan (`alerts.test.tsx`, Beranda, mode panggung, daftar petugas). Sesuaikan tes dan handler MSW; Beranda tetap menampilkan butir info dengan gaya netral.
+
+**Catatan dari kurasi A09/W08 (13 Des):**
+- PDF rekap menulis hujan "45,20 mm", halaman web "45,2 mm": samakan ke satu desimal di PDF.
+- Tombol "Unduh PDF" dan daftar berkas rekap di web belum ada (tiket web setelah A09).
+- W08 tidak memakai service worker; alasan agent tidak tercatat di kurasi. Bila PWA dibutuhkan di VPS (HTTPS), buat tiket tersendiri.
+- W08 belum diuji dari HP sungguhan, dan dua perbaikan kurasi W07 baru terbukti lewat tes unit: cek saat gladi teknis 1.
 
 **Catatan untuk W08+ (dari kurasi W07):**
 - Grafik: bila semua perangkap offline, tulisan "Minggu ini: tidak ada data" menyesatkan karena tabel tetap berangka; ganti "Belum ada rata-rata: semua perangkap offline" (dari `overview.offline_points`).
