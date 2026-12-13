@@ -118,6 +118,11 @@ export function fmtInterval(seconds: number): string {
   return `${seconds} detik`;
 }
 
+/** Server-owned virtual device (TRP-SIM-01) does not report on an interval (W06 curation note). */
+export function isServerVirtualDevice(d: Device): boolean {
+  return d.is_simulated && d.device_uid === "TRP-SIM-01";
+}
+
 /** Online/offline in words, neutral (never yellow/red; 04 Bagian 3b). */
 export function onlineWord(d: Device): string {
   if (!d.last_seen_at) return "Belum pernah mengirim";

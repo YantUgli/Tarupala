@@ -2,6 +2,7 @@
 
 import { ChevronRight, ClipboardList } from "lucide-react";
 import Link from "next/link";
+import { QueueCard } from "@/components/census/queue-card";
 import { AlertList } from "@/components/home/alert-card";
 import { openCount } from "@/components/home/home-mobile";
 import { PageSkeleton } from "@/components/states/skeleton";
@@ -35,6 +36,8 @@ export default function FieldHomePage() {
         <span className="flex-1 text-title-mobile">Isi sensus</span>
         <ChevronRight aria-hidden className="size-7 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
       </Link>
+
+      <QueueCard />
 
       {!o ? (
         overview.isPending ? (

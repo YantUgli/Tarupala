@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useApiReady } from "@/components/providers";
@@ -8,6 +9,7 @@ import { PageSkeleton } from "@/components/states/skeleton";
 import { Button } from "@/components/ui/button";
 import { ApiError, isOffline } from "@/lib/api/client";
 import { useMe, useOverview } from "@/lib/api/queries";
+import { useCensusAutoFlush } from "@/lib/census-sync";
 import { fmtClock } from "@/lib/format";
 import { activeCooperative, canOpen, DESTINATIONS, homeFor, type Me } from "@/lib/nav";
 import { SessionContext } from "@/lib/session/context";
@@ -84,6 +86,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
 function SignedIn({ me, pathname, children }: { me: Me; pathname: string; children: ReactNode }) {
   const cooperative = activeCooperative(me);
   const overview = useOverview(cooperative.id);
+  // Isian sensus waiting on this phone are sent whenever the signed-in app is open (W08).
+  useCensusAutoFlush(cooperative.id, useQueryClient());
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const stage = useStage();
   const [accountOpen, setAccountOpen] = useState(false);

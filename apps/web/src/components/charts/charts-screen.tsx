@@ -27,13 +27,25 @@ const valueText = (v: number | null) => (v === null ? "—" : fmtNum(v));
 /** Strictly above the limit, like the alert rule ("lebih dari"); a neutral marker, not an alert. */
 const above = (v: number | null, threshold: number) => v !== null && v > threshold;
 
-function WeekReadout({ series, index }: { series: CatchWeeklySeries; index: number }) {
+export const ALL_OFFLINE_TEXT = "Belum ada rata-rata: semua perangkap offline";
+
+/**
+ * True when every sentinel is offline this week (overview.catch.offline_points lists them all)
+ * and so there is no average. Then "tidak ada data" would mislead: the table still has numbers.
+ */
+export function allTrapsOffline(series: CatchWeeklySeries, offlinePoints: string[] | undefined): boolean {
+  const last = series.weeks.length - 1;
+  if (last < 0 || series.average[last] !== null || !series.sentinels.length || !offlinePoints) return false;
+  return series.sentinels.every((s) => offlinePoints.includes(s.code));
+}
+
+function WeekReadout({ series, index, allOffline }: { series: CatchWeeklySeries; index: number; allOffline: boolean }) {
   const last = series.weeks.length - 1;
   const avg = series.average[index];
   return (
     <p data-testid="week-readout" aria-live="polite" className="text-body">
       <span className="font-bold">{index === last ? "Minggu ini" : `Minggu ${fmtIsoWeek(series.weeks[index])}`}:</span>{" "}
-      {avg === null ? "tidak ada data" : `${fmtDec(avg)} ekor per perangkap`}
+      {avg === null ? (allOffline && index === last ? ALL_OFFLINE_TEXT : "tidak ada data") : `${fmtDec(avg)} ekor per perangkap`}
       <span className="block text-label text-muted-foreground tabular">
         {series.sentinels.map((s) => `${s.code}: ${valueText(s.values[index])}`).join(" · ")}
       </span>
@@ -133,6 +145,7 @@ function AverageCard({
   plotClass,
   selected,
   onSelect,
+  allOffline,
   stage = false,
 }: {
   series: CatchWeeklySeries;
@@ -140,6 +153,7 @@ function AverageCard({
   plotClass: string;
   selected: number | null;
   onSelect: (i: number) => void;
+  allOffline: boolean;
   stage?: boolean;
 }) {
   const last = series.weeks.length - 1;
@@ -155,6 +169,11 @@ function AverageCard({
         <span data-testid="chart-avg" className="text-metric font-extrabold tabular">{avgText(current)}</span>
         <span className="text-body text-muted-foreground">ekor, minggu ini</span>
       </p>
+      {allOffline && (
+        <p data-testid="all-offline" className="mt-2 text-body">
+          {ALL_OFFLINE_TEXT}
+        </p>
+      )}
       <p className="mt-2 text-body">
         Batas <span className="font-bold tabular">{fmtNum(series.threshold)}</span> ekor per perangkap per minggu.
         {above(current, series.threshold) && <span className="ml-2 align-middle"><AboveThresholdBadge /></span>}
@@ -174,7 +193,7 @@ function AverageCard({
       </div>
       {!stage && (
         <div className="mt-4 space-y-1">
-          <WeekReadout series={series} index={selected ?? last} />
+          <WeekReadout series={series} index={selected ?? last} allOffline={allOffline} />
           <p className="text-label text-muted-foreground">
             {simulated ? "Sebagian data simulasi. " : ""}Ketuk batang untuk melihat angkanya.
           </p>
@@ -210,7 +229,7 @@ function SentinelSmalls({ series, blockOf, ceiling }: { series: CatchWeeklySerie
 }
 
 /** Mode panggung (D06, 15-proyektor-grafik + the per-sentinel table so K16 is visible). */
-function StageView({ series, simulated, blockOf }: { series: CatchWeeklySeries; simulated: boolean; blockOf: BlockOf }) {
+function StageView({ series, simulated, blockOf, allOffline }: { series: CatchWeeklySeries; simulated: boolean; blockOf: BlockOf; allOffline: boolean }) {
   const last = series.weeks.length - 1;
   const counted = series.sentinels.map((s) => s.values[last]);
   const sum = counted.every((v) => v !== null) ? counted.reduce<number>((a, v) => a + v!, 0) : null;
@@ -221,7 +240,7 @@ function StageView({ series, simulated, blockOf }: { series: CatchWeeklySeries; 
     <div data-testid="charts-stage" className="grid grid-cols-[minmax(0,1fr)_620px] items-start gap-6">
       <div className="space-y-3">
         <h1 className="text-title font-bold leading-tight">Tangkapan kumbang</h1>
-        <AverageCard series={series} simulated={simulated} plotClass="h-[250px]" selected={null} onSelect={() => {}} stage />
+        <AverageCard series={series} simulated={simulated} plotClass="h-[250px]" selected={null} onSelect={() => {}} allOffline={allOffline} stage />
       </div>
       <div className="space-y-3">
         <h2 className="text-title font-bold leading-tight">Per perangkap, minggu ini</h2>
@@ -259,15 +278,17 @@ export function ChartsScreen() {
   const simulated = series.sentinels.some((s) => s.is_simulated);
   const blockOf: BlockOf = (s) => overview.data?.points.find((p) => p.id === s.monitoring_point_id)?.block_code ?? null;
 
+  const allOffline = allTrapsOffline(series, overview.data?.catch.offline_points);
+
   if (!series.weeks.length) return <p className="text-body">Belum ada data tangkapan.</p>;
-  if (stage) return <StageView series={series} simulated={simulated} blockOf={blockOf} />;
+  if (stage) return <StageView series={series} simulated={simulated} blockOf={blockOf} allOffline={allOffline} />;
 
   if (desktop) {
     const all = series.sentinels.flatMap((s) => s.values);
     return (
       <div className="mx-auto max-w-[1360px] space-y-5">
         <h1 className="text-title">Tangkapan kumbang</h1>
-        <AverageCard series={series} simulated={simulated} plotClass="h-[260px]" selected={selected} onSelect={setSelected} />
+        <AverageCard series={series} simulated={simulated} plotClass="h-[260px]" selected={selected} onSelect={setSelected} allOffline={allOffline} />
         <h2 className="text-heading">Per sentinel</h2>
         <SentinelSmalls series={series} blockOf={blockOf} ceiling={axisCeiling(series.threshold, all)} />
         <h2 className="text-heading">Minggu × sentinel</h2>
@@ -279,7 +300,7 @@ export function ChartsScreen() {
   return (
     <div className="space-y-4">
       <h1 className="text-title-mobile">Tangkapan kumbang</h1>
-      <AverageCard series={series} simulated={simulated} plotClass="h-[200px]" selected={selected} onSelect={setSelected} />
+      <AverageCard series={series} simulated={simulated} plotClass="h-[200px]" selected={selected} onSelect={setSelected} allOffline={allOffline} />
       <h2 className="text-heading">Per perangkap, minggu ini</h2>
       <PerTrapList series={series} blockOf={blockOf} />
       <Button variant="secondary" aria-expanded={asTable} aria-controls="catch-table" onClick={() => setAsTable((v) => !v)}>
