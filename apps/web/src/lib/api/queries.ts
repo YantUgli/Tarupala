@@ -462,3 +462,15 @@ export function useGenerateReportPdf(cooperativeId: string, period: string) {
     onSuccess: () => client.invalidateQueries({ queryKey: ["report-files", cooperativeId] }),
   });
 }
+
+/** L-D4 Kesehatan sistem: loaded when the screen opens, then only by "Muat ulang" (K34, no polling). */
+export function useSystemHealth(cooperativeId: string | undefined) {
+  return useQuery({
+    queryKey: ["system-health", cooperativeId],
+    queryFn: () =>
+      unwrap(api.GET("/cooperatives/{cooperative_id}/system-health", { params: { path: { cooperative_id: cooperativeId! } } })),
+    enabled: Boolean(cooperativeId),
+    staleTime: 0,
+    retry: false,
+  });
+}
