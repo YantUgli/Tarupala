@@ -393,6 +393,8 @@ type DemoState = {
   peatDepth: Map<string, number>;
   seq: Map<string, number>;
   demoMode: boolean;
+  /** evaluateNow already ran once (a repeat creates nothing). */
+  evaluated: boolean;
 };
 
 function freshDemoState(): DemoState {
@@ -403,6 +405,7 @@ function freshDemoState(): DemoState {
     peatDepth: new Map(),
     seq: new Map(),
     demoMode: (getOverviewExample().demo_mode),
+    evaluated: false,
   };
 }
 
@@ -482,6 +485,7 @@ const listDevices = op("listDevices");
 const setMonitoringPointSource = op("setMonitoringPointSource");
 const injectDemoReading = op("injectDemoReading");
 const resetDemo = op("resetDemo");
+const evaluateNow = op("evaluateNow");
 const getMonthlyReportData = op("getMonthlyReportData");
 
 const invalid = (field: string, message: string) => problem(422, "validation_error", "Ada isian yang tidak sah.", { errors: [{ field, message }] });
@@ -731,6 +735,18 @@ const demoHandlers = [
     }
     const result: DemoInjectResult = { device_uid: point.source.device_uid, seq, readings: [reading] };
     return HttpResponse.json(result);
+  }),
+  // W11: the first evaluation creates the example's alert; repeating it changes nothing (idempotent, like the API).
+  http.post(toMswPath(evaluateNow.path), async ({ request }) => {
+    const refused = csrf(request) ?? guard(evaluateNow.roles);
+    if (refused) return refused;
+    const body = (await request.json().catch(() => null)) as { scope?: string } | null;
+    if (!body || !["daily", "weekly", "all"].includes(body.scope ?? "")) return invalid("scope", "Pilih daily, weekly, atau all.");
+    if (!demoState().demoMode) return problem(403, "demo_mode_off", "Fitur peragaan hanya aktif saat demo_mode menyala.");
+    const st = demoState();
+    const created = st.evaluated ? 0 : (evaluateNow.body as { alerts_created: number }).alerts_created;
+    st.evaluated = true;
+    return HttpResponse.json({ ...(evaluateNow.body as object), scope: body.scope, evaluated_at: new Date().toISOString(), alerts_created: created });
   }),
   http.post(toMswPath(resetDemo.path), ({ request }) => {
     const refused = csrf(request) ?? guard(resetDemo.roles);

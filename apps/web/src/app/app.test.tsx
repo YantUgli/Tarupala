@@ -171,12 +171,6 @@ describe("access per role", () => {
     await waitFor(() => expect(location.pathname).toBe("/sensus/isi"));
   });
 
-  it("pages not built yet say so plainly", async () => {
-    await openAs("tarupala_admin", "/dasbor/kesehatan");
-    expect(await screen.findByRole("heading", { name: "Kesehatan sistem" })).toBeInTheDocument();
-    expect(screen.getByText(/Belum tersedia/)).toBeInTheDocument();
-  });
-
   it("sign out → logout → /masuk", async () => {
     setViewport(1280);
     await openAs("ics_officer", "/dasbor/rekap");

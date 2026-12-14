@@ -6,7 +6,7 @@ import { ModuleIcon, type Module } from "@/components/home/module-icon";
 import { SimBadge } from "@/components/sim-badge";
 import { PageSkeleton } from "@/components/states/skeleton";
 import { Button } from "@/components/ui/button";
-import { api, unwrap, type Overview } from "@/lib/api/client";
+import { api, ApiError, unwrap, type Overview } from "@/lib/api/client";
 import { useDevices, useMonitoringPoints, useOverview } from "@/lib/api/queries";
 import {
   DEMO_POINT_CODES,
@@ -21,6 +21,7 @@ import {
   type MonitoringPoint,
 } from "@/lib/demo";
 import { fmtDec, fmtNum, fmtTime } from "@/lib/format";
+import { evaluateText, type EvaluateResult, type EvaluateScope } from "@/lib/health";
 import { useSession } from "@/lib/session/context";
 import { cn } from "@/lib/utils";
 
@@ -88,6 +89,7 @@ export function DemoPanel() {
         ))}
       </div>
       <InjectLog entries={log} tz={tz} />
+      <EvaluateNow enabled={demoMode} tz={tz} />
       <ResetDemo enabled={demoMode} tz={tz} onDone={() => setLog([])} />
     </div>
   );
@@ -303,6 +305,87 @@ function InjectLog({ entries, tz }: { entries: LogEntry[]; tz: string }) {
               <span className="text-muted-foreground">
                 {e.result.device_uid} #{e.result.seq}
               </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+const SCOPES: { value: EvaluateScope; label: string }[] = [
+  { value: "daily", label: "Harian" },
+  { value: "weekly", label: "Mingguan" },
+  { value: "all", label: "Keduanya" },
+];
+
+type EvalEntry = { id: number; result: EvaluateResult };
+
+/** W11: run the daily/weekly evaluation now (safe to repeat), with its own short result log. */
+function EvaluateNow({ enabled, tz }: { enabled: boolean; tz: string }) {
+  const { cooperative } = useSession();
+  const queryClient = useQueryClient();
+  const [scope, setScope] = useState<EvaluateScope>("all");
+  const [entries, setEntries] = useState<EvalEntry[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const run = useMutation({
+    mutationFn: (s: EvaluateScope) =>
+      unwrap(
+        api.POST("/cooperatives/{cooperative_id}/demo/evaluate", {
+          params: { path: { cooperative_id: cooperative.id } },
+          body: { scope: s },
+        }),
+      ),
+    onMutate: () => setNote(null),
+    onSuccess: (result) => {
+      setEntries((l) => [{ id: Date.now() + Math.random(), result }, ...l].slice(0, LOG_SIZE));
+      void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      void queryClient.invalidateQueries({ queryKey: ["system-health"] });
+    },
+    onError: (e) => setNote(e instanceof ApiError && e.code === "demo_mode_off" ? "Mode peragaan sedang mati." : demoErrorText(e)),
+  });
+
+  return (
+    <section data-testid="demo-evaluate" aria-labelledby="demo-evaluate-title" className="rounded-lg border border-border bg-card p-4">
+      <h2 id="demo-evaluate-title" className="text-heading">
+        Evaluasi sekarang
+      </h2>
+      <p className="mt-1 text-body text-muted-foreground">
+        Menjalankan evaluasi peringatan seketika, tanpa menunggu jadwal. Aman diulang.
+      </p>
+      <div role="radiogroup" aria-label="Cakupan evaluasi" className="mt-3 flex flex-wrap gap-2">
+        {SCOPES.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={scope === o.value}
+            disabled={!enabled || run.isPending}
+            onClick={() => setScope(o.value)}
+            className={cn(
+              "h-14 flex-1 rounded-md border-2 px-4 text-body-lg font-semibold sm:flex-none lg:h-12",
+              scope === o.value ? "border-foreground bg-muted" : "border-border bg-card",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <Button className={cn(BIG, "mt-3 lg:w-auto")} disabled={!enabled || run.isPending} onClick={() => run.mutate(scope)}>
+        Jalankan evaluasi sekarang
+      </Button>
+      {note && (
+        <p role="status" data-testid="evaluate-note" className="mt-3 text-body">
+          {note}
+        </p>
+      )}
+      {entries.length > 0 && (
+        <ol data-testid="evaluate-log" className="mt-3 divide-y divide-border">
+          {entries.map((e) => (
+            <li key={e.id} data-testid="evaluate-log-row" className="flex flex-wrap gap-x-3 py-2 text-body tabular">
+              <span className="text-muted-foreground">{fmtTime(e.result.evaluated_at, tz, true)}</span>
+              <span>{evaluateText(e.result)}</span>
             </li>
           ))}
         </ol>
