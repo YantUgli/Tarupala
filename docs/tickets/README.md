@@ -34,7 +34,7 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `W10-grafik-hujan-gambut-riwayat-sensus.md` | web | Grafik hujan 30 hari + air gambut 48 jam (L-G2), baris Beranda bisa diketuk, Riwayat sensus (L-C6); muat ulang dari `overview` | Setelah K54; MSW dulu, uji stack setelah A11 | Selesai (14 Des, dikurasi) |
 | `A12-jadwal-harian-mingguan-kesehatan.md` | api | `job_runs` + jadwal harian 06.00/mingguan Senin 00.05 (susulan), aturan 4.5 masa rawan dan 4.2 tren, `evaluateNow`, `getSystemHealth` | Sekarang (P1) | Selesai (15 Des, dikurasi; usulan `job_runs` di `docs/proposals/2026-12-14-a12-job-runs.md`) |
 | `W11-kesehatan-sistem-evaluasi-sekarang.md` | web | Kesehatan sistem (L-D4) tanpa polling, tombol "Jalankan evaluasi sekarang" di panel peragaan | Sekarang dengan MSW; uji stack setelah A12 | Selesai (15 Des, dikurasi; uji stack di worktree gabungan) |
-| `A13-pengingat-harian-tidak-dipicu-ulang.md` | api | K57: `high_risk_period`, `census_due`, `pheromone_due` tidak dipicu ulang (`NOT_RETRIGGERED`), `evaluateNow` berulang → `alerts_updated` 0 | Sekarang (P1, kecil) | Belum mulai |
+| `A13-pengingat-harian-tidak-dipicu-ulang.md` | api | K57: `high_risk_period`, `census_due`, `pheromone_due` tidak dipicu ulang (`NOT_RETRIGGERED`), `evaluateNow` berulang → `alerts_updated` 0 | Sekarang (P1, kecil) | Selesai (15 Des, dikurasi) |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
