@@ -16,7 +16,7 @@ LEVEL_RANK: dict[str, int] = {"info": 0, "yellow": 1, "red": 2}
 
 @dataclass(frozen=True)
 class RuleSettings:
-    """The `cooperative_settings` values the P0 rules read (04 §3d)."""
+    """The `cooperative_settings` values the rules read (04 §3d)."""
 
     catch_yellow_per_trap_week: Decimal = Decimal(10)
     census_red_frond_pct: Decimal = Decimal(5)
@@ -24,6 +24,9 @@ class RuleSettings:
     peat_max_depth_cm: Decimal = Decimal(40)
     peat_warning_margin_cm: Decimal = Decimal(5)
     peat_confirm_readings: int = 2
+    catch_rising_weeks: int = 2
+    catch_rising_min_growth_pct: Decimal = Decimal(50)
+    catch_rising_min_avg: Decimal = Decimal(5)
 
     @property
     def peat_warning_line_cm(self) -> Decimal:

@@ -5,7 +5,7 @@
 """
 
 import uuid
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -24,6 +24,8 @@ TEMPLATE_BY_TYPE = {
     AlertType.CENSUS_RED: "tarupala_alert_census",
     AlertType.PEAT_WATER_LOW: "tarupala_alert_peat",
 }
+TREND_TEMPLATE = "tarupala_alert_catch_trend"  # 05 §3: 4.2 says "rising", not "this week is over the threshold"
+RISK_TEMPLATE, RISK_MESSAGE_TYPE = "tarupala_risk_period", "risk_period_notice"
 LEVEL_WORD = {AlertLevel.YELLOW: "KUNING", AlertLevel.RED: "MERAH"}
 PEAT_ZONE_WORDS = {"near_limit": "mendekati batas", "over_limit": "melewati batas"}
 QUIET_FROM, QUIET_UNTIL = time(21, 0), time(6, 0)  # 05 §5 [H]
@@ -38,6 +40,26 @@ def catch_variables(evidence: dict[str, Any]) -> dict[str, str]:
         "ambang": t.fmt_num(evidence["thresholds"]["catch_yellow_per_trap_week"]),
         "titik": f"sentinel {top['code']} blok {top['block']}",
         "jumlah": t.fmt_num(top["catch"]),
+        "sumber": t.fmt_source(evidence["simulated_points"], counted),
+    }
+
+
+def is_trend(alert_type: AlertType, evidence: dict[str, Any]) -> bool:
+    """A new yellow from 4.2 (evidence trigger exactly ["rising"]) uses the trend text."""
+    return alert_type == AlertType.CATCH_YELLOW and evidence.get("trigger") == ["rising"]
+
+
+def trend_variables(evidence: dict[str, Any]) -> dict[str, str]:
+    t = load_templates()
+    year, week = evidence["weeks"][-1].split("-W")
+    monday = date.fromisocalendar(int(year), int(week), 1)
+    top = next(p for p in evidence["points"] if p["code"] == evidence["top_point"])
+    counted = [p["code"] for p in evidence["points"] if p["code"] not in evidence["offline_points"]]
+    return {
+        "awal": t.fmt_dec(evidence["avgs"][0]),
+        "akhir": t.fmt_dec(evidence["avgs"][-1]),
+        "minggu": t.fmt_range(monday, monday + timedelta(days=6)),
+        "titik": f"sentinel {top['code']} blok {top['block']}",
         "sumber": t.fmt_source(evidence["simulated_points"], counted),
     }
 
@@ -72,6 +94,8 @@ def peat_variables(evidence: dict[str, Any], level: AlertLevel, point_code: str,
 
 
 def alert_variables(session: Session, alert: Alert, evidence: dict[str, Any]) -> dict[str, str]:
+    if is_trend(alert.type, evidence):
+        return trend_variables(evidence)
     if alert.type == AlertType.CATCH_YELLOW:
         return catch_variables(evidence)
     if alert.type == AlertType.CENSUS_RED:
@@ -107,8 +131,8 @@ def queue_alert_messages(
     settings: Settings,
 ) -> list[Notification]:
     """One queued row per recipient for a new or escalated alert (04 §5c). Yellow/red are never merged (05 §6)."""
-    template = TEMPLATE_BY_TYPE.get(alert.type)
-    if template is None:
+    template = TREND_TEMPLATE if is_trend(alert.type, evidence) else TEMPLATE_BY_TYPE.get(alert.type)
+    if template is None:  # high_risk_period goes through queue_risk_period_messages (merged per recipient)
         return []
     recipients = repo.subscribed_recipients(session, alert.cooperative_id, ALERT_MESSAGE_TYPE)
     if not recipients:
@@ -186,3 +210,57 @@ def queue_monthly_report_messages(
             for r in recipients
         ],
     )
+
+
+def queue_risk_period_messages(
+    session: Session,
+    alerts: list[Alert],
+    *,
+    now: datetime,
+    timezone: str,
+    demo_mode: bool,
+    settings: Settings,
+) -> list[Notification]:
+    """05 §3.1 `tarupala_risk_period` for the notices one daily run created (05 §6).
+
+    Notices with the same `bulan` and `sampai` become one message per recipient ("B3 dan B4"); different ones stay
+    separate. A merged message has `alert_id` null, a single one keeps its alert. Does not commit."""
+    if not alerts:
+        return []
+    t = load_templates()
+    groups: dict[tuple[int, str], list[Alert]] = {}
+    for alert in sorted(alerts, key=lambda a: repo.block_code(session, a.block_id) if a.block_id else ""):
+        key = (alert.evidence["month_no"], alert.evidence["ends_on"])
+        groups.setdefault(key, []).append(alert)
+    recipients = repo.subscribed_recipients(session, alerts[0].cooperative_id, RISK_MESSAGE_TYPE)
+    if not recipients:
+        return []
+    channel = NotificationChannel.PREVIEW if settings.wa_sender == "preview" else NotificationChannel.WHATSAPP
+    attempt_at = first_attempt_at(now, timezone, demo_mode)
+    rows = []
+    for (month_no, ends_on), members in groups.items():
+        codes = [repo.block_code(session, a.block_id) for a in members if a.block_id]
+        variables = {
+            "blok": t.fmt_list(codes),
+            "bulan": str(month_no),
+            "sampai": t.fmt_date(date.fromisoformat(ends_on)),
+        }
+        text = t.render(RISK_TEMPLATE, variables)
+        for r in recipients:
+            rows.append(
+                {
+                    "cooperative_id": members[0].cooperative_id,
+                    "recipient_id": r.id,
+                    "alert_id": members[0].id if len(members) == 1 else None,
+                    "message_type": RISK_MESSAGE_TYPE,
+                    "template_name": RISK_TEMPLATE,
+                    "channel": channel,
+                    "variables": variables,
+                    "rendered_text": text,
+                    "status": NotificationStatus.QUEUED,
+                    "attempt_count": 0,
+                    "next_attempt_at": attempt_at,
+                    "created_at": now,
+                }
+            )
+    return repo.add_notifications(session, rows)

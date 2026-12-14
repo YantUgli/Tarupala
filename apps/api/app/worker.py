@@ -1,4 +1,4 @@
-"""Worker process (01 §2): periodic jobs (04 §6) and the WhatsApp queue. Jobs come in later tickets."""
+"""Worker process (01 §2): periodic jobs (04 §6) and the WhatsApp queue. Every job writes its result to `job_runs`."""
 
 import logging
 import signal
@@ -15,7 +15,8 @@ from app.db import get_sessionmaker
 from app.logging_setup import setup_logging
 from app.repositories import rule_snapshots
 from app.senders import Sender, get_sender
-from app.services import evaluation, report_pdf
+from app.services import evaluation, report_pdf, schedule
+from app.services import job_runs as jobs
 from app.services.message_queue import process_queue
 from app.timeutil import utc_now
 
@@ -24,16 +25,21 @@ logger = logging.getLogger("app.worker")
 
 QUEUE_INTERVAL_S = 2
 OFFLINE_CHECK_INTERVAL_S = 10  # 04 §6
+EVALUATION_TICK_S = 60  # daily 06:00 / weekly Monday 00:05 slots (04 §6); also the catch-up after a stop
 MONTHLY_TICK_MINUTES = 15  # day-1 check of the monthly PDF (01 §3 table); idempotent, so also the retry
 
 
 def send_queue(sender: Sender) -> None:
     """One pass over the message queue (01 §3c). Errors are logged; the next tick tries again."""
+    now = utc_now()
     try:
         with get_sessionmaker()() as session:
-            process_queue(session, sender, utc_now())
-    except Exception:
+            process_queue(session, sender, now)
+    except Exception as exc:
         logger.exception("antrean pesan gagal diproses")
+        jobs.record_safely(get_sessionmaker(), "message_queue", now, error=jobs.short_error(exc))
+        return
+    jobs.record_safely(get_sessionmaker(), "message_queue", now)
 
 
 def check_offline() -> None:
@@ -45,8 +51,25 @@ def check_offline() -> None:
         for cooperative_id in cooperative_ids:
             with get_sessionmaker()() as session, session.begin():
                 evaluation.check_devices_offline(session, cooperative_id, now)
-    except Exception:
+    except Exception as exc:
         logger.exception("pemeriksaan perangkat offline gagal")
+        jobs.record_safely(get_sessionmaker(), "device_offline", now, error=jobs.short_error(exc))
+        return
+    jobs.record_safely(get_sessionmaker(), "device_offline", now)
+
+
+def run_scheduled_evaluations(
+    now: datetime | None = None,
+    factory: sessionmaker[Session] | None = None,
+    settings: Settings | None = None,
+) -> list[str]:
+    """04 §6: daily 06:00 and weekly Monday 00:05 in each cooperative's timezone, once per period (also after the
+    worker was down). Takes `now` so tests need not wait (rule 5). Returns what ran."""
+    try:
+        return schedule.run_due(factory or get_sessionmaker(), now or utc_now(), settings or get_settings())
+    except Exception:
+        logger.exception("jadwal evaluasi gagal dijalankan")
+        return []
 
 
 def run_monthly_reports(
@@ -63,11 +86,13 @@ def run_monthly_reports(
     factory = factory or get_sessionmaker()
     settings = settings or get_settings()
     handled: list[str] = []
+    errors: list[str] = []
     try:
         with factory() as session:
             cooperative_ids = rule_snapshots.cooperative_ids(session)
-    except Exception:
+    except Exception as exc:
         logger.exception("rekap bulanan: daftar koperasi gagal dibaca")
+        jobs.record_safely(factory, "monthly_report", now, error=jobs.short_error(exc))
         return handled
     for cooperative_id in cooperative_ids:
         try:
@@ -75,8 +100,10 @@ def run_monthly_reports(
                 period = report_pdf.run_monthly(session, cooperative_id, now, settings)
             if period is not None:
                 handled.append(f"{cooperative_id}:{period}")
-        except Exception:
+        except Exception as exc:
             logger.exception("rekap bulanan gagal dibuat", extra={"cooperative_id": str(cooperative_id)})
+            errors.append(jobs.short_error(exc))
+    jobs.record_safely(factory, "monthly_report", now, error=errors[0] if errors else None)
     return handled
 
 
@@ -108,7 +135,14 @@ def build_scheduler(sender: Sender | None = None) -> BlockingScheduler:
         max_instances=1,
         misfire_grace_time=MONTHLY_TICK_MINUTES * 60,
     )
-    # Later tickets add: daily/weekly jobs per cooperative (P1).
+    scheduler.add_job(
+        run_scheduled_evaluations,
+        "interval",
+        seconds=EVALUATION_TICK_S,
+        id="evaluations",
+        max_instances=1,
+        misfire_grace_time=EVALUATION_TICK_S,
+    )
     return scheduler
 
 

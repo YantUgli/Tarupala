@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI
 
 from app.logging_setup import setup_logging
 from app.problems import install_problem_handlers
-from app.routers import auth, dashboard, demo, field, follow_up, health, ingest, master_data, reports
+from app.routers import auth, dashboard, demo, field, follow_up, health, ingest, master_data, reports, system
 from app.routers.deps import API_PREFIX, require_access
 
 
@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
     app.include_router(field.router, prefix=API_PREFIX)
     app.include_router(reports.router, prefix=API_PREFIX)
     app.include_router(follow_up.router, prefix=API_PREFIX)
+    app.include_router(system.router, prefix=API_PREFIX)
     return app
 
 

@@ -7,17 +7,21 @@ together with the readings or the census survey that caused them (01 §3a step 3
 import logging
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.models import Reading
-from app.models.enums import ReadingKind
+from app.models.enums import AlertType, ReadingKind
+from app.repositories import alerts as alert_repo
 from app.repositories import rule_snapshots as snapshots
-from app.rules.catch import evaluate_catch_level
+from app.rules.catch import evaluate_catch_level, evaluate_catch_rising
 from app.rules.census_red import evaluate_census_red
 from app.rules.device_offline import evaluate_device_offline
+from app.rules.high_risk import evaluate_high_risk
 from app.rules.intents import AlertIntent
 from app.rules.peat import evaluate_peat
 from app.services import alert_applier, messages
@@ -124,3 +128,101 @@ def check_devices_offline(
             )
         results.append(applied)
     return results
+
+
+# ---------- scheduled evaluations (04 §6): daily 06:00, weekly Monday 00:05, "Jalankan evaluasi sekarang" ----------
+
+Scope = Literal["daily", "weekly", "all"]
+
+
+@dataclass
+class Counts:
+    """What the applier did: new alerts, alerts refreshed or escalated, alerts closed."""
+
+    created: int = 0
+    updated: int = 0
+    resolved: int = 0
+
+    def add(self, results: Sequence[alert_applier.Applied]) -> None:
+        for applied in results:
+            if applied.outcome == "create":
+                self.created += 1
+            elif applied.outcome in ("update", "escalate"):
+                self.updated += 1
+            elif applied.outcome == "resolve":
+                self.resolved += 1
+
+    def __iadd__(self, other: "Counts") -> "Counts":
+        self.created += other.created
+        self.updated += other.updated
+        self.resolved += other.resolved
+        return self
+
+
+def run_daily(session: Session, cooperative_id: uuid.UUID, now: datetime, settings: Settings | None = None) -> Counts:
+    """The daily evaluation of one cooperative: 4.5 over every block, then the one merged `tarupala_risk_period`
+    per recipient for the notices it opened. Rules 4.7 and 4.8 join here in a later ticket. Does not commit."""
+    settings = settings or get_settings()
+    coop = snapshots.cooperative_settings(session, cooperative_id)
+    timezone = snapshots.cooperative_timezone(session, cooperative_id)
+    counts = Counts()
+
+    intents = evaluate_high_risk(snapshots.high_risk_blocks(session, cooperative_id), timezone, now)
+    results = _apply_all(session, intents, now=now, timezone=timezone, demo_mode=coop.demo_mode, settings=settings)
+    counts.add(results)
+    opened = [r.alert for r in results if r.outcome == "create" and r.alert is not None]
+    messages.queue_risk_period_messages(
+        session,
+        [a for a in opened if a.type == AlertType.HIGH_RISK_PERIOD],
+        now=now,
+        timezone=timezone,
+        demo_mode=coop.demo_mode,
+        settings=settings,
+    )
+    # 4.7 census_due and 4.8 pheromone_due: A13.
+    return counts
+
+
+def _add_rising_to_open_level_alert(session: Session, intent: AlertIntent, now: datetime) -> bool | None:
+    """04 §4.2: when the threshold yellow of the same week is still open, the trend only adds "rising" to the
+    `trigger` of its `latest_evidence` (no new message, no count change). Returns True when it changed the alert,
+    False when "rising" was there already, None when there is no open alert of that week (apply normally)."""
+    current = alert_repo.open_alert(session, intent.cooperative_id, intent.dedupe_key)
+    if current is None or current.period_key != intent.period_key:
+        return None
+    trigger = list(current.latest_evidence.get("trigger", []))
+    if "rising" in trigger:
+        return False
+    current.latest_evidence = {**current.latest_evidence, "trigger": [*trigger, "rising"]}
+    session.flush()
+    return True
+
+
+def run_weekly(session: Session, cooperative_id: uuid.UUID, now: datetime, settings: Settings | None = None) -> Counts:
+    """The weekly evaluation: 4.2 over the week that just finished. Does not commit."""
+    settings = settings or get_settings()
+    coop = snapshots.cooperative_settings(session, cooperative_id)
+    rule_settings = snapshots.rule_settings(coop)
+    timezone = snapshots.cooperative_timezone(session, cooperative_id)
+    counts = Counts()
+    history = snapshots.catch_history(session, cooperative_id, now, rule_settings.catch_rising_weeks)
+    for intent in evaluate_catch_rising(history, rule_settings, now):
+        merged = _add_rising_to_open_level_alert(session, intent, now)
+        if merged is not None:
+            counts.updated += int(merged)
+            continue
+        results = _apply_all(session, [intent], now=now, timezone=timezone, demo_mode=coop.demo_mode, settings=settings)
+        counts.add(results)
+    return counts
+
+
+def run_scope(
+    session: Session, cooperative_id: uuid.UUID, scope: Scope, now: datetime, settings: Settings | None = None
+) -> Counts:
+    """Daily and/or weekly, the same code the worker schedule runs. Does not commit."""
+    counts = Counts()
+    if scope in ("daily", "all"):
+        counts += run_daily(session, cooperative_id, now, settings)
+    if scope in ("weekly", "all"):
+        counts += run_weekly(session, cooperative_id, now, settings)
+    return counts

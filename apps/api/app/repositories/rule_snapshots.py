@@ -1,7 +1,7 @@
 """Snapshot builders of the rule engine (04 §7): read the database, hand pure values to `app/rules/`."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select
@@ -20,10 +20,11 @@ from app.models import (
 )
 from app.models.enums import AlertStatus, MonitoringPointKind, ReadingKind
 from app.rules import device_status
-from app.rules.catch import CatchSnapshot, SentinelWeek
+from app.rules.catch import CatchHistory, CatchSnapshot, SentinelWeek, WeekAverage
 from app.rules.census_red import CensusSnapshot
 from app.rules.device_offline import DeviceSnapshot
-from app.rules.intents import RuleSettings, week_bounds
+from app.rules.high_risk import HighRiskBlock
+from app.rules.intents import RuleSettings, iso_week, week_bounds
 from app.rules.peat import PeatReading, PeatSnapshot
 
 
@@ -35,6 +36,9 @@ def rule_settings(row: CooperativeSettings) -> RuleSettings:
         peat_max_depth_cm=Decimal(row.peat_max_depth_cm),
         peat_warning_margin_cm=Decimal(row.peat_warning_margin_cm),
         peat_confirm_readings=row.peat_confirm_readings,
+        catch_rising_weeks=row.catch_rising_weeks,
+        catch_rising_min_growth_pct=Decimal(row.catch_rising_min_growth_pct),
+        catch_rising_min_avg=Decimal(row.catch_rising_min_avg),
     )
 
 
@@ -137,6 +141,95 @@ def catch_snapshot(session: Session, cooperative_id: uuid.UUID, now: datetime) -
             )
         )
     return CatchSnapshot(cooperative_id=cooperative_id, timezone=timezone, sentinels=tuple(sentinels))
+
+
+def _finished_week_rows(
+    session: Session, cooperative_id: uuid.UUID, start: datetime, end: datetime
+) -> list[tuple[MonitoringPoint, str, Decimal, int, bool]]:
+    """Active sentinels with their catch of [start, end): total, number of catch readings (a 0 counts, 04 §3c) and
+    whether a simulated device delivered some of it."""
+    in_week = and_(
+        Reading.monitoring_point_id == MonitoringPoint.id,
+        Reading.kind == ReadingKind.CATCH,
+        Reading.measured_at >= start,
+        Reading.measured_at < end,
+    )
+    total = select(func.coalesce(func.sum(Reading.value), 0)).where(in_week).correlate(MonitoringPoint)
+    count = select(func.count(Reading.id)).where(in_week).correlate(MonitoringPoint)
+    simulated_catch = (
+        select(Reading.id)
+        .join(DeviceSensor, DeviceSensor.id == Reading.device_sensor_id)
+        .join(Device, Device.id == DeviceSensor.device_id)
+        .where(in_week, Reading.value > 0, Device.is_simulated.is_(True))
+        .correlate(MonitoringPoint)
+        .exists()
+    )
+    stmt = (
+        select(MonitoringPoint, Block.code, total.scalar_subquery(), count.scalar_subquery(), simulated_catch)
+        .join(Block, Block.id == MonitoringPoint.block_id)
+        .where(
+            MonitoringPoint.cooperative_id == cooperative_id,
+            MonitoringPoint.kind == MonitoringPointKind.SENTINEL,
+            MonitoringPoint.is_active.is_(True),
+        )
+        .order_by(MonitoringPoint.code)
+    )
+    return [(p, code, Decimal(t), int(c), bool(s)) for p, code, t, c, s in session.execute(stmt).all()]
+
+
+def catch_history(session: Session, cooperative_id: uuid.UUID, now: datetime, weeks: int) -> CatchHistory:
+    """Finished weeks W-`weeks`..W for 4.2, W being the week before the one `now` is in (04 §3a). The average of a
+    week divides by the sentinels that have a catch reading in it (04 §3c); a sentinel without one is `online`
+    False, which the rule reports as offline."""
+    timezone = cooperative_timezone(session, cooperative_id)
+    averages: list[WeekAverage] = []
+    sentinels: tuple[SentinelWeek, ...] = ()
+    for back in range(weeks, -1, -1):  # oldest first, ends with W
+        reference = now - timedelta(days=7 * (back + 1))
+        start, end = week_bounds(reference, timezone)
+        rows = _finished_week_rows(session, cooperative_id, start, end)
+        counted = [r for r in rows if r[3] > 0]
+        avg = sum((r[2] for r in counted), Decimal(0)) / len(counted) if counted else None
+        averages.append(WeekAverage(week=iso_week(reference, timezone), avg=avg))
+        if back == 0:
+            sentinels = tuple(
+                SentinelWeek(
+                    code=point.code,
+                    block_code=block_code,
+                    catch=catch,
+                    online=n_readings > 0,
+                    simulated=had_simulated
+                    or ((device := current_device(session, point.id, now)) is not None and device.is_simulated),
+                )
+                for point, block_code, catch, n_readings, had_simulated in rows
+            )
+    return CatchHistory(cooperative_id=cooperative_id, weeks=tuple(averages), sentinels=sentinels)
+
+
+def high_risk_blocks(session: Session, cooperative_id: uuid.UUID) -> tuple[HighRiskBlock, ...]:
+    """Every block with the window of its open 4.5 notice (None when it has none)."""
+    open_period = (
+        select(Alert.period_key)
+        .where(
+            Alert.cooperative_id == cooperative_id,
+            Alert.block_id == Block.id,
+            Alert.dedupe_key == func.concat("high_risk_period:", Block.id),
+            Alert.status != AlertStatus.RESOLVED,
+        )
+        .correlate(Block)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(Block.id, Block.code, Block.felling_date, open_period)
+        .where(Block.cooperative_id == cooperative_id)
+        .order_by(Block.code)
+    )
+    return tuple(
+        HighRiskBlock(
+            cooperative_id=cooperative_id, block_id=block_id, code=code, felling_date=felling, open_period_key=period
+        )
+        for block_id, code, felling, period in session.execute(stmt).all()
+    )
 
 
 def peat_point(session: Session, point_id: uuid.UUID) -> MonitoringPoint | None:

@@ -97,3 +97,35 @@ class MonthlyReport(CreatedAtMixin, Base):
     generated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))  # null = automatic
     file_path: Mapped[str] = mapped_column(Text)
     summary: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class JobRun(CreatedAtMixin, Base):
+    """Last run of a worker job (A12, docs/proposals/2026-12-14-a12-job-runs.md): one row per job, updated in place.
+
+    `cooperative_id` is null for jobs that cover every cooperative (queue, offline check, monthly report).
+    `last_period` is the schedule period already handled (date for daily, ISO week for weekly)."""
+
+    __tablename__ = "job_runs"
+    __table_args__ = (
+        Index(
+            "uq_job_runs_name_cooperative",
+            "name",
+            "cooperative_id",
+            unique=True,
+            postgresql_where=text("cooperative_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_job_runs_name_global",
+            "name",
+            unique=True,
+            postgresql_where=text("cooperative_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(Text)
+    cooperative_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("cooperatives.id"))
+    last_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_status: Mapped[str] = mapped_column(Text)  # ok | error
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_period: Mapped[str | None] = mapped_column(Text)

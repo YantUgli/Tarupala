@@ -1,4 +1,4 @@
-"""Migrations 0001–0002 create every table, enum and index of docs/03 and downgrades cleanly."""
+"""Migrations 0001–0003 create every table, enum and index of docs/03 and downgrades cleanly."""
 
 from alembic import command
 from alembic.autogenerate import compare_metadata
@@ -25,6 +25,7 @@ TABLES_03 = {
     "actions",
     "notifications",
     "monthly_reports",
+    "job_runs",  # 0003 (A12)
 }
 
 ENUMS_03 = {

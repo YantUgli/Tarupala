@@ -36,3 +36,15 @@ class DemoInjectResult(BaseModel):
     device_uid: str
     seq: int
     readings: list[InjectedReading]
+
+
+class DemoEvaluateRequest(BaseModel):
+    scope: Literal["daily", "weekly", "all"]
+
+
+class DemoEvaluateResult(BaseModel):
+    evaluated_at: UtcDateTime
+    scope: Literal["daily", "weekly", "all"]
+    alerts_created: Annotated[int, Field(ge=0)]
+    alerts_updated: Annotated[int, Field(ge=0)]
+    alerts_resolved: Annotated[int, Field(ge=0)]

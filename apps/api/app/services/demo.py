@@ -22,6 +22,7 @@ from app.models import Action, Alert, CensusSurvey, Notification
 from app.problems import ProblemError
 from app.repositories import demo as repo
 from app.rules import census
+from app.services import evaluation
 from app.services import ingest as ingest_service
 from app.services.device_payload import parse_sent_at
 from app.services.fixture_history import build_history_messages
@@ -179,3 +180,30 @@ def reset_demo(session: Session, cooperative_id: uuid.UUID, now: datetime, setti
     _remove_files(pdfs, settings.reports_dir)
     logger.info("reset peragaan", extra={"cooperative_id": str(cooperative_id), "reset_at": now.isoformat()})
     return now
+
+
+def evaluate_now(
+    session: Session, cooperative_id: uuid.UUID, scope: evaluation.Scope, now: datetime, settings: Settings
+) -> evaluation.Counts:
+    """evaluateNow: the worker's daily and/or weekly evaluation with `now` as the time, only with demo_mode on.
+
+    Ignores `job_runs.last_period` and does not change it, so the button can be pressed again (the alerts' own
+    `period_key` still stops doubles). Commits."""
+    if not repo.demo_mode(session, cooperative_id):
+        raise ProblemError(403, "demo_mode_off", "Fitur peragaan hanya aktif saat demo_mode menyala.")
+    try:
+        counts = evaluation.run_scope(session, cooperative_id, scope, now, settings)
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    logger.info(
+        "evaluasi sekarang",
+        extra={
+            "scope": scope,
+            "alerts_created": counts.created,
+            "alerts_updated": counts.updated,
+            "alerts_resolved": counts.resolved,
+        },
+    )
+    return counts
