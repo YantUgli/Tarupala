@@ -115,6 +115,7 @@ Biaya barang Rp218.148 (+ resistor pembagi tegangan, milik sendiri atau ±Rp1.00
 | K53 | 13 Des | **Usulan F01 ECHO pull-down diterima.** GPIO25 (ECHO JSN-SR04T) memakai `INPUT_PULLDOWN` (08 §3a), sesuai firmware F01. Alasan: pin ECHO yang belum tersambung tidak boleh menghasilkan `us1` karangan. Dengan pembagi 08 §4c tegangan HIGH ±2,9 V, masih di atas ambang HIGH ESP32. Bila bacaan jarak sering hilang saat uji 08 §6 langkah 4, kembalikan ke `INPUT` di `firmware/src/main.cpp` |
 | K54 | 14 Des | **Penanda simulasi untuk seri gambut.** Kontrak 1.0.5: `PeatDepthSeries` mendapat `is_simulated` (wajib), `true` bila ada bacaan dalam rentang `hours` dari perangkat `is_simulated`, sama dengan aturan seri hujan dan tangkapan. Alasan: di peragaan G1 hampir selalu simulasi, dan K9 melarang grafik simulasi tampil seperti data sensor. Tambahan field saja; respons lain tidak berubah. Dipakai A11 dan W10 |
 | K55 | 14 Des | **Usulan A11 diterima.** Kontrak 1.0.6: `getRainDailySeries`, `listCensusSurveys`, dan `listActions` mencantumkan respons `422 validation_error`, sesuai konvensi parameter kueri tidak sah (K35) dan perilaku server. Tambahan respons saja; respons 200 tidak berubah |
+| K56 | 14 Des | **Contoh `getSystemHealth`.** Kontrak 1.0.7 menambah satu contoh respons (TRP-D01 offline, TRP-SIM-01..04 online, antrean `queued` 0 / `failed` 1, lima tugas: `daily_evaluation`, `device_offline`, `message_queue`, `monthly_report` gagal, `weekly_evaluation` belum pernah berjalan) supaya W11 bisa diuji dengan MSW sebelum A12. Skema tidak berubah |
 
 ---
 

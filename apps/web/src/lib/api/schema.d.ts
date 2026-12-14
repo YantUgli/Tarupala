@@ -3346,6 +3346,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "server_time": "2026-12-16T02:30:00Z",
+                     *       "devices": [
+                     *         {
+                     *           "device_uid": "TRP-D01",
+                     *           "is_simulated": false,
+                     *           "is_offline": true,
+                     *           "last_seen_at": "2026-12-16T02:21:40Z"
+                     *         },
+                     *         {
+                     *           "device_uid": "TRP-SIM-01",
+                     *           "is_simulated": true,
+                     *           "is_offline": false,
+                     *           "last_seen_at": "2026-12-16T02:29:58Z"
+                     *         },
+                     *         {
+                     *           "device_uid": "TRP-SIM-02",
+                     *           "is_simulated": true,
+                     *           "is_offline": false,
+                     *           "last_seen_at": "2026-12-16T02:29:57Z"
+                     *         },
+                     *         {
+                     *           "device_uid": "TRP-SIM-03",
+                     *           "is_simulated": true,
+                     *           "is_offline": false,
+                     *           "last_seen_at": "2026-12-16T02:29:59Z"
+                     *         },
+                     *         {
+                     *           "device_uid": "TRP-SIM-04",
+                     *           "is_simulated": true,
+                     *           "is_offline": false,
+                     *           "last_seen_at": "2026-12-16T02:29:56Z"
+                     *         }
+                     *       ],
+                     *       "notifications": {
+                     *         "queued": 0,
+                     *         "failed": 1
+                     *       },
+                     *       "jobs": [
+                     *         {
+                     *           "name": "daily_evaluation",
+                     *           "last_run_at": "2026-12-15T23:00:02Z",
+                     *           "last_status": "ok"
+                     *         },
+                     *         {
+                     *           "name": "device_offline",
+                     *           "last_run_at": "2026-12-16T02:29:52Z",
+                     *           "last_status": "ok"
+                     *         },
+                     *         {
+                     *           "name": "message_queue",
+                     *           "last_run_at": "2026-12-16T02:29:58Z",
+                     *           "last_status": "ok"
+                     *         },
+                     *         {
+                     *           "name": "monthly_report",
+                     *           "last_run_at": "2026-12-16T02:15:00Z",
+                     *           "last_status": "error"
+                     *         },
+                     *         {
+                     *           "name": "weekly_evaluation",
+                     *           "last_run_at": null,
+                     *           "last_status": null
+                     *         }
+                     *       ]
+                     *     }
+                     */
                     "application/json": components["schemas"]["SystemHealth"];
                 };
             };

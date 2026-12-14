@@ -32,6 +32,8 @@ Satu tiket = satu sesi Claude Code. Kerjakan berurutan per jalur; jangan mulai t
 | `W09-tutup-peringatan-catat-tindakan-pdf.md` | web | Sedang ditangani + tutup dengan catatan (L-A3), catat hasil cek (L-A4), tindakan di rincian, Buat/Unduh PDF di Rekap | Sekarang dengan MSW; uji stack setelah A10 | Selesai (13 Des, dikurasi; susulan buat ulang PDF selesai) |
 | `A11-seri-hujan-gambut-riwayat-sensus.md` | api | `getRainDailySeries`, `getPeatDepthSeries` (penipisan ≤500, terdalam per ember), `listCensusSurveys`; `is_simulated` K54 | Setelah K54 (kontrak 1.0.5) | Selesai (14 Des, dikurasi; usulan 422 diterima, K55) |
 | `W10-grafik-hujan-gambut-riwayat-sensus.md` | web | Grafik hujan 30 hari + air gambut 48 jam (L-G2), baris Beranda bisa diketuk, Riwayat sensus (L-C6); muat ulang dari `overview` | Setelah K54; MSW dulu, uji stack setelah A11 | Selesai (14 Des, dikurasi) |
+| `A12-jadwal-harian-mingguan-kesehatan.md` | api | `job_runs` + jadwal harian 06.00/mingguan Senin 00.05 (susulan), aturan 4.5 masa rawan dan 4.2 tren, `evaluateNow`, `getSystemHealth` | Sekarang (P1) | Belum mulai |
+| `W11-kesehatan-sistem-evaluasi-sekarang.md` | web | Kesehatan sistem (L-D4) tanpa polling, tombol "Jalankan evaluasi sekarang" di panel peragaan | Sekarang dengan MSW; uji stack setelah A12 | Belum mulai |
 
 **Catatan untuk penulisan A02+:** tiket backend yang membangun `getOverview` dan `getAlert` wajib memuat aturan K46 (larik pesan kosong untuk `field_officer`) beserta tesnya, dan `login`/`getMe`/`logout` dikerjakan sebagai P0 (K45). Lihat `docs/proposals/2026-12-10-d04-keputusan-tampilan.md`.
 
