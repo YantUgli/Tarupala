@@ -198,6 +198,7 @@ Setiap aturan menghasilkan niat dengan `dedupe_key` (siapa yang sama) dan `perio
 - **Bulan ke-N** (untuk judul dan pesan) = jumlah bulan penuh sejak tumbang + 1.
 - **Contoh:** tumbang 15 Okt 2025 → jendela pertama 15 Nov 2026 s.d. 14 Apr 2027; jendela kedua 15 Sep 2027 s.d. 14 Feb 2028.
 - **Kunci:** `dedupe_key = high_risk_period:<block_id>`, `period_key = 14-18` atau `24-28`. Tiap jendela memicu satu pemberitahuan per blok seumur hidup blok itu.
+- **Tidak dipicu ulang (K57):** selama pemberitahuan terbuka dengan kunci yang sama, evaluasi harian berikutnya tidak mengubah apa pun (`trigger_count` tetap 1).
 - Blok yang didaftarkan saat sudah di tengah jendela langsung mendapat pemberitahuan dengan bulan ke-N yang sesuai.
 - **Ditutup** otomatis pada evaluasi harian pertama setelah jendela berakhir, tanpa pesan.
 - Ambang lain tidak berubah selama masa rawan.
@@ -219,6 +220,7 @@ Setiap aturan menghasilkan niat dengan `dedupe_key` (siapa yang sama) dan `perio
 - **Jatuh tempo** = `surveyed_at` sensus terakhir blok itu + `census_interval_days`. Blok yang belum pernah disensus dianggap jatuh tempo hari ini.
 - **Pemicu:** hari ini ≥ jatuh tempo.
 - **Kunci:** `dedupe_key = census_due:<block_id>`, `period_key = <tanggal jatuh tempo>`.
+- **Tidak dipicu ulang (K57):** selama pemberitahuan terbuka dengan kunci yang sama, evaluasi harian berikutnya tidak mengubah apa pun (`trigger_count` tetap 1).
 - **Ditutup** otomatis saat sensus blok itu diterima server, tanpa pesan.
 - **Contoh:** sensus terakhir 20 Nov 2026 → pengingat 20 Des 2026.
 
@@ -229,6 +231,7 @@ Setiap aturan menghasilkan niat dengan `dedupe_key` (siapa yang sama) dan `perio
 - **Jatuh tempo** = dasar + `pheromone_interval_weeks`. Pengingat muncul mulai jatuh tempo − `pheromone_lead_days`, memberi waktu untuk memesan Feromonas dari PPKS.
 - Blok tanpa catatan penggantian langsung mendapat pengingat. Karena itu, saat koperasi didaftarkan, tanggal pemasangan feromon terakhir dicatat sebagai tindakan.
 - **Kunci:** `dedupe_key = pheromone_due:<block_id>`, `period_key = <tanggal jatuh tempo>` (atau `none` bila belum ada catatan).
+- **Tidak dipicu ulang (K57):** selama pemberitahuan terbuka dengan kunci yang sama, evaluasi harian berikutnya tidak mengubah apa pun (`trigger_count` tetap 1).
 - **Ditutup** otomatis saat `pheromone_replaced` untuk blok itu atau tingkat koperasi dicatat setelah pengingat dibuat.
 - **Contoh:** diganti 20 Okt 2026 → jatuh tempo 15 Des 2026 → pengingat 8 Des 2026.
 - Beberapa blok yang jatuh tempo di hari yang sama digabung dalam satu pesan; aturannya di 05.
@@ -266,7 +269,7 @@ Fungsi aturan menghasilkan *niat* (Bagian 7). Lapisan penerap memproses tiap nia
 1. Cari peringatan **terbuka** (status ≠ `resolved`) dengan `dedupe_key` yang sama.
    - Ada, dan level niat **lebih tinggi** → naikkan `level`, ganti `title` dengan judul niat baru, isi `escalated_at`, perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`, **kirim pesan**. `evidence` awal tetap (K49).
    - Ada, dan level sama atau lebih rendah → perbarui `latest_evidence` dan `last_triggered_at`, tambah `trigger_count`. **Tanpa pesan.**
-   - Ada, jenisnya `device_offline`, dan `period_key` sama → **tidak berubah** (K51, 4.9).
+   - Ada, jenisnya `device_offline`, `high_risk_period`, `census_due`, atau `pheromone_due`, dan `period_key` sama → **tidak berubah** (K51, K57).
 2. Tidak ada yang terbuka, tetapi sudah ada peringatan (status apa pun) dengan `dedupe_key` dan `period_key` yang sama → **abaikan**.
 3. Selain itu → buat peringatan baru (`evidence` = `latest_evidence` = angka saat ini, termasuk `points`, `trigger_count` = 1), **kirim pesan**.
 
@@ -450,7 +453,7 @@ Tanggal tumbang 15 Okt 2025, kecuali disebut lain.
 |---|---|---|
 | MR-01 | 14 Nov 2026 | Tidak ada |
 | MR-02 | 15 Nov 2026 | Pemberitahuan jendela 14-18, bulan ke-14; pesan dikirim |
-| MR-03 | 16 Nov 2026; pemberitahuan MR-02 masih terbuka | Tidak ada yang baru |
+| MR-03 | 16 Nov 2026; pemberitahuan MR-02 masih terbuka | Tidak ada yang baru; pemberitahuan tidak berubah, `trigger_count` tetap 1 (K57) |
 | MR-04 | 14 Apr 2027 | Masih di jendela (bulan ke-18) |
 | MR-05 | 15 Apr 2027 | Pemberitahuan ditutup otomatis, tanpa pesan |
 | MR-06 | 15 Sep 2027 | Pemberitahuan jendela 24-28, bulan ke-24 |
