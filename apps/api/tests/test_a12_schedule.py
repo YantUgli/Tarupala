@@ -114,6 +114,44 @@ def test_daily_twice_makes_no_second_notice_or_message(db):
     assert len(risk_alerts(db)) == 2
 
 
+def b3_notice(engine: Engine) -> Alert:
+    (alert,) = [a for a in risk_alerts(engine) if a.block_id == B3]
+    return alert
+
+
+def test_mr03_next_day_leaves_the_open_notice_untouched(db):
+    before = b3_notice(db)
+    counts = daily(db, local(2026, 12, 17, 6))
+    after = b3_notice(db)
+    assert (counts.created, counts.updated, counts.resolved) == (0, 0, 0)
+    assert (after.trigger_count, after.last_triggered_at, after.latest_evidence) == (
+        before.trigger_count,
+        before.last_triggered_at,
+        before.latest_evidence,
+    )
+    assert after.trigger_count == 1
+    assert risk_messages(db) == []
+
+
+def test_evaluate_now_twice_leaves_the_fixture_notice_of_b3_as_it_was(db):
+    before = b3_notice(db)
+    assert str(before.id) == "a0000000-0000-4000-8000-0000000000f2"
+    client = admin(db)
+    for _ in range(2):
+        result = call(client, "POST", "/demo/evaluate", 200, json={"scope": "all"})
+        assert (result["alerts_created"], result["alerts_updated"]) == (0, 0)
+    after = b3_notice(db)
+    assert (after.trigger_count, after.last_triggered_at) == (before.trigger_count, before.last_triggered_at)
+
+
+def test_mr05_then_mr06_opens_the_next_window_as_a_new_notice(db):
+    daily(db, local(2027, 4, 16, 6))  # MR-05: 14-18 closes
+    assert b3_notice(db).status == AlertStatus.RESOLVED
+    daily(db, local(2027, 9, 16, 6))  # MR-06: month 24 begins
+    (alert,) = [a for a in risk_alerts(db) if a.block_id == B3 and a.status == AlertStatus.OPEN]
+    assert (alert.period_key, alert.trigger_count) == ("24-28", 1)
+
+
 def test_daily_closes_after_the_window_without_a_message(db):
     # B3 felled 2025-10-16: the window ends 2027-04-15; the first run after that closes the notice
     def b3() -> list[Alert]:
@@ -422,10 +460,10 @@ def test_evaluate_now_counts_and_can_be_repeated(db):
     first = call(client, "POST", "/demo/evaluate", 200, json={"scope": "all"})
     assert first["scope"] == "all"
     assert first["alerts_created"] == 1  # B4; B3 already has its notice
-    assert first["alerts_updated"] == 1  # B3 refreshed
+    assert first["alerts_updated"] == 0  # B3's standing notice is not retriggered (K57)
     assert first["alerts_resolved"] == 0
     second = call(client, "POST", "/demo/evaluate", 200, json={"scope": "all"})
-    assert second["alerts_created"] == 0
+    assert (second["alerts_created"], second["alerts_updated"]) == (0, 0)
     assert len(risk_alerts(db)) == 2
     assert job(db, "daily_evaluation") is None  # the schedule's last_period is untouched
 

@@ -2,7 +2,7 @@
 
     open alert, higher level   -> escalate: level, escalated_at, latest_evidence, last_triggered_at, +1, message
     open alert, same or lower  -> update: latest_evidence, last_triggered_at, +1, no message
-    open alert, same period, type in NOT_RETRIGGERED -> unchanged: nothing written (K51)
+    open alert, same period, type in NOT_RETRIGGERED -> unchanged: nothing written (K51, K57)
     no open alert, period used -> skip
     otherwise                  -> create (evidence = latest_evidence, trigger_count 1), message
     resolve intent             -> resolved_at, resolved_by null, note, no message
@@ -30,7 +30,11 @@ MAX_ATTEMPTS = 3
 
 # K51: an open notice of these types with the same period_key is left exactly as it is, so the 10 s check does
 # not bump trigger_count / last_triggered_at (which would make the web reload the alert list every 10 s).
-NOT_RETRIGGERED: frozenset[str] = frozenset({"device_offline"})
+# K57: the daily reminders (high_risk_period, census_due, pheromone_due) are the same kind: a standing notice that
+# does not change from day to day, nor when "evaluate now" is pressed repeatedly. Rules 4.7 / 4.8 do not exist
+# yet; they are listed so the tickets that add them behave correctly from the start. The outcome is "unchanged",
+# which `evaluation.Counts` does not count as created or updated.
+NOT_RETRIGGERED: frozenset[str] = frozenset({"device_offline", "high_risk_period", "census_due", "pheromone_due"})
 
 
 @dataclass(frozen=True)
