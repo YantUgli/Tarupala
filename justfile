@@ -83,6 +83,10 @@ backup:
 agent name:
     @test -d ../tarupala-{{name}} || git worktree add ../tarupala-{{name}} -b agent/{{name}}
     @cp -n .env ../tarupala-{{name}}/.env 2>/dev/null || true
+    @# CLAUDE.md files are globally git-ignored, so a new worktree lacks them; copy (and refresh) from here
+    @for f in CLAUDE.md apps/api/CLAUDE.md apps/web/CLAUDE.md design/CLAUDE.md firmware/CLAUDE.md; do \
+        test -f "$f" && cp "$f" "../tarupala-{{name}}/$f" && echo "Disalin: $f"; \
+    done; true
     @bash scripts/write-mcp.sh ../tarupala-{{name}} || echo "(FigCraft belum terpasang: .mcp.json dilewati)"
     @echo "Siap: cd ../tarupala-{{name}} && claude"
 
