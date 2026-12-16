@@ -8,6 +8,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Action,
     Alert,
     Block,
     CensusSurvey,
@@ -18,7 +19,7 @@ from app.models import (
     MonitoringPoint,
     Reading,
 )
-from app.models.enums import AlertStatus, MonitoringPointKind, ReadingKind
+from app.models.enums import ActionType, AlertStatus, MonitoringPointKind, ReadingKind
 from app.rules import device_status
 from app.rules.catch import CatchHistory, CatchSnapshot, SentinelWeek, WeekAverage
 from app.rules.census_red import CensusSnapshot
@@ -26,6 +27,7 @@ from app.rules.device_offline import DeviceSnapshot
 from app.rules.high_risk import HighRiskBlock
 from app.rules.intents import RuleSettings, iso_week, week_bounds
 from app.rules.peat import PeatReading, PeatSnapshot
+from app.rules.reminders import CensusDueBlock, PheromoneDueBlock
 
 
 def rule_settings(row: CooperativeSettings) -> RuleSettings:
@@ -39,6 +41,9 @@ def rule_settings(row: CooperativeSettings) -> RuleSettings:
         catch_rising_weeks=row.catch_rising_weeks,
         catch_rising_min_growth_pct=Decimal(row.catch_rising_min_growth_pct),
         catch_rising_min_avg=Decimal(row.catch_rising_min_avg),
+        census_interval_days=row.census_interval_days,
+        pheromone_interval_weeks=row.pheromone_interval_weeks,
+        pheromone_lead_days=row.pheromone_lead_days,
     )
 
 
@@ -339,3 +344,90 @@ def device_snapshots(
             )
         )
     return snapshots
+
+
+def census_due_blocks(session: Session, cooperative_id: uuid.UUID) -> tuple[CensusDueBlock, ...]:
+    """Every active block with the date of its latest census survey and the period_key of its open census_due (4.7)."""
+    latest_survey = (
+        select(func.max(CensusSurvey.surveyed_at))
+        .where(CensusSurvey.cooperative_id == cooperative_id, CensusSurvey.block_id == Block.id)
+        .correlate(Block)
+        .scalar_subquery()
+    )
+    open_period = (
+        select(Alert.period_key)
+        .where(
+            Alert.cooperative_id == cooperative_id,
+            Alert.block_id == Block.id,
+            Alert.dedupe_key == func.concat("census_due:", Block.id),
+            Alert.status != AlertStatus.RESOLVED,
+        )
+        .correlate(Block)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(Block.id, Block.code, latest_survey, open_period)
+        .where(Block.cooperative_id == cooperative_id)
+        .order_by(Block.code)
+    )
+    return tuple(
+        CensusDueBlock(
+            cooperative_id=cooperative_id,
+            block_id=block_id,
+            code=code,
+            last_surveyed_at=last_survey,
+            open_period_key=open_period_key,
+        )
+        for block_id, code, last_survey, open_period_key in session.execute(stmt).all()
+    )
+
+
+def pheromone_due_blocks(session: Session, cooperative_id: uuid.UUID) -> tuple[PheromoneDueBlock, ...]:
+    """Every active block with the most recent pheromone_replaced dates (block-level and coop-level) and open notice."""
+    # Most recent cooperative-level replacement (block_id IS NULL)
+    coop_replaced = session.scalar(
+        select(func.max(Action.performed_at)).where(
+            Action.cooperative_id == cooperative_id,
+            Action.action_type == ActionType.PHEROMONE_REPLACED,
+            Action.block_id.is_(None),
+        )
+    )
+    coop_date = coop_replaced.date() if coop_replaced is not None else None
+
+    last_block_replaced_sub = (
+        select(func.max(Action.performed_at))
+        .where(
+            Action.cooperative_id == cooperative_id,
+            Action.action_type == ActionType.PHEROMONE_REPLACED,
+            Action.block_id == Block.id,
+        )
+        .correlate(Block)
+        .scalar_subquery()
+    )
+    open_period = (
+        select(Alert.period_key)
+        .where(
+            Alert.cooperative_id == cooperative_id,
+            Alert.block_id == Block.id,
+            Alert.dedupe_key == func.concat("pheromone_due:", Block.id),
+            Alert.status != AlertStatus.RESOLVED,
+        )
+        .correlate(Block)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(Block.id, Block.code, last_block_replaced_sub, open_period)
+        .where(Block.cooperative_id == cooperative_id)
+        .order_by(Block.code)
+    )
+    return tuple(
+        PheromoneDueBlock(
+            cooperative_id=cooperative_id,
+            block_id=block_id,
+            code=code,
+            last_block_replaced=last_blk.date() if last_blk is not None else None,
+            last_coop_replaced=coop_date,
+            open_period_key=open_pkey,
+        )
+        for block_id, code, last_blk, open_pkey in session.execute(stmt).all()
+    )

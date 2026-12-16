@@ -8,8 +8,7 @@
 - createAction: any role. `performed_at` may be at most FUTURE_TOLERANCE ahead of the server clock. A block,
   point or alert of another cooperative is refused with 422 `validation_error` on that field (as in the census
   form); an alert that is already resolved is allowed (staff record a check after the manager closed it).
-  Recording an action never closes an alert.
-`pheromone_replaced` keeps `block_id` null for a cooperative-wide action; the future 04 §4.8 rule reads it.
+  Recording a `pheromone_replaced` action auto-closes any open pheromone_due notice(s) in the same transaction.
 """
 
 import uuid
@@ -18,16 +17,75 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import Action, Alert, User
-from app.models.enums import AlertLevel, AlertStatus, UserRole
+from app.models import Action, Alert, Block, User
+from app.models.enums import ActionType, AlertLevel, AlertStatus, UserRole
 from app.problems import ProblemError
 from app.repositories import census as census_repo
 from app.repositories import follow_up as repo
+from app.rules.intents import AlertIntent
 from app.schemas.follow_up import ActionCreate, ResolveAlertRequest
-from app.services import dashboard
+from app.services import alert_applier, dashboard
 
 FUTURE_TOLERANCE = timedelta(minutes=5)
 ALREADY_RESOLVED = "Peringatan ini sudah ditutup."
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+
+
+def _auto_close_pheromone_due(session: Session, cooperative_id: uuid.UUID, action: Action, now: datetime) -> None:
+    """4.8 auto-close: resolve open pheromone_due for the block (or all blocks if cooperative-level). No message.
+
+    Called in the same transaction as the action store (PS-04, PF-04)."""
+    from sqlalchemy import select
+
+    if action.action_type != ActionType.PHEROMONE_REPLACED:
+        return
+    performed_local = action.performed_at.astimezone()
+    note_date = f"{performed_local.day} {_MONTHS[performed_local.month - 1]} {performed_local.year}"
+
+    if action.block_id is None:
+        # Cooperative-level: close all open pheromone_due notices
+        open_alerts = session.scalars(
+            select(Alert).where(
+                Alert.cooperative_id == cooperative_id,
+                Alert.type == "pheromone_due",
+                Alert.status != AlertStatus.RESOLVED,
+            )
+        ).all()
+        for open_alert in open_alerts:
+            block_code = session.scalar(select(Block.code).where(Block.id == open_alert.block_id)) or "?"
+            intent = AlertIntent(
+                action="resolve",
+                type="pheromone_due",
+                level=None,
+                dedupe_key=f"pheromone_due:{open_alert.block_id}",
+                period_key=None,
+                cooperative_id=cooperative_id,
+                block_id=open_alert.block_id,
+                monitoring_point_id=None,
+                device_id=None,
+                title="",
+                evidence={},
+                resolution_note=f"Feromon diganti tingkat koperasi {note_date}",
+            )
+            alert_applier.apply_intent(session, intent, now)
+    else:
+        # Block-level: close open pheromone_due for this block only
+        block_code = session.scalar(select(Block.code).where(Block.id == action.block_id)) or "?"
+        intent = AlertIntent(
+            action="resolve",
+            type="pheromone_due",
+            level=None,
+            dedupe_key=f"pheromone_due:{action.block_id}",
+            period_key=None,
+            cooperative_id=cooperative_id,
+            block_id=action.block_id,
+            monitoring_point_id=None,
+            device_id=None,
+            title="",
+            evidence={},
+            resolution_note=f"Feromon blok {block_code} diganti {note_date}",
+        )
+        alert_applier.apply_intent(session, intent, now)
 
 
 def _locked(session: Session, cooperative_id: uuid.UUID, alert_id: str) -> Alert:
@@ -120,7 +178,8 @@ def resolve(
                 }
             )
             _validate_action(session, cooperative_id, action_body, now, "action.")
-            _store_action(session, cooperative_id, action_body, user, now)
+            stored_action = _store_action(session, cooperative_id, action_body, user, now)
+            _auto_close_pheromone_due(session, cooperative_id, stored_action, now)
         alert.status = AlertStatus.RESOLVED
         alert.resolved_at = now
         alert.resolved_by = user.id
@@ -138,6 +197,7 @@ def create_action(
     try:
         _validate_action(session, cooperative_id, body, now)
         action = _store_action(session, cooperative_id, body, user, now)
+        _auto_close_pheromone_due(session, cooperative_id, action, now)
         result = dashboard.action(repo.action_row(session, action.id))
         session.commit()
     except Exception:

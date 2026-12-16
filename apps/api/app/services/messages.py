@@ -9,10 +9,12 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select as _select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.models import Alert, Notification
+from app.models import Block as _Block
 from app.models.enums import AlertLevel, AlertType, NotificationChannel, NotificationStatus
 from app.repositories import alerts as repo
 from app.repositories import reports as report_repo
@@ -26,6 +28,8 @@ TEMPLATE_BY_TYPE = {
 }
 TREND_TEMPLATE = "tarupala_alert_catch_trend"  # 05 §3: 4.2 says "rising", not "this week is over the threshold"
 RISK_TEMPLATE, RISK_MESSAGE_TYPE = "tarupala_risk_period", "risk_period_notice"
+CENSUS_REMINDER_TEMPLATE, CENSUS_REMINDER_MESSAGE_TYPE = "tarupala_census_reminder", "census_reminder"
+PHEROMONE_REMINDER_TEMPLATE, PHEROMONE_REMINDER_MESSAGE_TYPE = "tarupala_pheromone_reminder", "pheromone_reminder"
 LEVEL_WORD = {AlertLevel.YELLOW: "KUNING", AlertLevel.RED: "MERAH"}
 PEAT_ZONE_WORDS = {"near_limit": "mendekati batas", "over_limit": "melewati batas"}
 QUIET_FROM, QUIET_UNTIL = time(21, 0), time(6, 0)  # 05 §5 [H]
@@ -263,4 +267,128 @@ def queue_risk_period_messages(
                     "created_at": now,
                 }
             )
+    return repo.add_notifications(session, rows)
+
+
+def queue_census_reminder_messages(
+    session: Session,
+    alerts: list[Alert],
+    *,
+    now: datetime,
+    timezone: str,
+    demo_mode: bool,
+    settings: Settings,
+) -> list[Notification]:
+    """05 §3.1 `tarupala_census_reminder` for the census_due notices one daily run created (05 §6).
+
+    All notices created in one run share one message per recipient: `daftar_blok` lists the block codes,
+    `terakhir` is the oldest last_surveyed_at among them (or 'belum ada'). A single notice keeps its alert_id;
+    merged messages have alert_id null. Does not commit."""
+    if not alerts:
+        return []
+    t = load_templates()
+    # All census_due notices created in one run share one message (05 §6: same template, same run)
+    oldest_surveyed: date | None = None
+    for alert in alerts:
+        ev = alert.evidence
+        ls = ev.get("last_surveyed_at")
+        if ls is None:
+            oldest_surveyed = None  # any None means "belum ada"
+            break
+        d = date.fromisoformat(ls)
+        if oldest_surveyed is None or d < oldest_surveyed:
+            oldest_surveyed = d
+
+    codes = sorted(repo.block_code(session, a.block_id) for a in alerts if a.block_id)
+    variables = {
+        "daftar_blok": t.fmt_blocks(codes),
+        "terakhir": t.fmt_date(oldest_surveyed) if oldest_surveyed is not None else "belum ada",
+    }
+    text = t.render(CENSUS_REMINDER_TEMPLATE, variables)
+    recipients = repo.subscribed_recipients(session, alerts[0].cooperative_id, CENSUS_REMINDER_MESSAGE_TYPE)
+    if not recipients:
+        return []
+    channel = NotificationChannel.PREVIEW if settings.wa_sender == "preview" else NotificationChannel.WHATSAPP
+    attempt_at = first_attempt_at(now, timezone, demo_mode)
+    rows = []
+    for r in recipients:
+        rows.append(
+            {
+                "cooperative_id": alerts[0].cooperative_id,
+                "recipient_id": r.id,
+                "alert_id": alerts[0].id if len(alerts) == 1 else None,
+                "message_type": CENSUS_REMINDER_MESSAGE_TYPE,
+                "template_name": CENSUS_REMINDER_TEMPLATE,
+                "channel": channel,
+                "variables": variables,
+                "rendered_text": text,
+                "status": NotificationStatus.QUEUED,
+                "attempt_count": 0,
+                "next_attempt_at": attempt_at,
+                "created_at": now,
+            }
+        )
+    return repo.add_notifications(session, rows)
+
+
+def queue_pheromone_reminder_messages(
+    session: Session,
+    alerts: list[Alert],
+    *,
+    now: datetime,
+    timezone: str,
+    demo_mode: bool,
+    settings: Settings,
+) -> list[Notification]:
+    """05 §3.1 `tarupala_pheromone_reminder` for the pheromone_due notices one daily run created (05 §6).
+
+    Notices with period_key='none' (no replacement record) only create a dashboard notice, no WhatsApp message
+    (05 §3.2). The rest share one message per recipient: `daftar_blok` is all blocks or the block list,
+    `tanggal` is the earliest due date. A single notice keeps its alert_id. Does not commit."""
+    if not alerts:
+        return []
+    # Exclude notices with no replacement record (period_key = "none") from the message
+    alerts_with_basis = [a for a in alerts if a.period_key != "none"]
+    if not alerts_with_basis:
+        return []
+    t = load_templates()
+    earliest_due: date = min(date.fromisoformat(a.evidence["due_date"]) for a in alerts_with_basis)
+    all_codes = sorted(repo.block_code(session, a.block_id) for a in alerts_with_basis if a.block_id)
+
+    # Check if these blocks cover all active blocks of the cooperative
+    all_active_codes = sorted(
+        session.scalars(_select(_Block.code).where(_Block.cooperative_id == alerts_with_basis[0].cooperative_id))
+    )
+    all_blocks = set(all_codes) == set(all_active_codes)
+    daftar_blok = t.fmt_blocks(all_codes, all_blocks=all_blocks)
+
+    variables = {
+        "daftar_blok": daftar_blok,
+        "tanggal": t.fmt_date(earliest_due),
+    }
+    text = t.render(PHEROMONE_REMINDER_TEMPLATE, variables)
+    coop_id = alerts_with_basis[0].cooperative_id
+    recipients = repo.subscribed_recipients(session, coop_id, PHEROMONE_REMINDER_MESSAGE_TYPE)
+    if not recipients:
+        return []
+    channel = NotificationChannel.PREVIEW if settings.wa_sender == "preview" else NotificationChannel.WHATSAPP
+    attempt_at = first_attempt_at(now, timezone, demo_mode)
+    rows = []
+    for r in recipients:
+        rows.append(
+            {
+                "cooperative_id": coop_id,
+                "recipient_id": r.id,
+                "alert_id": alerts_with_basis[0].id if len(alerts_with_basis) == 1 else None,
+                "message_type": PHEROMONE_REMINDER_MESSAGE_TYPE,
+                "template_name": PHEROMONE_REMINDER_TEMPLATE,
+                "channel": channel,
+                "variables": variables,
+                "rendered_text": text,
+                "status": NotificationStatus.QUEUED,
+                "attempt_count": 0,
+                "next_attempt_at": attempt_at,
+                "created_at": now,
+            }
+        )
     return repo.add_notifications(session, rows)

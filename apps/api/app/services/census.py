@@ -4,7 +4,8 @@ Idempotent on the id created by the phone (CR-07, K49):
 - new id -> 201, stored, `on_census_stored` runs (alert + queued messages commit with the survey);
 - same id, same content -> 200 with the stored survey, rules are NOT run again (trigger_count stays);
 - same id, other content -> 409 census_id_conflict.
-The 4.7 census reminder resolve is P1 and not implemented yet (no census_due rule exists).
+4.7 census_due resolve: when a new survey is stored, the open census_due notice for that block is closed in the
+same transaction (PS-03). No WhatsApp message is sent (04 §5c). `resolved_by = null`.
 """
 
 import uuid
@@ -18,8 +19,11 @@ from app.models import CensusSurvey, User
 from app.problems import ProblemError
 from app.repositories import census as repo
 from app.rules import census
+from app.rules.intents import AlertIntent
 from app.schemas.field import CensusSurveyCreate
-from app.services import evaluation
+from app.services import alert_applier, evaluation
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
 CONFLICT = "Isian sensus dengan id ini sudah tersimpan dengan isi yang berbeda."
 COMPARED = (
@@ -101,6 +105,24 @@ def submit(
             raise ProblemError(409, "census_id_conflict", CONFLICT)
         if created:
             evaluation.on_census_stored(session, survey_id=body.id, now=now)
+            # 4.7 auto-close: resolve any open census_due notice for this block (PS-03). No message.
+            surveyed_at_local = row[0].surveyed_at
+            resolve_intent = AlertIntent(
+                action="resolve",
+                type="census_due",
+                level=None,
+                dedupe_key=f"census_due:{body.block_id}",
+                period_key=None,
+                cooperative_id=cooperative_id,
+                block_id=body.block_id,
+                monitoring_point_id=None,
+                device_id=None,
+                title="",
+                evidence={},
+                resolution_note=f"Sensus blok {row[1]} diterima {surveyed_at_local.day} "
+                f"{_MONTHS[surveyed_at_local.month - 1]} {surveyed_at_local.year}",
+            )
+            alert_applier.apply_intent(session, resolve_intent, now)
         survey = serialize(row)
         session.commit()
     except Exception:

@@ -27,6 +27,9 @@ class RuleSettings:
     catch_rising_weeks: int = 2
     catch_rising_min_growth_pct: Decimal = Decimal(50)
     catch_rising_min_avg: Decimal = Decimal(5)
+    census_interval_days: int = 30
+    pheromone_interval_weeks: int = 8
+    pheromone_lead_days: int = 7
 
     @property
     def peat_warning_line_cm(self) -> Decimal:

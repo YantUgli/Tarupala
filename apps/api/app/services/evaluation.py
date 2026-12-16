@@ -24,6 +24,7 @@ from app.rules.device_offline import evaluate_device_offline
 from app.rules.high_risk import evaluate_high_risk
 from app.rules.intents import AlertIntent
 from app.rules.peat import evaluate_peat
+from app.rules.reminders import evaluate_census_due, evaluate_pheromone_due
 from app.services import alert_applier, messages
 
 logger = logging.getLogger(__name__)
@@ -160,13 +161,15 @@ class Counts:
 
 
 def run_daily(session: Session, cooperative_id: uuid.UUID, now: datetime, settings: Settings | None = None) -> Counts:
-    """The daily evaluation of one cooperative: 4.5 over every block, then the one merged `tarupala_risk_period`
-    per recipient for the notices it opened. Rules 4.7 and 4.8 join here in a later ticket. Does not commit."""
+    """The daily evaluation of one cooperative: 4.5, 4.7 and 4.8 over every block, then merged messages per
+    recipient for the notices opened in this run. Does not commit."""
     settings = settings or get_settings()
     coop = snapshots.cooperative_settings(session, cooperative_id)
+    rule_settings = snapshots.rule_settings(coop)
     timezone = snapshots.cooperative_timezone(session, cooperative_id)
     counts = Counts()
 
+    # 4.5 high_risk_period
     intents = evaluate_high_risk(snapshots.high_risk_blocks(session, cooperative_id), timezone, now)
     results = _apply_all(session, intents, now=now, timezone=timezone, demo_mode=coop.demo_mode, settings=settings)
     counts.add(results)
@@ -179,7 +182,45 @@ def run_daily(session: Session, cooperative_id: uuid.UUID, now: datetime, settin
         demo_mode=coop.demo_mode,
         settings=settings,
     )
-    # 4.7 census_due and 4.8 pheromone_due: A13.
+
+    # 4.7 census_due
+    census_intents = evaluate_census_due(
+        snapshots.census_due_blocks(session, cooperative_id), rule_settings, timezone, now
+    )
+    census_results = _apply_all(
+        session, census_intents, now=now, timezone=timezone, demo_mode=coop.demo_mode, settings=settings
+    )
+    counts.add(census_results)
+    new_census_alerts = [r.alert for r in census_results if r.outcome == "create" and r.alert is not None]
+    if new_census_alerts:
+        messages.queue_census_reminder_messages(
+            session,
+            new_census_alerts,
+            now=now,
+            timezone=timezone,
+            demo_mode=coop.demo_mode,
+            settings=settings,
+        )
+
+    # 4.8 pheromone_due
+    pheromone_intents = evaluate_pheromone_due(
+        snapshots.pheromone_due_blocks(session, cooperative_id), rule_settings, timezone, now
+    )
+    pheromone_results = _apply_all(
+        session, pheromone_intents, now=now, timezone=timezone, demo_mode=coop.demo_mode, settings=settings
+    )
+    counts.add(pheromone_results)
+    new_pheromone_alerts = [r.alert for r in pheromone_results if r.outcome == "create" and r.alert is not None]
+    if new_pheromone_alerts:
+        messages.queue_pheromone_reminder_messages(
+            session,
+            new_pheromone_alerts,
+            now=now,
+            timezone=timezone,
+            demo_mode=coop.demo_mode,
+            settings=settings,
+        )
+
     return counts
 
 
